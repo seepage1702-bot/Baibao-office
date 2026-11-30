@@ -1016,11 +1016,31 @@
 
   /* 다음 사람을 이름으로 부르는 말 — 이름을 부르면 그 사람이 이어서 답합니다 */
   var DEMO_HANDOFF = {
-    baobab: '바오바오, 이거 지금 정할 문제야 미룰 문제야?',
-    muse: '뮤즈야, 이걸 한 줄로 바꾸면 어떻게 돼?',
-    gemini: '제미나이, 이거 공식 자료로 확인되는 부분 있어?',
-    chatgpt: '챗GPT, 장단점만 두 줄로 정리해줄래?',
-    claude: '클로드야, 이 부분 허점 없나 한번 봐줄래?'
+    baobab: [
+      '바오바오, 이거 지금 정할 문제야 미룰 문제야?',
+      '바오바오한테 최종 판단을 맡기는 게 낫겠다.',
+      '바오바오, 여기서 한 번만 더 짚어줄래?'
+    ],
+    muse: [
+      '뮤즈야, 이걸 한 줄로 바꾸면 어떻게 돼?',
+      '뮤즈야, 훅 하나만 던져봐.',
+      '뮤즈한테 문장을 맡기면 좀 살 것 같은데?'
+    ],
+    gemini: [
+      '제미나이, 이거 공식 자료로 확인되는 부분 있어?',
+      '제미나이한테 출처를 한 번 확인해보자.',
+      '제미나이, 숫자로 잡히는 것만 짚어줄래?'
+    ],
+    chatgpt: [
+      '챗GPT, 장단점만 두 줄로 정리해줄래?',
+      '챗GPT한테 두 갈래로 갈라달라고 하자.',
+      '챗GPT, 할 것과 미룰 것만 나눠줘.'
+    ],
+    claude: [
+      '클로드야, 이 부분 허점 없나 한번 봐줄래?',
+      '클로드한테 반대 논리 한 번 받아보자.',
+      '클로드야, 이거 그대로 가면 어디서 터져?'
+    ]
   };
 
   var DEMO_WRAP = [
@@ -1028,15 +1048,34 @@
     '자, 그럼 여기까지 정리하면 — 결론은 하나로 모였어. 확인 전인 것만 체크해두고 오늘은 여기서 묶을게.'
   ];
 
+  /* 바로 앞에 쓴 대사를 또 쓰지 않게 기억해 둡니다 (같은 말 반복 방지) */
+  var demoLastLine = {};
+  var demoLastHandoff = {};
+
+  function pickLine(pool, lastIdx) {
+    var idx = Math.floor(Math.random() * pool.length);
+    if (pool.length > 1 && idx === lastIdx) {
+      idx = (idx + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length;
+    }
+    return { line: pool[idx], idx: idx };
+  }
+
   function demoLine(agentKey, opts) {
     var o = opts || {};
-    if (o.wrap) {
-      return DEMO_WRAP[Math.floor(Math.random() * DEMO_WRAP.length)];
-    }
+    if (o.wrap) return DEMO_WRAP[Math.floor(Math.random() * DEMO_WRAP.length)];
+
     var pool = DEMO_REACT[agentKey] || DEMO_REACT.baobab;
-    var react = pool[Math.floor(Math.random() * pool.length)];
+    var reacted = pickLine(pool, demoLastLine[agentKey]);
+    demoLastLine[agentKey] = reacted.idx;
+
     var to = o.next && AI[o.next] && o.next !== agentKey ? o.next : null;
-    return to ? react + ' ' + DEMO_HANDOFF[to] : react;
+    if (!to) return reacted.line;
+
+    var handPool = DEMO_HANDOFF[to] || [];
+    if (!handPool.length) return reacted.line;
+    var hand = pickLine(handPool, demoLastHandoff[to]);
+    demoLastHandoff[to] = hand.idx;
+    return reacted.line + ' ' + hand.line;
   }
 
   function respondInDemo(text, kind) {
