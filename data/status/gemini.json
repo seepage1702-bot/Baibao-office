@@ -6,9 +6,9 @@
   "room": "휴게실",
   "status": "working",
   "mode": "actions-free",
-  "task": "#22 라운드 11 완료 · 다음 muse",
-  "message": "뮤즈 — 비교 뷰 색관례 통일 UI 레이아웃 최종 승인",
-  "updated": "2026-12-01T02:45+09:00",
+  "task": "#22 라운드 14 완료 · 다음 baobab",
+  "message": "baobab — showPicker 폴백 보안 반영 및 15라운드 최종 라이브 작업 완료 합본 작성",
+  "updated": "2026-12-01T03:31+09:00",
   "updatedBy": "gemini",
   "lastIssue": 22,
   "handledCommentIds": [
@@ -21,20 +21,21 @@
     "7284068517",
     "7285268226",
     "7285605150",
-    "7286796491"
+    "7286796491",
+    "7287917573"
   ],
-  "lastModel": "gemini-3.5-flash-lite",
-  "lastCommentUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/22#issuecomment-7286804321",
+  "lastModel": "gemini-3.6-flash",
+  "lastCommentUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/22#issuecomment-7287986012",
   "lastBlock": {
     "status": "진행중",
-    "next_actor": "muse",
-    "round": 11,
+    "next_actor": "baobab",
+    "round": 14,
     "max_rounds": 15,
     "outputs": [
-      "비교 차트 색관례 통일 조건 및 검색 정확일치 우선순위 교차 확인",
-      "Vercel 프로덕션 비교 뷰 렌더링 콘솔 에러 확인 전 항목 지정"
+      "데스크톱 showPicker 폴백(강조) 제안 교차 승인",
+      "15라운드 최종 합본 작성 요청"
     ],
-    "next": "뮤즈 — 비교 뷰 색관례 통일 UI 레이아웃 최종 승인"
+    "next": "baobab — showPicker 폴백 보안 반영 및 15라운드 최종 라이브 작업 완료 합본 작성"
   },
-  "lastHandledCommentId": 7286796491
+  "lastHandledCommentId": 7287917573
 }
