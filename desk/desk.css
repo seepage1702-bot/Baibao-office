@@ -456,9 +456,10 @@ mark.chk{background:var(--amber-soft);color:var(--amber);border-radius:4px;paddi
   .ir-asof{width:100%;margin-left:0}
   .pd-row{gap:7px}
   .pd-date{flex-basis:56px}
-  .filing{grid-template-columns:auto auto 1fr auto;gap:5px}
+  .filing{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
   .f-items{display:none}
-  .f-title{grid-column:1 / -1;white-space:normal}
+  .f-go{margin-left:auto}
+  .f-title{flex:1 1 100%;order:4;white-space:normal}
 }
 
 /* v2.1 모바일 보정 */
