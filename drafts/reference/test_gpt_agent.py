@@ -1,6 +1,6 @@
 """gpt_agent.py 판정 로직 단위 테스트 — 네트워크 없이 실행된다.
 
-    python3 -m unittest discover -s tests -v
+    python3 -m unittest discover -s drafts/reference -v
 """
 
 import importlib.util
@@ -8,9 +8,9 @@ import os
 import sys
 import unittest
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.abspath(__file__))
 SPEC = importlib.util.spec_from_file_location(
-    "gpt_agent", os.path.join(ROOT, ".github", "scripts", "gpt_agent.py")
+    "gpt_agent", os.path.join(HERE, "gpt_agent.py")
 )
 agent = importlib.util.module_from_spec(SPEC)
 sys.modules["gpt_agent"] = agent
