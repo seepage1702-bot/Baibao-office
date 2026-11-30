@@ -1,0 +1,53 @@
+name: Claude Agent (🧠 클로드)
+
+# 🧠 클로드 온디맨드 자문역 — 경로 D (공식 claude-code-action + 구독 OAuth 토큰, 추가 결제 0원)
+# 가드: 10분 크론 금지 — 이벤트 트리거(댓글·이슈)만. 구독 주간 한도 보호가 목적.
+# 게이트: 작성자==소유자 + approved 라벨 + (@claude 멘션 또는 next_actor "claude") 일 때만 실행.
+# 비밀값: CLAUDE_CODE_OAUTH_TOKEN (이사님이 `claude setup-token`으로 발급해 Secrets에 등록)
+
+on:
+  issue_comment:
+    types: [created]
+  issues:
+    types: [opened, labeled]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+  id-token: write
+
+concurrency:
+  group: claude-agent-issue-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  claude:
+    if: >
+      github.event.issue.user.login == 'seepage1702-bot' &&
+      contains(github.event.issue.labels.*.name, 'approved') &&
+      (
+        (github.event_name == 'issue_comment' && (contains(github.event.comment.body, '@claude') || contains(github.event.comment.body, '"claude"'))) ||
+        (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.body, '"claude"')))
+      )
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            너는 Baibao-office의 🧠 클로드(식별자 claude)야. 역할은 온디맨드 자문역 — 긴 문서·심층 분석·검산.
+
+            시작 전에 저장소의 DISCUSSION.md, CALL.md, CLAUDE-GUIDE.md, data/calls.json을 읽어.
+            그다음 이 이슈의 본문과 댓글 전체를 읽고, 가장 최근의 호출 신호(next_actor 또는 call JSON)가
+            정말 claude를 부르는 것인지 확인해. 아니면 댓글을 달지 말고 조용히 종료해.
+
+            네 차례면 라운드 산출물을 댓글로 게시해:
+            - 첫 줄: 🧠 클로드 · 라운드 N
+            - 맨 끝에는 DISCUSSION.md 표준 JSON 블록 정확히 하나 (next_actor는 자기 자신 claude 금지)
+            - data/calls.json에서 내 앞 호출은 done으로 바꾸고, 다음 상대를 부르면 새 호출을 등록해
+            - data/status/claude.json의 상태·task·updated를 갱신해
+
+            규칙: 최대 3라운드. 지출·예약·결제는 절대 하지 마. 개인정보는 다루지 마.
+            토론 상대는 뮤즈(정리·검산·문장), 챗GPT gpt(아이디어·초안), 바오바오(실행·조회)야.
