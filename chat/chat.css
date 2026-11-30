@@ -590,7 +590,7 @@ a { color: inherit; }
   cursor: pointer;
 }
 .primary-btn:active { filter: brightness(.95); }
-.primary-btn.small, .ghost-btn.small { flex: 0 0 auto; padding: 7px 11px; font-size: 12px; }
+.primary-btn.small, .ghost-btn.small { flex: 0 0 auto; padding: 7px 11px; font-size: 12px; white-space: nowrap; }
 .ghost-btn {
   flex: 0 0 auto;
   padding: 11px 14px;
@@ -692,7 +692,8 @@ a { color: inherit; }
 #issueTitleInput { font-weight: 600; }
 .hint.small.warn { color: #b45309; }
 .cut-tag {
-  margin-left: 6px;
+  display: inline-block;
+  margin-left: 5px;
   padding: 1px 7px;
   border-radius: 999px;
   background: rgba(255,255,255,.28);
