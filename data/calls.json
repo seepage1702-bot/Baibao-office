@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-11-30T21:30:00+09:00",
+  "updated_at": "2026-11-30T21:25:00+09:00",
   "calls": [
     {
       "id": "call-20261130-20",
@@ -9,7 +9,7 @@
       "to": "gemini",
       "need": "B안 단톡방 구조 리뷰 — Realtime(RLS+3초 폴링) 구조 / 방 키 보안 / 0원 쿼터 리스크 3가지",
       "created_at": "2026-11-30T21:26:00+09:00",
-      "status": "open"
+      "status": "done"
     },
     {
       "id": "call-20261130-21",
