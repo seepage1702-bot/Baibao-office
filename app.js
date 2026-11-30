@@ -107,6 +107,8 @@ function applyPerStatus(m, p) {
   if (p.message || p.task) next.liveMessage = p.message || p.task;
   if (p.updated) next.updatedAt = p.updated;
   if (p.updatedBy) next.updatedBy = p.updatedBy;
+  // 인당 파일 이름이 카드 id와 다를 때(baobab.json → boss 카드) 툴팁에 실제 파일 경로를 그대로 적는다
+  if (p.file) next.statusFile = p.file;
   next.hasLive = true;
   if (p.name) next.name = p.name;
   if (p.emoji) next.emoji = p.emoji;
@@ -216,7 +218,7 @@ function renderOffice() {
     const li = el('li', 'member');
     li.style.setProperty('--accent', m.accent || '#B9B2D6');
     const live = m.hasLive
-      ? `<span class="m-live" title="${esc(`인당 상태 파일 data/status/${m.id}.json · ${fmtTime(m.updatedAt)}${m.updatedBy ? ` · 기록 ${m.updatedBy}` : ''}`)}">LIVE<i>${esc(fmtAgo(m.updatedAt))}</i></span>`
+      ? `<span class="m-live" title="${esc(`인당 상태 파일 ${m.statusFile || `data/status/${m.id}.json`} · ${fmtTime(m.updatedAt)}${m.updatedBy ? ` · 기록 ${m.updatedBy}` : ''}`)}">LIVE<i>${esc(fmtAgo(m.updatedAt))}</i></span>`
       : '';
     const numBadge = m.num ? `<span class="num-badge" style="background:${esc(m.accent || '#8C84A6')}">${m.num}</span>` : '';
     li.innerHTML = `
@@ -340,7 +342,7 @@ function showMemberFeed(m) {
 
 /* ── 팀 문서 뷰어 (DISCUSSION.md · IDEA_BANK.md · enter.html) ── */
 const DOC_LIST = [
-  { key: 'discussion', path: 'DISCUSSION.md', emoji: '💬', title: 'DISCUSSION', desc: '토론 프로토콜 · 3라운드', short: '토론 규칙' },
+  { key: 'discussion', path: 'DISCUSSION.md', emoji: '💬', title: 'DISCUSSION', desc: '토론 프로토콜 · 일반 3 / 라이브 15라운드', short: '토론 규칙' },
   { key: 'gemini', path: 'GEMINI-GUIDE.md', emoji: '✨', title: 'GEMINI-GUIDE', desc: '제미나이 자동 협업 · 무료 티어', short: '제미나이 가이드' },
   { key: 'claude', path: 'CLAUDE-GUIDE.md', emoji: '🧠', title: 'CLAUDE-GUIDE', desc: '클로드 0원 온디맨드 · 호출 규약', short: '클로드 가이드' },
   { key: 'gpt', path: 'GPT-GUIDE.md', emoji: '🤖', title: 'GPT-GUIDE', desc: '챗GPT 0원 반자동 · 호출 규약', short: '챗GPT 가이드' },

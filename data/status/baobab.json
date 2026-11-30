@@ -9,6 +9,7 @@
   "message": "외부 독자 차트 사이트 baibao-chart-pro: 바 리플레이·VPVR·Anchored VWAP·즉석 백테스트·RRG·계절성·3국 공시 구현 단계 (이슈 #22 라이브 작업)",
   "updated": "2026-12-01T01:10+09:00",
   "updatedBy": "baobab",
+  "file": "data/status/baobab.json",
   "issue": 22,
   "issueUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/22",
   "lastCommentUrl": "",
