@@ -399,7 +399,7 @@ mark.chk{background:var(--amber-soft);color:var(--amber);border-radius:4px;paddi
 .gap-link:hover{color:var(--brand)}
 
 /* ── 공시 · 캔들 패널 ── */
-.panels2{display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:14px}
+.panels2{display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:14px;align-items:start}
 .panels2 .card{margin-bottom:0}
 .filings{display:flex;flex-direction:column;gap:7px;max-height:420px;overflow-y:auto;padding-right:4px}
 .filings::-webkit-scrollbar,.patterns::-webkit-scrollbar{width:6px}
