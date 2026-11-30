@@ -121,9 +121,19 @@ class EvaluateTests(unittest.TestCase):
         with self.assertRaises(agent.Skip):
             self.evaluate(comments=[make_comment(1, call_block(round=3, max_rounds=3))])
 
-    def test_max_rounds_capped_at_three(self):
-        d = self.evaluate(comments=[make_comment(1, call_block(round=1, max_rounds=9))])
-        self.assertEqual(d.max_rounds, 3)
+    def test_max_rounds_capped_at_hard_limit(self):
+        # 라이브 작업 상한 15 — 15를 넘는 값은 15로 잡는다
+        d = self.evaluate(comments=[make_comment(1, call_block(round=1, max_rounds=99))])
+        self.assertEqual(d.max_rounds, 15)
+
+    def test_live_work_round_nine_allowed(self):
+        # 라이브 작업(max_rounds: 15)은 9라운드도 그대로 존중한다
+        d = self.evaluate(comments=[make_comment(1, call_block(round=9, max_rounds=15))])
+        self.assertEqual((d.round, d.max_rounds), (9, 15))
+
+    def test_live_work_run_limit_still_skips_at_cap(self):
+        with self.assertRaises(agent.Skip):
+            self.evaluate(comments=[make_comment(1, call_block(round=15, max_rounds=15))])
 
     def test_duplicate_comment_skipped(self):
         with self.assertRaises(agent.Skip):

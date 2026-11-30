@@ -89,6 +89,10 @@ const LIVE_ONLY = {
   }
 };
 
+/* 인당 상태 파일 id 별칭 — data/status/baobab.json 은 대장(boss)의 파일이다.
+   같은 사람이 대장실과 휴게실에 두 번 서지 않도록, 파일 내용을 boss 카드에 그대로 얹는다. */
+const STATUS_ALIAS = { baobab: 'boss', baobabao: 'boss' };
+
 // 인당 상태 파일 한 건을 멤버 카드에 덮어쓴다
 function applyPerStatus(m, p) {
   if (!p) return m;
@@ -139,8 +143,14 @@ async function loadLocal() {
   state.feed = st.feed || [];
   state.synapse = syn;
   // 인당 상태 파일이 있으면 해당 멤버만 최신 값으로 덮어쓴다 (명단에 없는 id도 파일이 있으면 합류)
-  const ids = [...new Set([...state.team.map(m => m.id), ...Object.keys(LIVE_ONLY)])];
+  const ids = [...new Set([...state.team.map(m => m.id), ...Object.keys(LIVE_ONLY), ...Object.keys(STATUS_ALIAS)])];
   const per = await loadMemberStatus(ids, bust);
+  // 별칭 파일(baobab)은 원래 자리(boss)로 접어 넣는다 — 그 자리 파일이 따로 있으면 그쪽을 우선
+  Object.keys(STATUS_ALIAS).forEach(alias => {
+    const target = STATUS_ALIAS[alias];
+    if (per[alias] && !per[target]) per[target] = per[alias];
+    delete per[alias];
+  });
   state.team = state.team.map(m => applyPerStatus(m, per[m.id]));
   Object.keys(per).forEach(id => {
     if (state.team.some(m => m.id === id)) return;
@@ -434,7 +444,7 @@ function renderSynapse() {
   ruleCard.innerHTML = `
     <div class="proj-top">
       <span class="pt">📡 상호 호출(핑퐁) 규칙</span>
-      <span class="tag">최대 ${Number(proto.maxRounds || block.max_rounds || 3)}라운드</span>
+      <span class="tag">${proto.liveMaxRounds ? `일반 ${Number(proto.maxRounds || block.max_rounds || 3)} · 라이브 최대 ${Number(proto.liveMaxRounds)}라운드` : `최대 ${Number(proto.maxRounds || block.max_rounds || 3)}라운드`}</span>
     </div>
     <p class="proj-note">댓글 맨 끝 JSON의 <b>next_actor</b>가 본인일 때만 이어받습니다. 라운드 상한에 닿으면 owner·done으로 닫습니다.</p>
     ${rules.map((r, i) => `<p class="proj-note" style="margin-top:6px"><b>${i + 1}.</b> ${esc(r)}</p>`).join('')}
@@ -538,7 +548,7 @@ function synapseText() {
     const p2 = s.callProtocol || {};
     const b = p2.jsonBlock || {};
     lines.push('');
-    lines.push(`[상호 호출(핑퐁) 규칙] · 최대 ${Number(p2.maxRounds || b.max_rounds || 3)}라운드`);
+    lines.push(`[상호 호출(핑퐁) 규칙] · 일반 최대 ${Number(p2.maxRounds || b.max_rounds || 3)}라운드${p2.liveMaxRounds ? ` · 라이브 작업 최대 ${Number(p2.liveMaxRounds)}라운드` : ''}`);
     callRules.forEach(r => lines.push(`  · ${r}`));
     lines.push(`  · 댓글 마지막 JSON: ${JSON.stringify(b)}`);
   }

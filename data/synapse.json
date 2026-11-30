@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-30T22:55:00+09:00",
+  "updated": "2026-12-01T01:10:00+09:00",
   "headline": "바오바오 5인 분대 + 외부 협력 4인이 같은 맥락을 보고 움직이는 공용 작업 공간입니다.",
   "sharedKnowledge": [
     {
@@ -168,6 +168,14 @@
       "tags": ["분대", "운영"]
     },
     {
+      "title": "baibao-chart-pro 외부 독자 차트 사이트",
+      "ownerId": "boss",
+      "status": "진행중",
+      "priority": "높음",
+      "note": "Next.js 16 + TradingView Lightweight Charts v5 로 바 리플레이·VPVR·Anchored VWAP·즉석 백테스트·RRG·계절성·3국 공시 구현 중. 이슈 #22 라이브 작업(max_rounds 15)으로 뮤즈·제미나이 피드백 병행, Vercel 배포는 대장 승인 후.",
+      "tags": ["차트", "사이트", "라이브"]
+    },
+    {
       "title": "항공사 채용 공고 모니터링",
       "ownerId": "scout",
       "status": "진행중",
@@ -235,7 +243,8 @@
   "rules": [
     "자동 응답 대상은 작성자 == seepage1702-bot 이고 approved 라벨이 붙은 OPEN 이슈뿐입니다.",
     "댓글 마지막 JSON의 next_actor 가 본인일 때만 이어받습니다. 허용 값은 muse·baobab·gemini·claude·gpt·owner·done 일곱 개입니다.",
-    "무한 루프 방지 — round >= max_rounds(기본 3)에 도달하면 반드시 next_actor 를 owner 또는 done 으로 닫고 대장에게 보고합니다.",
+    "무한 루프 방지 — round >= max_rounds(일반 3, 라이브 작업 15)에 도달하면 반드시 next_actor 를 owner 또는 done 으로 닫고 대장에게 보고합니다.",
+    "🔴 라이브 작업(제목의 [라이브 작업] 표기 또는 JSON max_rounds: 15)은 최대 15라운드까지 이어갑니다 — 매 라운드 변경 1가지 + 요청 1개, R5·R10에서 중간 요약.",
     "next_actor 가 owner 또는 done 이면 뮤즈·제미나이·클로드·챗GPT·바오바오 모두 자동 응답을 중단합니다.",
     "✨ 제미나이(gemini)는 GitHub Actions(.github/workflows/gemini-agent.yml)가 이어받고, 상태는 data/status/gemini.json 에 남깁니다.",
     "🧠 클로드는 0원 온디맨드입니다 — next_actor: claude 면 자동 실행 없이 대장이 클로드 창에 CLAUDE-GUIDE.md 를 붙여넣어 진행합니다.",
@@ -245,6 +254,8 @@
     "doc": "DISCUSSION.md · 상호 호출(핑퐁) 프로토콜",
     "jsonBlock": { "status": "진행중|완료|보류", "next_actor": "muse|baobab|gemini|claude|gpt|owner|done", "round": 1, "max_rounds": 3, "outputs": [], "next": "" },
     "maxRounds": 3,
+    "liveMaxRounds": 15,
+    "liveWork": { "doc": "DISCUSSION.md · 🔴 라이브 작업 규칙", "rule": "제목에 [라이브 작업] 이 붙거나 마지막 JSON에 max_rounds: 15 를 명시한 건만 최대 15라운드 (일반 기본 3)", "checkpoints": "R5·R10 중간 요약 · 결정이 필요하면 그 자리에서 owner로 정지", "currentIssue": 22 },
     "actors": ["muse", "baobab", "gemini", "claude", "gpt", "owner", "done"],
     "gemini": {
       "workflow": ".github/workflows/gemini-agent.yml (drafts/gemini-agent.yml 복붙 등록)",

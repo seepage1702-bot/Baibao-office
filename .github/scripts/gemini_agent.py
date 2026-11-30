@@ -77,6 +77,9 @@ FALLBACK_MODELS_DEFAULT = (
 # 폴백으로 넘어가야 하는 응답 코드 (0 = 네트워크 오류)
 FALLBACK_STATUS = (0, 404, 429, 500, 502, 503, 504)
 DEFAULT_MAX_ROUNDS = int(os.environ.get("GEMINI_MAX_ROUNDS", "3"))
+# 라이브 작업([라이브 작업] 이슈 / JSON max_rounds: 15)을 받기 위한 절대 상한.
+# 값이 생략된 일반 토론은 여전히 DEFAULT_MAX_ROUNDS(3)라 3라운드에서 끝난다.
+HARD_MAX_ROUNDS = max(1, min(int(os.environ.get("GEMINI_HARD_MAX_ROUNDS", "15") or 15), 15))
 STATUS_PATH = "data/status/gemini.json"
 CONTEXT_FILES = ("DISCUSSION.md", "synapse.md", "data/synapse.json")
 MAX_COMMENTS = 12          # 프롬프트에 넣는 최근 댓글 수
@@ -313,7 +316,8 @@ def evaluate(issue: dict, comments: list[dict], status: dict) -> Decision:
         max_rounds = int(payload.get("max_rounds") or DEFAULT_MAX_ROUNDS)
     except (TypeError, ValueError):
         max_rounds = DEFAULT_MAX_ROUNDS
-    max_rounds = max(1, min(max_rounds, DEFAULT_MAX_ROUNDS))
+    # 라이브 작업은 최대 15라운드까지 그대로 존중한다 (일반 건은 기본 3)
+    max_rounds = max(1, min(max_rounds, HARD_MAX_ROUNDS))
     if rnd >= max_rounds:
         raise Skip(f"#{number} round {rnd} >= max_rounds {max_rounds} — 라운드 상한, 자동 응답 중단")
 

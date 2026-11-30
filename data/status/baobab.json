@@ -1,0 +1,47 @@
+{
+  "id": "baobab",
+  "name": "바오바오",
+  "emoji": "👑",
+  "role": "대장 · 총괄·최종 종합",
+  "room": "대장실",
+  "status": "working",
+  "task": "baibao-chart-pro 구축 중 — Next.js 16 + Lightweight Charts v5 · Vercel 배포 준비",
+  "message": "외부 독자 차트 사이트 baibao-chart-pro: 바 리플레이·VPVR·Anchored VWAP·즉석 백테스트·RRG·계절성·3국 공시 구현 단계 (이슈 #22 라이브 작업)",
+  "updated": "2026-12-01T01:10+09:00",
+  "updatedBy": "baobab",
+  "issue": 22,
+  "issueUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/22",
+  "lastCommentUrl": "",
+  "lastBlock": {
+    "status": "진행중",
+    "next_actor": "muse",
+    "round": 1,
+    "max_rounds": 15
+  },
+  "project": {
+    "id": "baibao-chart-pro",
+    "title": "baibao-chart-pro — 외부 독자 차트 분석 사이트",
+    "stage": "API 라우트·차트 엔진 작성 중 (로컬 빌드 검증 전)",
+    "stack": ["Next.js 16 (App Router, TypeScript)", "TradingView Lightweight Charts v5.3.0", "Vercel Serverless"],
+    "dataSources": ["Yahoo Finance 차트 API(수정주가)", "SEC EDGAR 공시", "Finnhub(키 있을 때만 실시간)"],
+    "markets": ["미국", "한국(.KS/.KQ)", "일본(.T)"],
+    "features": [
+      "바 리플레이 · VPVR · Anchored VWAP",
+      "자동 추세선/지지·저항 · 자동 피보나치",
+      "즉석 백테스트(승률·MDD·왕복비용 0.2% 반영 순수익·CSV)",
+      "계절성 히트맵 · RRG · PerfCharts",
+      "SEC 공시 핀 · 정합성 신호등 🟢/🟡/🔴",
+      "뮤즈 학술 판정 뱃지 ✅/⚠️/❌"
+    ],
+    "deploy": {
+      "target": "Vercel",
+      "status": "계획 — 저장소 푸시·Vercel 연결은 대장 승인 후",
+      "envVars": ["FINNHUB_API_KEY (선택)"]
+    }
+  },
+  "privacy": {
+    "personalData": 0,
+    "apiKeys": 0,
+    "note": "Finnhub 키는 환경변수로만 읽고 파일·댓글·프론트엔드에 남기지 않습니다."
+  }
+}
