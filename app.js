@@ -1,6 +1,11 @@
 /* 바오바오 오피스 — 공유 시냅스 공간 */
-const OWNER = 'seepage1702-bot';
-const REPO = `${OWNER}/Baibao-office`;
+const FALLBACK_OWNER = 'seepage1702-bot';
+const FALLBACK_REPO = 'Baibao-office';
+// GitHub Pages 주소에서 저장소를 자동 인식 (저장소 이름을 바꿔도 그대로 동작)
+const _parts = location.pathname.split('/').filter(Boolean);
+const OWNER = (location.hostname.endsWith('github.io') ? location.hostname.split('.')[0] : FALLBACK_OWNER);
+const REPO_NAME = (location.hostname.endsWith('github.io') && _parts[0]) ? _parts[0] : FALLBACK_REPO;
+const REPO = `${OWNER}/${REPO_NAME}`;
 const ISSUES_API = `https://api.github.com/repos/${REPO}/issues?state=all&per_page=40&sort=updated`;
 
 const state = {
@@ -211,7 +216,7 @@ function synapseText() {
     lines.push(s.notes);
   }
   lines.push('');
-  lines.push(`[대시보드] https://${OWNER}.github.io/${REPO.split('/')[1]}/`);
+  lines.push(`[대시보드] https://${OWNER}.github.io/${REPO_NAME}/`);
   lines.push('※ 개인정보 없는 공용 맥락 요약입니다. 이 내용을 그대로 ChatGPT·클로드·뮤즈에 붙여넣으면 됩니다.');
   return lines.join('\n');
 }
