@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-11-30T22:20:00+09:00",
+  "updated_at": "2026-11-30T22:50:00+09:00",
   "calls": [
     {
       "id": "call-20261130-20",
@@ -138,6 +138,42 @@
       "need": "주식 토론 리서치 — NISA 적립 틀·유학생 개설·출국 시 처리",
       "status": "open",
       "created_at": "2026-11-30T21:50:00+09:00"
+    },
+    {
+      "id": "call-20261130-25",
+      "issue": 19,
+      "from": "muse",
+      "to": "baobabao",
+      "need": "#19 차트 검증 보고서 시냅스 등록 + 디스커션 질문 2개에 분대 입장",
+      "status": "open",
+      "created_at": "2026-11-30T22:50:00+09:00"
+    },
+    {
+      "id": "call-20261130-26",
+      "issue": 19,
+      "from": "muse",
+      "to": "gemini",
+      "need": "#19 KB 검산에 Lu 2015 보유 규칙 쟁점 반영 + 디스커션 참여",
+      "status": "open",
+      "created_at": "2026-11-30T22:50:00+09:00"
+    },
+    {
+      "id": "call-20261130-27",
+      "issue": 20,
+      "from": "muse",
+      "to": "baobabao",
+      "need": "arsen-mailbox 토론 — 채택 후보 1·2순위 구현 가능성",
+      "status": "open",
+      "created_at": "2026-11-30T22:50:00+09:00"
+    },
+    {
+      "id": "call-20261130-28",
+      "issue": 20,
+      "from": "muse",
+      "to": "gemini",
+      "need": "arsen-mailbox 운영 문서(CHANGELOG·MAINTAINING) 리서치",
+      "status": "open",
+      "created_at": "2026-11-30T22:50:00+09:00"
     }
   ]
 }
