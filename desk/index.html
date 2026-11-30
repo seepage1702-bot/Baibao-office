@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>📈 바오바오 주식 리서치 데스크 · AAPL · NVDA · 7203.T</title>
+<meta name="description" content="애플·엔비디아·도요타 3종목을 AI 에이전트 6인이 나눠 보는 리서치 데스크 — 실제 일봉 OHLCV 캔들 차트, 핵심 지표, 시그널 레이더, 확인된 뉴스·X 피드.">
+<meta name="theme-color" content="#F4F7FB">
+<link rel="icon" href="../assets/boss.png">
+<link rel="apple-touch-icon" href="../assets/boss.png">
+<link rel="stylesheet" href="desk.css?v=1">
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">📈</div>
+      <div class="brand-txt">
+        <h1>Baibao Stock Research Desk</h1>
+        <p>바오바오 주식 리서치 데스크 · 6인 에이전트 × 실제 시세</p>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <div class="badges">
+        <span class="badge src" title="Yahoo Finance Chart API v8 · range=3mo · interval=1d">🗄 Yahoo Finance · 3개월 일봉</span>
+        <span class="badge asof" id="asOfBadge">기준일 불러오는 중…</span>
+        <span class="badge live"><i></i>실데이터</span>
+      </div>
+      <nav class="hdr-links" aria-label="다른 화면">
+        <a href="../">🏢 오피스</a>
+        <a href="../chat/">💬 단톡방</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="ticker" id="ticker" aria-hidden="true"></div>
+
+  <div class="stock-head">
+    <div class="stock-id">
+      <h2 id="stName">—</h2>
+      <p id="stMeta">—</p>
+    </div>
+    <div class="tabs" id="tabs" role="tablist" aria-label="종목 전환"></div>
+  </div>
+
+  <!-- 1단 · 에이전트 허브 -->
+  <section class="card hub-card">
+    <div class="card-head">
+      <h3><span class="step">1단</span> AI 에이전트 노드 허브</h3>
+      <span class="hint">노드를 누르면 해당 종목의 리서치가 열립니다</span>
+    </div>
+    <div class="hub" id="hub">
+      <svg class="hub-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <radialGradient id="hubGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#2563EB" stop-opacity=".16"/>
+            <stop offset="100%" stop-color="#2563EB" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <circle cx="50" cy="50" r="46" fill="url(#hubGlow)"/>
+        <ellipse class="ring" cx="50" cy="50" rx="41" ry="42"/>
+        <g id="hubSpokes"></g>
+      </svg>
+      <button class="hub-core" id="hubCore" type="button" aria-label="바오바오 1호 종합 노드">
+        <span class="core-ico">👑</span>
+        <span class="core-name">바오바오 1호</span>
+        <span class="core-role">종합</span>
+      </button>
+      <div id="hubNodes" class="hub-nodes"></div>
+    </div>
+    <div class="node-panel" id="nodePanel" aria-live="polite"></div>
+  </section>
+
+  <!-- 2단 · 캔들 차트 -->
+  <section class="card chart-card">
+    <div class="card-head">
+      <h3><span class="step step-2">2단</span> 인터랙티브 캔들스틱 차트</h3>
+      <div class="legend">
+        <span><i class="sw up"></i>상승</span>
+        <span><i class="sw down"></i>하락</span>
+        <span><i class="sw ma"></i>20일 이평</span>
+      </div>
+    </div>
+    <div class="chart-wrap" id="chartWrap">
+      <canvas id="chart" role="img" aria-label="일봉 캔들스틱 차트"></canvas>
+      <div class="chart-tip" id="chartTip" hidden></div>
+    </div>
+    <p class="chart-foot" id="chartFoot">차트에 마우스를 올리거나 손가락으로 짚으면 봉 정보가 뜹니다.</p>
+  </section>
+
+  <!-- 3단 · 3패널 -->
+  <section class="panels">
+    <div class="card metrics-card">
+      <div class="card-head">
+        <h3><span class="step step-3">3단</span> 핵심 지표</h3>
+        <span class="pill" id="metricsBadge">—</span>
+      </div>
+      <div id="metrics"></div>
+    </div>
+
+    <div class="card radar-card">
+      <div class="card-head">
+        <h3>시그널 레이더</h3>
+        <span class="pill grey">3종목 정규화</span>
+      </div>
+      <div class="radar-wrap">
+        <canvas id="radar" role="img" aria-label="3종목 시그널 레이더"></canvas>
+      </div>
+      <div class="radar-legend" id="radarLegend"></div>
+      <p class="tiny">축 = 3개월 모멘텀 · 20일 이평 대비 · 안정성(저변동) · 거래 활기 · 3개월 고점 근접. 모두 일봉에서 계산.</p>
+    </div>
+
+    <div class="card feed-card">
+      <div class="card-head">
+        <h3>뉴스 &amp; X 피드</h3>
+        <span class="pill grey" id="feedCount">—</span>
+      </div>
+      <div class="feed" id="feed"></div>
+    </div>
+  </section>
+
+  <p class="tail-note" id="tailNote"></p>
+</div>
+
+<footer class="disclaimer">
+  <span class="warn">⚠️</span>
+  <span>리서치·시각화 테스트 데스크 (실제 매매 기능 없음) · <span id="discAsOf">데이터 기준일 명시</span></span>
+</footer>
+
+<script src="desk.js?v=1"></script>
+</body>
+</html>

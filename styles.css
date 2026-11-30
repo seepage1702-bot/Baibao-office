@@ -350,6 +350,8 @@ a{color:inherit}
 }
 .nav-btn.active{background:linear-gradient(135deg,#FFF4D6,#FFE7B2);color:#8A5A12;box-shadow:0 5px 14px rgba(214,164,62,.22)}
 .nav-btn.synapse.active{background:linear-gradient(135deg,#EDE7FF,#DCD2FF);color:#4B36B8;box-shadow:0 5px 14px rgba(107,76,246,.2)}
+.nav-btn.desk{font-size:12px;padding:12px 6px;background:#EAF1FF;color:#1D4ED8}
+.nav-btn.desk:active{transform:scale(.97)}
 
 /* ── 모달 ── */
 .modal{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center}
