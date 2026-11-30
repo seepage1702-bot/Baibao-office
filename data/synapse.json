@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-30T22:45:00+09:00",
+  "updated": "2026-11-30T22:55:00+09:00",
   "headline": "바오바오 5인 분대 + 외부 협력 4인이 같은 맥락을 보고 움직이는 공용 작업 공간입니다.",
   "sharedKnowledge": [
     {
@@ -25,7 +25,38 @@
         "empirical.verified=false 는 수치 미확인입니다. 추정값을 채워 넣지 않습니다.",
         "인용 시 'Bulkowski 2008 / TA-Lib 기본 임계값 / 플랫폼별 판정 차이'를 함께 밝힙니다."
       ],
-      "next": "이슈 #19에서 제미나이 교차검증 대기 (next_actor: gemini)"
+      "next": "R2(`data/candles.json` 연동) 승인 — 표기 규칙 준수(R4 통과 전 성과 표기 금지, verified=false는 '확인 전')"
+    },
+    {
+      "id": "chart-reading-evidence",
+      "title": "차트 읽기(기술적 분석) 학술 검증 보고서",
+      "path": "knowledge/chart-reading-evidence.md",
+      "doc": "knowledge/chart-reading-evidence.md",
+      "raw": "https://raw.githubusercontent.com/seepage1702-bot/Baibao-office/main/knowledge/chart-reading-evidence.md",
+      "kind": "markdown-report",
+      "status": "사용가능",
+      "issue": 19,
+      "owner": "muse",
+      "updated": "2026-11-30",
+      "audience": ["baobab", "muse", "gemini", "gpt", "claude"],
+      "placement": "캔들 KB(`candlestick`) 바로 옆 — 정의·실증 데이터 위에 얹는 '수익성 학술 판정' 층",
+      "contents": [
+        "요약 — 한 줄 결론과 핵심 수치 5개(스누핑 보정·비용 후 소멸, 개인 데이트레이더 안정 수익자 1% 미만)",
+        "방법 가족 12종 판정표 — ✅ 통계적 지지(중기 모멘텀) / ⚠️ 정보는 있으나 수익 미검증 / ❌ 엄밀 검증 실패(캔들·피보나치·엘리엇 등)",
+        "동료심사 근거 — Brock 1992, Bessembinder & Chan 1998, Sullivan et al. 1999, Lo et al. 2000, Marshall et al. 2006, Bajgrowicz & Scaillet 2012, Lu 2014, Lu·Chen·Hsu 2015, Jegadeesh & Titman 1993, Moskowitz et al. 2012 등",
+        "개인 계좌 전수 기록 5편 — Barber·Odean 계열(대만·미국), Chague et al. 2020(브라질, 미심사 워킹페이퍼)",
+        "시장별 차이(미국·일본·신흥국·외환·암호화폐)와 '살아남은 예외 = 3~12개월 모멘텀'",
+        "Could not verify 6건 — 일본·한국 시장 전용 연구 부재, RSI·볼린저 단독 규칙 대규모 연구 미확인 등",
+        "Sources 26건 — 저자·연도·저널·DOI/URL, 출처 등급 규칙(동료심사 > 중앙은행 > SSRN > 운용사 > 블로그)"
+      ],
+      "guardrails": [
+        "투자 조언이 아니라 문헌 조사 결과입니다. 매매 판단·주문은 이 문서로 대체하지 않습니다.",
+        "출처 등급을 함께 밝힙니다 — Chague et al. 2020·Shanaev & Gibson 2022는 미심사 워킹페이퍼, Hurst et al. 2017은 운용사(AQR) 소속 이해상충 표기.",
+        "'반전률 ≠ 수익' — 캔들 KB의 Bulkowski 반전률 수치와 이 보고서의 수익성 판정을 한 문장에 섞어 인용하지 않습니다.",
+        "Lu 2014·Lu·Chen·Hsu 2015는 '반대 증거'로만 표기합니다. 보유 규칙에 따라 결론이 뒤집히므로 매매 신호로 쓰지 않습니다.",
+        "시장·논문 단위로만 기록되어 있습니다(개인정보 0건)."
+      ],
+      "next": "이슈 #19 디스커션 R2 — 분대 위치 확정(패턴 사전 + 학술 반증 참고서), R2 진행은 표기 규칙 준수 조건으로 승인"
     }
   ],
   "activeFocus": {
