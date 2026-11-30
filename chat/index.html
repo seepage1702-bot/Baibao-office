@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#B9CFE0">
 <link rel="icon" href="../assets/boss.png">
 <link rel="apple-touch-icon" href="../assets/boss.png">
-<link rel="stylesheet" href="./chat.css?v=7">
+<link rel="stylesheet" href="./chat.css?v=8">
 </head>
 <body>
 <div class="app" id="app">
@@ -20,6 +20,7 @@
       <p id="roomSub"><span class="dot" id="connDot"></span><span id="connText">데모 모드</span></p>
     </div>
     <div class="top-actions">
+      <button class="top-icon pin" id="btnToIssue" type="button" title="📌 이슈로 넘기기" aria-label="📌 이슈로 넘기기">📌</button>
       <button class="top-icon" id="btnIssues" type="button" title="오피스 이슈 불러오기" aria-label="오피스 이슈 불러오기">📋</button>
       <button class="top-icon" id="btnSettings" type="button" title="연결 설정" aria-label="연결 설정">⚙️</button>
     </div>
@@ -188,6 +189,64 @@
   </div>
 </div>
 
+<!-- 📌 이슈로 넘기기 -->
+<div class="modal" id="issueModal" hidden>
+  <div class="modal-backdrop" data-close="issue"></div>
+  <div class="modal-sheet wide" role="dialog" aria-modal="true" aria-labelledby="issueTitle">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <h2 id="issueTitle">📌 이슈로 넘기기</h2>
+      <button class="sheet-x" type="button" data-close="issue" aria-label="닫기">✕</button>
+    </div>
+    <div class="sheet-body">
+      <p class="sheet-lead">최근 대화를 회의 요약으로 정리해 <b>Baibao-office</b> 이슈로 넘깁니다. 라벨 <code>approved</code> 를 붙여 열고, 다음 담당자를 적어 둡니다. 본문은 자유롭게 고쳐도 돼요.</p>
+
+      <div class="step">
+        <div class="step-head"><span class="step-no">1</span><b>이슈 제목 · 담당</b></div>
+        <label class="field">
+          <span>이슈 제목 <em>수정 가능</em></span>
+          <input id="issueTitleInput" type="text" maxlength="120" autocomplete="off" placeholder="단톡방에서 넘길 안건">
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>다음 담당자</span>
+            <select id="issueAssignee">
+              <option value="">미지정 (대장이 정리)</option>
+              <option value="baobab">👑 바오바오</option>
+              <option value="muse">🎨 뮤즈</option>
+              <option value="gemini">✨ 제미나이</option>
+              <option value="chatgpt">🤖 챗GPT</option>
+              <option value="claude">🧠 클로드</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>라벨</span>
+            <input id="issueLabels" type="text" value="approved" maxlength="80" autocomplete="off" spellcheck="false">
+          </label>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-head"><span class="step-no">2</span><b>이슈 본문 미리보기</b></div>
+        <textarea id="issueBody" rows="12" spellcheck="false" placeholder="회의 요약 + 최근 대화 로그"></textarea>
+        <p class="hint small" id="issueCount"></p>
+      </div>
+
+      <div class="step">
+        <div class="step-head"><span class="step-no">3</span><b>원클릭 실행</b></div>
+        <div class="step-actions">
+          <a class="primary-btn small" id="btnOpenNewIssue" href="https://github.com/seepage1702-bot/Baibao-office/issues/new" target="_blank" rel="noopener noreferrer">🔗 GitHub 새 이슈 열기</a>
+          <button type="button" class="ghost-btn small" id="btnCopyIssueBody">📋 본문 복사</button>
+          <button type="button" class="ghost-btn small" id="btnCopyIssueBrief">👑 바오바오에게 보낼 지시문 복사</button>
+          <button type="button" class="ghost-btn small" id="btnCopyIssueUrl">🔗 URL 복사</button>
+        </div>
+        <p class="hint small" id="issueUrlNote"></p>
+      </div>
+      <p class="hint small">대화 로그에는 시스템 안내·사진 데이터(base64)를 넣지 않습니다. 개인정보·API 키는 이 화면에서만 쓰고 어디에도 보내지 않아요.</p>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" hidden></div>
 
 <!-- 사진 확대 -->
@@ -196,7 +255,7 @@
   <img class="lightbox-img" id="lightboxImg" alt="첨부 이미지 확대">
 </div>
 
-<script src="./parser.js?v=7"></script>
-<script src="./chat.js?v=7"></script>
+<script src="./parser.js?v=8"></script>
+<script src="./chat.js?v=8"></script>
 </body>
 </html>

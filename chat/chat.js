@@ -60,7 +60,8 @@
     attach: null,            // { dataUrl, bytes, mime, width, height, name }
     attachBusy: false,
     lastRenderedDay: '',
-    issueCache: null
+    issueCache: null,
+    issueDraft: null           // { msgs, title, body, labels, assignee, truncated }
   };
 
   var el = {};
@@ -265,6 +266,14 @@
   function renderQuickBar() {
     var bar = el.quickBar;
     bar.innerHTML = '';
+
+    var pin = make('button', 'quick-btn quick-pin');
+    pin.type = 'button';
+    pin.textContent = '📌 이슈로 넘기기';
+    pin.title = '최근 대화를 회의 요약으로 정리해 Baibao-office 이슈로 넘깁니다';
+    pin.addEventListener('click', openIssueModal);
+    bar.appendChild(pin);
+
     AI_ORDER.forEach(function (key) {
       var a = AI[key];
       var btn = make('button', 'quick-btn');
@@ -1308,9 +1317,269 @@
     return null;
   }
 
+  /* ── 📌 이슈로 넘기기 ───────────────────
+     최근 대화(최대 15건)를 회의 요약 템플릿 + 로그 + approved 라벨 요청으로 묶어
+     ① GitHub 새 이슈 링크 ② 바오바오에게 보낼 지시문 으로 바로 넘깁니다.
+     데모/실시간 모드 모두 state.messages 만 읽으므로 동일하게 동작합니다. */
+  var ISSUE_URL_MAX = 4000;       // GitHub issues/new URL 실사용 한도
+  var ISSUE_LOG_LIMIT = 15;       // 본문에 넣을 최근 대화 수
+  var ISSUE_LINE_MAX = 320;       // 로그 한 줄 최대 길이
+  var ISSUE_ASSIGNEE_LABEL = {
+    '': '미지정 (대장이 정리)',
+    baobab: '👑 바오바오',
+    muse: '🎨 뮤즈',
+    gemini: '✨ 제미나이',
+    chatgpt: '🤖 챗GPT',
+    claude: '🧠 클로드'
+  };
+
+  function issueAssigneeLabel(key) {
+    return ISSUE_ASSIGNEE_LABEL[key] || ISSUE_ASSIGNEE_LABEL[''];
+  }
+
+  /* 이슈 본문에 넣을 대화 — 시스템 안내·GitHub 카드는 빼고 텍스트만 */
+  function issueLogMessages() {
+    return state.messages.filter(function (m) {
+      if (!m) return false;
+      if (m.sender_kind === 'system') return false;
+      if (m.metadata && (m.metadata.source === 'github' || m.metadata.source === 'github-comment')) return false;
+      return true;
+    }).slice(-ISSUE_LOG_LIMIT);
+  }
+
+  /* 이미지 data URL(base64) 은 통째로 걑어내고 표시만 남깁니다 */
+  function cleanForIssue(text) {
+    var s = String(text == null ? '' : text);
+    s = s.replace(/data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+/gi, '[사진]');
+    s = s.replace(/[A-Za-z0-9+/=]{300,}/g, '[생략]');
+    if (/^🖼️?$/u.test(s.trim())) return '[사진 첨부]';
+    return s.replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  function oneLine(text, max) {
+    var s = cleanForIssue(text).replace(/\s+/g, ' ').trim();
+    if (!s) return '';
+    return s.length > max ? s.slice(0, max - 1) + '…' : s;
+  }
+
+  function issueStamp() {
+    var d = new Date();
+    function p(n) { return String(n).padStart(2, '0'); }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) +
+      ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function issueTitleFrom(msgs) {
+    var owners = msgs.filter(function (m) { return m.sender_kind === 'owner'; });
+    var src = owners.length ? owners[owners.length - 1] : msgs[msgs.length - 1];
+    var head = src ? oneLine(src.content, 60) : '';
+    if (!head) head = '회의 정리 — ' + issueStamp().slice(0, 10);
+    return ('[단톡방] ' + head).slice(0, 100);
+  }
+
+  function buildIssueBody(msgs, title, assigneeKey, labelsText) {
+    var room = el.roomTitle.textContent || '바오바오 단톡방';
+    var mode = state.mode === 'live' ? '실시간(Supabase)' : '데모';
+    var owners = msgs.filter(function (m) { return m.sender_kind === 'owner'; });
+    var ais = msgs.filter(function (m) { return m.sender_kind !== 'owner'; });
+    var labels = labelsText || 'approved';
+    var who = issueAssigneeLabel(assigneeKey);
+
+    var agenda = owners.length ? oneLine(owners[owners.length - 1].content, 180) : '';
+    if (!agenda) agenda = '(대화에서 안건을 찾지 못했어요 — 여기에 직접 적어 주세요)';
+
+    var points = ais.slice(-3).map(function (m) {
+      return '- **' + m.sender_name + '**: ' + oneLine(m.content, 150);
+    });
+
+    var log = msgs.map(function (m) {
+      var body = cleanForIssue(m.content).replace(/\s*\n+\s*/g, ' / ');
+      if (body.length > ISSUE_LINE_MAX) body = body.slice(0, ISSUE_LINE_MAX) + '…';
+      return '- [' + timeText(m.created_at) + '] ' + m.sender_name + ': ' + (body || '(내용 없음)');
+    });
+
+    var lines = [
+      '## ' + (title || '단톡방 회의 정리'),
+      '',
+      '- 방: ' + room + ' · 모드: ' + mode,
+      '- 넘긴 시각: ' + issueStamp(),
+      '- 최근 대화: ' + msgs.length + '건 (시스템 안내·사진 데이터 제외)',
+      '',
+      '### 1. 안건',
+      agenda,
+      '',
+      '### 2. 논의 · 결론',
+      points.length ? points.join('\n') : '- (정리 필요)',
+      '',
+      '### 3. 다음 행동',
+      '- [ ] ' + (assigneeKey ? who : '(담당 미정)') + ' — 아래 결론 확인하고 첫 행동부터 진행',
+      '- [ ] 결과·이슈 링크를 단톡방에 남기기',
+      '',
+      '### 4. 최근 대화 로그 (' + msgs.length + '건)',
+      log.length ? log.join('\n') : '- (대화 없음)',
+      '',
+      '---',
+      '- 요청 라벨: `' + labels + '`',
+      '- 다음 담당자: ' + who,
+      '- 단톡방 📌 이슈로 넘기기에서 자동 정리 (개인정보·API 키 미포함)'
+    ];
+    return lines.join('\n');
+  }
+
+  /* URL 이 4,000자를 넘으면 본문을 줄 단위로 잘라 넣고, 전체 본문은 클립보드로 보냅니다 */
+  function cutIssueBody(body, maxChars) {
+    if (maxChars >= body.length) return body;
+    var s = body.slice(0, Math.max(0, maxChars));
+    var nl = s.lastIndexOf('\n');
+    if (nl > 80) s = s.slice(0, nl);
+    return s.replace(/\s+$/, '');
+  }
+
+  function buildIssueUrl(title, body, labels) {
+    var base = 'https://github.com/' + REPO + '/issues/new';
+    var query = '?title=' + encodeURIComponent(title || '단톡방 회의 정리') +
+      '&labels=' + encodeURIComponent(labels || 'approved');
+    var full = base + query + '&body=' + encodeURIComponent(body || '');
+    if (full.length <= ISSUE_URL_MAX) {
+      return { url: full, truncated: false, length: full.length };
+    }
+    var note = '\n\n… (URL 4,000자 제한으로 본문이 여기서 잘렸습니다 — 전체 본문은 클립보드에 복사해 두었으니 GitHub 본문 칸에 붙여넣어 주세요)';
+    var room = ISSUE_URL_MAX - (base + query + '&body=').length;
+    var lo = 0, hi = body.length;
+    while (lo < hi) {
+      var mid = Math.ceil((lo + hi) / 2);
+      var candidate = cutIssueBody(body, mid) + note;
+      if (encodeURIComponent(candidate).length <= room) lo = mid; else hi = mid - 1;
+    }
+    var trimmed = cutIssueBody(body, lo) + note;
+    var url = base + query + '&body=' + encodeURIComponent(trimmed);
+    return { url: url, truncated: true, length: url.length };
+  }
+
+  function currentIssueLabels() {
+    return (el.issueLabels.value || '').trim() || 'approved';
+  }
+
+  /* 제목·본문·라벨이 바뀔 때마다 링크와 길이 안내를 다시 계산합니다 */
+  function refreshIssuePreview() {
+    if (!el.issueBody) return;
+    var title = el.issueTitleInput.value.trim();
+    var body = el.issueBody.value;
+    var labels = currentIssueLabels();
+    var info = buildIssueUrl(title, body, labels);
+    el.btnOpenNewIssue.href = info.url;
+    if (state.issueDraft) {
+      state.issueDraft.title = title;
+      state.issueDraft.body = body;
+      state.issueDraft.labels = labels;
+      state.issueDraft.truncated = info.truncated;
+      state.issueDraft.url = info.url;
+    }
+    el.issueCount.textContent = '제목 ' + title.length + '자 · 본문 ' + body.length.toLocaleString() +
+      '자 · 최근 대화 ' + (state.issueDraft ? state.issueDraft.msgs.length : 0) + '건';
+    if (info.truncated) {
+      el.btnOpenNewIssue.textContent = '🔗 GitHub 새 이슈 열기 (전체 본문은 붙여넣기)';
+      el.issueUrlNote.className = 'hint small warn';
+      el.issueUrlNote.textContent = '⚠️ 본문이 길어 링크 본문은 자동으로 잘립니다 (URL ' +
+        info.length.toLocaleString() + '자 / 한도 ' + ISSUE_URL_MAX.toLocaleString() +
+        '자). 링크를 누르면 전체 본문을 클립보드에 복사해 두니 GitHub 본문 칸에 붙여넣으세요.';
+    } else {
+      el.btnOpenNewIssue.textContent = '🔗 GitHub 새 이슈 열기';
+      el.issueUrlNote.className = 'hint small';
+      el.issueUrlNote.textContent = '링크 ' + info.length.toLocaleString() + '자 / 한도 ' +
+        ISSUE_URL_MAX.toLocaleString() + '자 — 그대로 열면 제목·본문·라벨(' + labels + ')이 채워집니다.';
+    }
+    return info;
+  }
+
+  /* 담당자·라벨은 본문 안 고정 줄을 그대로 바꿔 씁니다 (직접 고친 본문도 살림) */
+  function patchIssueBodyMeta() {
+    var body = el.issueBody.value;
+    body = body.replace(/^- 요청 라벨: .*$/m, '- 요청 라벨: `' + currentIssueLabels() + '`');
+    body = body.replace(/^- 다음 담당자: .*$/m, '- 다음 담당자: ' + issueAssigneeLabel(el.issueAssignee.value));
+    el.issueBody.value = body;
+    refreshIssuePreview();
+  }
+
+  function buildIssueBrief() {
+    var title = el.issueTitleInput.value.trim() || '단톡방 회의 정리';
+    var labels = currentIssueLabels();
+    var who = issueAssigneeLabel(el.issueAssignee.value);
+    return [
+      '[오피스 이슈 등록 요청]',
+      'repo: ' + REPO,
+      'title: ' + title,
+      'labels: ' + labels,
+      '다음 담당자: ' + who,
+      '',
+      '아래 본문으로 ' + REPO + ' 에 이슈를 새로 만들고 labels(' + labels + ')를 붙여 줘.',
+      '등록 끝나면 이슈 번호·링크를 알려 주고, "다음 행동" 첫 항목부터 실행해 줘.',
+      '',
+      '--- 본문 시작 ---',
+      el.issueBody.value,
+      '--- 본문 끝 ---'
+    ].join('\n');
+  }
+
+  function openIssueModal() {
+    var msgs = issueLogMessages();
+    var assignee = el.issueAssignee.value || '';
+    var title = issueTitleFrom(msgs);
+    var labels = 'approved';
+    el.issueTitleInput.value = title;
+    el.issueAssignee.value = assignee;
+    el.issueLabels.value = labels;
+    el.issueBody.value = buildIssueBody(msgs, title, assignee, labels);
+    state.issueDraft = { msgs: msgs, title: title, body: el.issueBody.value, labels: labels, assignee: assignee };
+    var info = refreshIssuePreview();
+    openModal('issue');
+    if (info && info.truncated) {
+      /* 잘린 링크로 열어도 본문을 잃지 않게 모달을 연 김에 전체 본문을 복사해 둡니다 */
+      copyText(el.issueBody.value).then(function (ok) {
+        toast(ok
+          ? '본문이 길어 링크 본문은 잘립니다 — 전체 본문을 클립보드에 복사해 뒀어요'
+          : '본문이 길어 링크 본문은 잘립니다 — 📋 본문 복사로 먼저 복사해 주세요');
+      });
+    }
+  }
+
+  function copyIssueBody() {
+    copyText(el.issueBody.value).then(function (ok) {
+      toast(ok ? '이슈 본문을 복사했어요 — GitHub 본문 칸에 붙여넣으세요'
+        : '복사가 막혔어요 — 본문 칸을 길게 눌러 복사해 주세요');
+    });
+  }
+
+  function copyIssueBrief() {
+    copyText(buildIssueBrief()).then(function (ok) {
+      toast(ok ? '바오바오에게 보낼 지시문을 복사했어요 — 채팅창에 붙여넣으면 이슈로 등록해요'
+        : '복사가 막혔어요 — 지시문을 다시 시도해 주세요');
+    });
+  }
+
+  function copyIssueUrl() {
+    var info = refreshIssuePreview();
+    copyText(info.url).then(function (ok) {
+      toast(ok ? (info.truncated ? 'URL을 복사했어요 (본문은 잘림 안내 포함)' : 'URL을 복사했어요 — 브라우저에 붙여넣으세요')
+        : '복사가 막혔어요 — 링크를 길게 눌러 복사해 주세요');
+    });
+  }
+
+  /* 잘린 링크를 눌렀을 때 — 전체 본문을 먼저 클립보드에 넣고 새 탭으로 엽니다 */
+  function onOpenNewIssue(e) {
+    var info = refreshIssuePreview();
+    if (!info.truncated) return;
+    copyText(el.issueBody.value).then(function (ok) {
+      toast(ok ? '전체 본문을 복사했어요 — GitHub 본문 칸에 붙여넣으세요'
+        : '본문이 길어 링크 본문은 잘립니다 — 📋 본문 복사로 먼저 복사해 주세요');
+    });
+    /* 기본 동작(새 탭 열기)은 그대로 둡니다. e 를 받기만 하고 막지 않음 */
+    void e;
+  }
+
   /* ── 모달 공통 ────────────────────────── */
   function openModal(name) {
-    var m = $({ settings: 'settingsModal', paste: 'pasteModal', issues: 'issuesModal' }[name]);
+    var m = $({ settings: 'settingsModal', paste: 'pasteModal', issues: 'issuesModal', issue: 'issueModal' }[name]);
     if (!m) return;
     m.hidden = false;
     document.body.style.overflow = 'hidden';
@@ -1318,7 +1587,7 @@
   }
 
   function closeModal(name) {
-    var m = $({ settings: 'settingsModal', paste: 'pasteModal', issues: 'issuesModal' }[name]);
+    var m = $({ settings: 'settingsModal', paste: 'pasteModal', issues: 'issuesModal', issue: 'issueModal' }[name]);
     if (!m) return;
     m.hidden = true;
     document.body.style.overflow = '';
@@ -1389,6 +1658,14 @@
     el.issueList = $('issueList');
     el.issuesMeta = $('issuesMeta');
     el.toast = $('toast');
+    el.btnToIssue = $('btnToIssue');
+    el.issueTitleInput = $('issueTitleInput');
+    el.issueAssignee = $('issueAssignee');
+    el.issueLabels = $('issueLabels');
+    el.issueBody = $('issueBody');
+    el.issueCount = $('issueCount');
+    el.issueUrlNote = $('issueUrlNote');
+    el.btnOpenNewIssue = $('btnOpenNewIssue');
     el.btnImage = $('btnImage');
     el.imageInput = $('imageInput');
     el.attachPreview = $('attachPreview');
@@ -1440,6 +1717,15 @@
     });
     $('btnPostAnswer').addEventListener('click', postPastedAnswer);
     $('btnIssues').addEventListener('click', function () { openModal('issues'); });
+    el.btnToIssue.addEventListener('click', openIssueModal);
+    el.issueTitleInput.addEventListener('input', refreshIssuePreview);
+    el.issueLabels.addEventListener('input', patchIssueBodyMeta);
+    el.issueAssignee.addEventListener('change', patchIssueBodyMeta);
+    el.issueBody.addEventListener('input', refreshIssuePreview);
+    el.btnOpenNewIssue.addEventListener('click', onOpenNewIssue);
+    $('btnCopyIssueBody').addEventListener('click', copyIssueBody);
+    $('btnCopyIssueBrief').addEventListener('click', copyIssueBrief);
+    $('btnCopyIssueUrl').addEventListener('click', copyIssueUrl);
     $('btnReloadIssues').addEventListener('click', function () { loadIssues(true); });
     el.btnTraffic.addEventListener('click', function () { setTraffic(!state.traffic); });
 
@@ -1449,7 +1735,7 @@
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
         if (el.lightbox && !el.lightbox.hidden) { closeLightbox(); return; }
-        closeModal('settings'); closeModal('paste'); closeModal('issues');
+        closeModal('settings'); closeModal('paste'); closeModal('issues'); closeModal('issue');
       }
     });
   }
