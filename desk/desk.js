@@ -52,7 +52,7 @@
   }
   function fmtVol(v) {
     if (!v && v !== 0) return "—";
-    if (v >= 1e8) return (v / 1e8).toFixed(1) + "억 주";
+    if (v >= 1e8) return (v / 1e8).toFixed(2).replace(/\.?0+$/, "") + "억 주";
     if (v >= 1e4) return Math.round(v / 1e4).toLocaleString("en-US") + "만 주";
     return v.toLocaleString("en-US") + " 주";
   }
