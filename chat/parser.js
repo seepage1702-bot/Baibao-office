@@ -6,7 +6,8 @@
  *   1) @멘션            @뮤즈 · @챗GPT · @클로드 …            (기존 동작 100% 유지)
  *   2) 문두 호칭 + 조사  "뮤즈야 이거 어때?" "클로드한테 물어봐" "챗GPT에게 정리해달라 해"
  *   3) 화살표 순서      "바오바오 → 챗GPT → 제미나이 순서로 말해"  (-> · ⇒ · , 도 사슬)
- *   4) 전체 호출        @전체 @다들 @모두 @all · 문두 "비서들" "출첵" "전체/다들/모두/전원"
+ *   4) 전체 호출        @전체 @다들 @모두 @전원 @all(@ALL) · 문두 "비서들" "출첵" "전체/다들/모두/전원"
+ *                       → 5인 전원(바오바오·뮤즈·제미나이·챗GPT·클로드)이 오피스 순서로 답합니다
  *   5) 본문 호출        "그거 클로드한테 물어보자" (이름 + 조사가 붙은 경우만)
  *
  * 안 부르는 것 (오탐 방지)
@@ -36,8 +37,9 @@
     ['claude', ['@클로드', '@claude']]
   ];
   var DEFAULT_ORDER = ['baobab', 'muse', 'gemini', 'chatgpt', 'claude'];
-  var DEFAULT_CORE = ['baobab', 'muse', 'gemini'];
-  var DEFAULT_EVERYONE_ALIASES = ['@전체', '@다들', '@모두', '@all'];
+  /* 전체 호출·교통정리 OFF 때 이어서 답하는 멤버 — 5인 전원 */
+  var DEFAULT_CORE = ['baobab', 'muse', 'gemini', 'chatgpt', 'claude'];
+  var DEFAULT_EVERYONE_ALIASES = ['@전체', '@다들', '@모두', '@전원', '@all'];
 
   /* @ 없이 문두에서만 인정하는 전체 호출 */
   var BARE_ALL = ['전체', '다들', '모두', '전원'];
@@ -263,7 +265,7 @@
       return plan;
     }
 
-    /* 6) 교통정리 OFF — 아무도 안 불렀으면 주요 3명이 이어서 */
+    /* 6) 교통정리 OFF — 아무도 안 불렀으면 5인 전원이 이어서 */
     if (!traffic) {
       plan.agents = core.slice();
       plan.auto = true;

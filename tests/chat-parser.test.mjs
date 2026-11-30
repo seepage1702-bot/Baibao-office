@@ -36,11 +36,15 @@ function checkFlag(name, condition, detail) {
 /* ── 1. 기존 @멘션 100% 호환 ─────────────────────────── */
 check('@멘션 단독', '@뮤즈 테스트', ['muse']);
 check('@멘션 여러 명', '@뮤즈 @클로드 각각 봐줘', ['muse', 'claude']);
-const everyoneAt = check('@전체', '@전체 이거 봐', ['baobab', 'muse', 'gemini']);
+const everyoneAt = check('@전체', '@전체 이거 봐', ['baobab', 'muse', 'gemini', 'chatgpt', 'claude']);
 checkFlag('@전체 플래그', everyoneAt.everyone === true);
-check('@다들 문장 중간', '이거 @다들 봐줘', ['baobab', 'muse', 'gemini']);
-check('@all', '@all 정리해줘', ['baobab', 'muse', 'gemini']);
-check('@모두', '@모두 출발', ['baobab', 'muse', 'gemini']);
+check('@다들 문장 중간', '이거 @다들 봐줘', ['baobab', 'muse', 'gemini', 'chatgpt', 'claude']);
+check('@all', '@all 정리해줘', ['baobab', 'muse', 'gemini', 'chatgpt', 'claude']);
+check('@모두', '@모두 출발', ['baobab', 'muse', 'gemini', 'chatgpt', 'claude']);
+check('@ALL (대문자)', '@ALL 다 같이 봐', ['baobab', 'muse', 'gemini', 'chatgpt', 'claude']);
+check('@ALL 단독 (칩 클릭)', '@ALL', ['baobab', 'muse', 'gemini', 'chatgpt', 'claude']);
+const everyoneJeon = check('@전원', '@전원 모여', ['baobab', 'muse', 'gemini', 'chatgpt', 'claude']);
+checkFlag('@전원 플래그', everyoneJeon.everyone === true);
 
 /* ── 2. @ 없는 문두 호칭 + 조사 ──────────────────────── */
 check('문두 호칭 + 야', '뮤즈야 테스트', ['muse']);
@@ -59,11 +63,14 @@ check('화살표 + 조사', '뮤즈야 → 클로드한테 순서로 봐', ['mus
 check('화살표 뒤가 없어도 첫 호칭은 살림', '바오바오 →', ['baobab']);
 
 /* ── 4. 전체 호출 (문두) ─────────────────────────────── */
-const shortAll = check('비서들 출첵', '비서들 출첵!', ['baobab', 'muse', 'gemini']);
+const shortAll = check('비서들 출첵', '비서들 출첵!', ['baobab', 'muse', 'gemini', 'chatgpt', 'claude']);
 checkFlag('비서들 플래그', shortAll.everyone === true && shortAll.shortAll === true);
-check('출첵 한 단어', '출첵', ['baobab', 'muse', 'gemini']);
-check('출첵해줘', '출첵해줘', ['baobab', 'muse', 'gemini']);
-check('문두 다들', '다들 이거 봐', ['baobab', 'muse', 'gemini']);
+check('출첵 한 단어', '출첵', ['baobab', 'muse', 'gemini', 'chatgpt', 'claude']);
+check('출첵해줘', '출첵해줘', ['baobab', 'muse', 'gemini', 'chatgpt', 'claude']);
+check('문두 다들', '다들 이거 봐', ['baobab', 'muse', 'gemini', 'chatgpt', 'claude']);
+check('문두 전원', '전원 이거 봐', ['baobab', 'muse', 'gemini', 'chatgpt', 'claude']);
+check('문두 전체', '전체 출발', ['baobab', 'muse', 'gemini', 'chatgpt', 'claude']);
+check('문두 모두', '모두 정리해줘', ['baobab', 'muse', 'gemini', 'chatgpt', 'claude']);
 checkFlag('출첵은 문두에서만', P.resolveTargets('오늘 출첵은 나중에 하자').agents.length === 0,
   JSON.stringify(P.resolveTargets('오늘 출첵은 나중에 하자').agents));
 
@@ -80,7 +87,7 @@ check('본문에 조사 붙은 호칭은 호출', '그거 그냥 클로드한테
 
 /* ── 6. 교통정리 OFF/ON 과 그 밖의 경계 ──────────────── */
 const off = P.resolveTargets('오늘 날씨 좋네', { traffic: false });
-checkFlag('교통정리 OFF + 호출 없음 → 주요 3명', off.agents.join(',') === 'baobab,muse,gemini' && off.auto === true, JSON.stringify(off));
+checkFlag('교통정리 OFF + 호출 없음 → 5인 전원', off.agents.join(',') === 'baobab,muse,gemini,chatgpt,claude' && off.auto === true, JSON.stringify(off));
 const on = P.resolveTargets('오늘 날씨 좋네', { traffic: true });
 checkFlag('교통정리 ON + 호출 없음 → 아무도 답 안 함', on.agents.length === 0, JSON.stringify(on));
 check('같은 사람 두 번 불러도 한 번', '뮤즈야 뮤즈야 이거 봐', ['muse']);

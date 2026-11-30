@@ -14,8 +14,8 @@
     claude: { name: '클로드', emoji: '🧠', color: '#D97757', role: '논리 검증 · 레드팀 반론 · 리스크' }
   };
   var AI_ORDER = ['baobab', 'muse', 'gemini', 'chatgpt', 'claude'];
-  /* @전체·교통정리 OFF 때 이어서 답하는 주요 멤버 (1분 호출 한도 12회 안쪽) */
-  var CORE_AGENTS = ['baobab', 'muse', 'gemini'];
+  /* @전체·교통정리 OFF 때 이어서 답하는 멤버 — 5인 전원 (1분 호출 한도 12회 안쪽) */
+  var CORE_AGENTS = ['baobab', 'muse', 'gemini', 'chatgpt', 'claude'];
 
   var ALIASES = [
     ['baobab', ['@바오바오', '@baobabao', '@baobab', '@1호']],
@@ -25,8 +25,8 @@
     ['claude', ['@클로드', '@claude']]
   ];
 
-  /* 다 같이 부르는 말 — 주요 3명이 순서대로 답합니다 */
-  var EVERYONE_ALIASES = ['@전체', '@다들', '@모두', '@all'];
+  /* 다 같이 부르는 말 — 5인 전원이 순서대로 답합니다 (@all 은 @ALL 도 같이 잡힙니다) */
+  var EVERYONE_ALIASES = ['@전체', '@다들', '@모두', '@전원', '@all'];
 
   var REPO = 'seepage1702-bot/Baibao-office';
   var LS_CONFIG = 'baibao.chat.config.v1';
@@ -386,6 +386,15 @@
     pin.addEventListener('click', openIssueModal);
     bar.appendChild(pin);
 
+    /* 📢 @ALL — 5인 전원 호출 칩 (이슈로 넘기기와 @바오바오 사이) */
+    var all = make('button', 'quick-btn quick-all');
+    all.type = 'button';
+    all.setAttribute('data-mention', '@ALL');
+    all.textContent = '📢 @ALL';
+    all.title = '5인 전원(바오바오·뮤즈·제미나이·챗GPT·클로드)을 부릅니다';
+    all.addEventListener('click', function () { insertMentionText('@ALL'); });
+    bar.appendChild(all);
+
     AI_ORDER.forEach(function (key) {
       var a = AI[key];
       var btn = make('button', 'quick-btn');
@@ -405,8 +414,13 @@
   }
 
   function insertMention(key) {
+    insertMentionText('@' + AI[key].name);
+  }
+
+  /* 입력창 커서 자리에 호출어를 넣고 바로 이어 쓸 수 있게 띄어쓰기까지 */
+  function insertMentionText(word) {
     var input = el.input;
-    var token = '@' + AI[key].name + ' ';
+    var token = word + ' ';
     var start = input.selectionStart == null ? input.value.length : input.selectionStart;
     input.value = input.value.slice(0, start) + token + input.value.slice(start);
     var pos = start + token.length;
@@ -1870,7 +1884,7 @@
     el.btnTraffic.setAttribute('aria-pressed', String(state.traffic));
     el.trafficLabel.textContent = state.traffic
       ? '교통정리 ON · 멘션된 AI만 답변'
-      : '교통정리 OFF · 멘션 없어도 주요 3명 답변';
+      : '교통정리 OFF · 멘션 없어도 5인 전원 답변';
   }
 
   function bindEvents() {
