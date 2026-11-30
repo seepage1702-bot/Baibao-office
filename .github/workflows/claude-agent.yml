@@ -27,8 +27,8 @@ jobs:
       github.event.issue.user.login == 'seepage1702-bot' &&
       contains(github.event.issue.labels.*.name, 'approved') &&
       (
-        (github.event_name == 'issue_comment' && (contains(github.event.comment.body, '@claude') || contains(github.event.comment.body, '"claude"'))) ||
-        (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.body, '"claude"')))
+        (github.event_name == 'issue_comment' && (contains(github.event.comment.body, '@claude') || contains(github.event.comment.body, '"next_actor": "claude"') || contains(github.event.comment.body, '"next_actor":"claude"') || contains(github.event.comment.body, '"to": "claude"') || contains(github.event.comment.body, '"to":"claude"'))) ||
+        (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.body, '"next_actor": "claude"') || contains(github.event.issue.body, '"next_actor":"claude"')))
       )
     runs-on: ubuntu-latest
     steps:
