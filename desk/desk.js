@@ -771,7 +771,7 @@
       (st.integrity && st.integrity.filings_note
         ? st.integrity.filings_note
         : "출처: SEC EDGAR submissions API (초당 10회 이하 · User-Agent 신청자 선언). 링크는 접수 원문 index 페이지이며, 폼 8-K/10-K/10-Q 최신순입니다.") +
-      " 빌드 시각 " + (f && f.fetched_at ? f.fetched_at.replace("T", " ").slice(0, 16) : "—")
+      (f && f.fetched_at ? " · 빌드 시각 " + f.fetched_at.replace("T", " ").slice(0, 16) : "")
     );
   }
 
