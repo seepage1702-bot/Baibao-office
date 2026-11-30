@@ -1495,8 +1495,12 @@
   /* 담당자·라벨은 본문 안 고정 줄을 그대로 바꿔 씁니다 (직접 고친 본문도 살림) */
   function patchIssueBodyMeta() {
     var body = el.issueBody.value;
+    var who = issueAssigneeLabel(el.issueAssignee.value);
+    var actionWho = el.issueAssignee.value ? who : '(담당 미정)';
     body = body.replace(/^- 요청 라벨: .*$/m, '- 요청 라벨: `' + currentIssueLabels() + '`');
-    body = body.replace(/^- 다음 담당자: .*$/m, '- 다음 담당자: ' + issueAssigneeLabel(el.issueAssignee.value));
+    body = body.replace(/^- 다음 담당자: .*$/m, '- 다음 담당자: ' + who);
+    body = body.replace(/^- \[ \] (?:\uff08?담당 미정\uff09?|[^-+].*?) — 아래 결론 확인하고 첫 행동부터 진행$/m,
+      '- [ ] ' + actionWho + ' — 아래 결론 확인하고 첫 행동부터 진행');
     el.issueBody.value = body;
     refreshIssuePreview();
   }
