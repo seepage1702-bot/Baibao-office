@@ -1,0 +1,542 @@
+/* 바오바오 오피스 — 공유 시냅스 공간 */
+const OWNER = 'seepage1702-bot';
+const REPO = `${OWNER}/Baibao-office`;
+const ISSUES_API = `https://api.github.com/repos/${REPO}/issues?state=all&per_page=40&sort=updated`;
+
+const state = {
+  status: null,
+  synapse: null,
+  team: [],
+  rooms: [],
+  feed: [],
+  issues: [],
+  issueError: null,
+  dateFilter: '전체',
+  catFilter: '전체',
+  assignee: 'auto'
+};
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const el = (tag, cls, html) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (html !== undefined) n.innerHTML = html;
+  return n;
+};
+const esc = (s = '') => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ── 시간 ── */
+function isToday(d) {
+  const n = new Date();
+  return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
+}
+function fmtTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d)) return iso;
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  if (isToday(d)) return `오늘 ${hh}:${mm}`;
+  return `${d.getMonth() + 1}.${d.getDate()} ${hh}:${mm}`;
+}
+
+/* ── 불러오기 ── */
+async function loadLocal() {
+  const bust = `?v=${Date.now()}`;
+  const [st, syn] = await Promise.all([
+    fetch(`data/status.json${bust}`, { cache: 'no-store' }).then(r => r.json()),
+    fetch(`data/synapse.json${bust}`, { cache: 'no-store' }).then(r => r.json()).catch(() => null)
+  ]);
+  state.status = st;
+  state.team = st.team || [];
+  state.rooms = st.rooms || [];
+  state.feed = st.feed || [];
+  state.synapse = syn;
+}
+
+async function loadIssues() {
+  try {
+    const res = await fetch(ISSUES_API, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+    if (!res.ok) throw new EmailError(`HTTP ${res.status}`);
+    const list = await res.json();
+    state.issues = list
+      .filter(i => !i.pull_request)
+      .map(i => ({
+        source: 'gh',
+        number: i.number,
+        title: i.title,
+        body: i.body || '',
+        url: i.html_url,
+        state: i.state,
+        labels: (i.labels || []).map(l => typeof l === 'string' ? l : l.name),
+        created_at: i.created_at,
+        updated_at: i.updated_at
+      }));
+    state.issueError = null;
+  } catch (e) {
+    state.issueError = e.message || 'API 오류';
+    state.issues = [];
+  }
+}
+
+function EmailError(m) { this.message = m; }
+
+/* ── 팀 매핑 ── */
+function memberOf(key) {
+  if (!key) return state.team[0] || { name: '바오바오', avatar: 'assets/boss.png' };
+  return state.team.find(m => m.id === key || m.name === key || m.emoji === key) || state.team[0];
+}
+
+/* ── 오피스 렌더 ── */
+function renderOffice() {
+  const roster = $('#roster');
+  roster.innerHTML = '';
+  state.team.forEach(m => {
+    const li = el('li', 'member');
+    li.innerHTML = `
+      <div class="ava"><img src="${m.avatar}" alt="${esc(m.name)}"><span class="dot ${m.state}"></span></div>
+      <div class="m-txt">
+        <span class="m-name">${esc(m.emoji)} ${esc(m.name)}</span>
+        <span class="m-room">${esc(m.roomLabel)} · ${esc(m.role)}</span>
+        <span class="m-state">${esc(m.duty || '')}</span>
+      </div>`;
+    li.title = `${m.name} — ${m.roomLabel} · ${m.status}`;
+    li.style.cursor = 'pointer';
+    li.addEventListener('click', () => focusMember(m));
+    roster.appendChild(li);
+  });
+
+  // 방별 인원
+  const counts = {};
+  state.team.forEach(m => { counts[m.room] = (counts[m.room] || 0) + 1; });
+  const rc = $('#roomCounts');
+  rc.innerHTML = state.rooms.map(r => `<span>${r.emoji} ${counts[r.id] || 0}</span>`).join('');
+
+  const badges = $('#roomBadges');
+  const actors = $('#mapActors');
+  badges.innerHTML = '';
+  actors.innerHTML = '';
+  state.rooms.forEach(r => {
+    const b = el('div', 'room-badge', `${r.emoji} ${esc(r.label)} <span class="cnt">${counts[r.id] || 0}</span>`);
+    b.style.left = r.pos.x + '%';
+    b.style.top = r.pos.y + '%';
+    badges.appendChild(b);
+  });
+  state.team.forEach(m => {
+    const a = el('button', `actor ${m.state}`);
+    a.innerHTML = `<img src="${m.avatar}" alt="${esc(m.name)}"><span class="adot"></span>`;
+    a.style.left = m.pos.x + '%';
+    a.style.top = m.pos.y + '%';
+    a.title = `${m.name} · ${m.status}`;
+    a.addEventListener('click', () => focusMember(m));
+    actors.appendChild(a);
+  });
+}
+
+function focusMember(m) {
+  const items = collectItems().filter(it => it.worker === m.id || it.worker === m.name);
+  if (!items.length) {
+    toast(`${m.name} — ${m.roomLabel} · ${m.status}`);
+    return;
+  }
+  state.catFilter = '전체';
+  state.dateFilter = '전체';
+  renderFilters();
+  renderFeed(items);
+  $('#feed').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ── 시냅스 ── */
+function renderSynapse() {
+  const s = state.synapse;
+  if (!s) return;
+  $('#synapseLead').textContent = s.headline || '모든 AI가 같은 맥락을 보고 일합니다.';
+  const mini = $('#synapseMini');
+  mini.innerHTML = '';
+  (s.projects || []).slice(0, 3).forEach(p => {
+    const m = memberOf(p.ownerId);
+    const li = el('li');
+    li.innerHTML = `<span class="owner-dot" style="background:${m.accent || '#B9B2D6'}"></span>
+      <span>${esc(p.title)}</span><span class="sp ${esc(p.status)}">${esc(p.status)}</span>`;
+    mini.appendChild(li);
+  });
+
+  const body = $('#synapseBody');
+  body.innerHTML = '';
+  (s.projects || []).forEach(p => {
+    const m = memberOf(p.ownerId);
+    const d = el('div', 'proj');
+    d.innerHTML = `
+      <div class="proj-top">
+        <span class="ava"><img src="${m.avatar}" alt=""></span>
+        <span class="pt">${esc(p.title)}</span>
+        <span class="pill ${esc(p.status)}">${esc(p.status)}</span>
+      </div>
+      <p class="proj-note">${esc(p.note || '')}</p>
+      <div class="proj-meta">
+        <span class="tag">담당 ${esc(m.name)}</span>
+        <span class="tag">우선순위 ${esc(p.priority || '보통')}</span>
+        ${(p.tags || []).map(t => `<span class="tag">#${esc(t)}</span>`).join('')}
+      </div>`;
+    body.appendChild(d);
+  });
+
+  const updated = s.updated ? new Date(s.updated) : new Date();
+  const stamp = isNaN(updated) ? s.updated : `${updated.getFullYear()}.${String(updated.getMonth() + 1).padStart(2, '0')}.${String(updated.getDate()).padStart(2, '0')}`;
+  $('#synapseUpdated').textContent = `기준일 ${stamp} · 팀 ${state.team.length}명 · 진행 프로젝트 ${(s.projects || []).length}건`;
+}
+
+function synapseText() {
+  const s = state.synapse || {};
+  const stamp = (() => {
+    const d = s.updated ? new Date(s.updated) : new Date();
+    if (isNaN(d)) return s.updated || '';
+    return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+  })();
+  const lines = [];
+  lines.push(`🧠 바오바오 공유 시냅스 (${stamp} 기준)`);
+  lines.push('────────────────────────');
+  lines.push('[지금 진행 중]');
+  (s.projects || []).forEach((p, i) => {
+    const m = memberOf(p.ownerId);
+    lines.push(`${i + 1}. ${p.title} — ${m.name} · ${p.status} · 우선순위 ${p.priority || '보통'}`);
+    if (p.note) lines.push(`   · ${p.note}`);
+  });
+  lines.push('');
+  lines.push('[팀 구성]');
+  state.team.forEach(m => lines.push(`• ${m.name} (${m.role}) — ${m.roomLabel} · ${m.status}`));
+  if (s.notes) {
+    lines.push('');
+    lines.push('[공통 메모]');
+    lines.push(s.notes);
+  }
+  lines.push('');
+  lines.push(`[대시보드] https://${OWNER}.github.io/${REPO.split('/')[1]}/`);
+  lines.push('※ 개인정보 없는 공용 맥락 요약입니다. 이 내용을 그대로 ChatGPT·클로드·뮤즈에 붙여넣으면 됩니다.');
+  return lines.join('\n');
+}
+
+async function copySynapse(btn, noteEl) {
+  const text = synapseText();
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    ok = true;
+  } catch (e) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+    } catch (e2) { ok = false; }
+  }
+  if (noteEl) noteEl.textContent = ok ? '복사 완료! ChatGPT·클로드·뮤즈에 그대로 붙여넣으세요.' : '복사가 막혔어요. 시냅스 보드에서 길게 눌러 복사해 주세요.';
+  if (btn) {
+    const orig = btn.dataset.orig || btn.textContent;
+    btn.dataset.orig = orig;
+    btn.textContent = ok ? '✅ 복사 완료' : '⚠️ 복사 실패';
+    btn.classList.toggle('copied', ok);
+    setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 2200);
+  }
+}
+
+/* ── 피드 ── */
+function issueCat(it) {
+  const labels = it.labels || [];
+  if (labels.includes('루틴')) return '루틴';
+  if (labels.includes('리서치')) return '리서치';
+  const t = it.title || '';
+  if (t.includes('[루틴]') || t.includes('[메일]')) return '루틴';
+  if (t.includes('[리서치]')) return '리서치';
+  return '기타';
+}
+function issueState(it) {
+  if (it.state === 'closed') return '완료';
+  if ((it.labels || []).includes('진행중')) return '진행중';
+  return '대기';
+}
+function issueWorker(it) {
+  const labels = it.labels || [];
+  const map = { '1호기': 'w1', '뮤즈': 'muse', '챗GPT': 'gpt', '클로드': 'claude', '대장': 'boss' };
+  for (const [name, id] of Object.entries(map)) if (labels.includes(name)) return id;
+  return 'w1';
+}
+
+function collectItems() {
+  const fromIssues = state.issues.map(it => ({
+    worker: issueWorker(it),
+    time: fmtTime(it.updated_at || it.created_at),
+    ts: new Date(it.updated_at || it.created_at),
+    number: it.number,
+    url: it.url,
+    title: it.title,
+    state: issueState(it),
+    cat: issueCat(it),
+    body: it.body || ''
+  }));
+  const fromLocal = state.feed.map((f, i) => ({
+    worker: f.worker,
+    time: f.time || fmtTime(f.ts),
+    ts: f.ts ? new Date(f.ts) : null,
+    number: f.issue || null,
+    url: f.url || null,
+    title: f.title,
+    state: f.state || '대기',
+    cat: f.cat || '기타',
+    body: f.body || ''
+  }));
+  // 이슈가 있으면 이슈를 우선, 로컬 시드는 뒤에
+  return [...fromIssues.sort((a, b) => (b.ts || 0) - (a.ts || 0)), ...fromLocal];
+}
+
+function renderFilters() {
+  const all = collectItems();
+  const dateRow = $('#dateChips');
+  const todayCount = all.filter(it => it.ts && isToday(it.ts)).length;
+  const dates = [['전체', all.length], ['오늘', todayCount]];
+  dateRow.innerHTML = '';
+  dates.forEach(([label, n]) => {
+    const b = el('button', `chip${state.dateFilter === label ? ' active' : ''}`,
+      `${label}<span class="num">${n}</span>`);
+    b.addEventListener('click', () => { state.dateFilter = label; renderFilters(); renderFeed(); });
+    dateRow.appendChild(b);
+  });
+
+  const cats = ['전체', '루틴', '리서치', '완료'];
+  const catRow = $('#catChips');
+  catRow.innerHTML = '';
+  cats.forEach(c => {
+    const n = c === '전체' ? all.length : all.filter(it => c === '완료' ? it.state === '완료' : it.cat === c).length;
+    const icon = { '전체': '💬', '루틴': '🔁', '리서치': '🔎', '완료': '✅' }[c];
+    const b = el('button', `chip${state.catFilter === c ? ' active' : ''}`, `${icon} ${c}<span class="num">${n}</span>`);
+    b.addEventListener('click', () => { state.catFilter = c; renderFilters(); renderFeed(); });
+    catRow.appendChild(b);
+  });
+}
+
+function renderFeed(items) {
+  const list = items || collectItems();
+  const feed = $('#feed');
+  feed.innerHTML = '';
+
+  const filtered = list.filter(it => {
+    if (state.dateFilter === '오늘' && !(it.ts && isToday(it.ts))) return false;
+    if (state.catFilter === '전체') return true;
+    if (state.catFilter === '완료') return it.state === '완료';
+    return it.cat === state.catFilter;
+  });
+
+  if (!filtered.length) {
+    feed.appendChild(el('div', 'empty', '이 필터에 해당하는 기록이 아직 없어요.<br>아래에서 지시를 보내면 첫 이슈가 생깁니다.'));
+  }
+
+  filtered.forEach(it => {
+    const m = memberOf(it.worker);
+    const card = el('article', 'item');
+    const bodyText = (it.body || '').trim();
+    card.innerHTML = `
+      <div class="item-top">
+        <span class="ava"><img src="${m.avatar}" alt=""></span>
+        <span class="item-who">
+          <span class="nm">${esc(m.name)}</span>
+          <span class="tm">${esc(it.time)}</span>
+        </span>
+        ${it.url ? `<a class="openlink" href="${it.url}" target="_blank" rel="noopener">${it.number ? '#' + it.number : '이슈'} ↗</a>` : ''}
+      </div>
+      <div class="item-title-row">
+        ${it.number ? `<span class="issue-badge">#${it.number}</span>` : ''}
+        <h3 class="item-title">${esc(it.title)}</h3>
+        <span class="pill ${esc(it.state)}">${esc(it.state)}</span>
+      </div>
+      ${bodyText ? `<p class="item-body clamp">${esc(bodyText)}</p><button class="item-more">더 보기</button>` : ''}
+    `;
+    if (bodyText) {
+      const p = $('.item-body', card);
+      const more = $('.item-more', card);
+      if (bodyText.length < 110 && bodyText.split('\n').length < 4) { p.classList.remove('clamp'); more.remove(); }
+      else more.addEventListener('click', () => {
+        const clamped = p.classList.toggle('clamp');
+        more.textContent = clamped ? '더 보기' : '접기';
+      });
+    }
+    feed.appendChild(card);
+  });
+
+  const ghCount = state.issues.length;
+  const note = $('#feedNote');
+  note.textContent = ghCount
+    ? `GitHub 이슈 ${ghCount}건 · 로컬 기록 ${state.feed.length}건을 합쳐 보여줍니다`
+    : `GitHub 이슈 연결 전이라 로컬 기록 ${state.feed.length}건만 보여줍니다${state.issueError ? ` (${state.issueError})` : ''}`;
+
+  // 상태바 숫자
+  const todo = state.issues.filter(i => i.state === 'open' && !(i.labels || []).includes('진행중')).length;
+  const doing = state.issues.filter(i => i.state === 'open' && (i.labels || []).includes('진행중')).length;
+  const done = state.issues.filter(i => i.state === 'closed').length;
+  const st = $('#statusText');
+  st.textContent = `실시간 · 이슈 ${state.issues.length} · todo ${todo} · doing ${doing} · done ${done}`;
+  $('#liveDot').classList.toggle('err', !!state.issueError && !state.issues.length);
+}
+
+/* ── 지시 입력 ── */
+const ASSIGNEES = [
+  { id: 'auto', name: '자동 배정', emoji: '🤖', label: '' },
+  { id: 'boss', name: '대장', emoji: '👑', label: '대장' },
+  { id: 'w1', name: '1호기', emoji: '1️⃣', label: '1호기' },
+  { id: 'muse', name: '뮤즈', emoji: '🎨', label: '뮤즈' },
+  { id: 'gpt', name: '챗GPT', emoji: '🤖', label: '챗GPT' },
+  { id: 'claude', name: '클로드', emoji: '🧠', label: '클로드' }
+];
+
+function renderAssignees() {
+  const row = $('#assigneeRow');
+  row.innerHTML = '';
+  ASSIGNEES.forEach(a => {
+    const m = a.id === 'auto' ? null : memberOf(a.id);
+    const b = el('button', `assignee${state.assignee === a.id ? ' active' : ''}`);
+    b.innerHTML = a.id === 'auto'
+      ? `<span>${a.emoji}</span>${a.name}`
+      : `<img src="${m.avatar}" alt="">${a.name}`;
+    b.addEventListener('click', () => { state.assignee = a.id; renderAssignees(); updateComposerNote(); });
+    row.appendChild(b);
+  });
+  updateComposerNote();
+}
+
+function updateComposerNote() {
+  const a = ASSIGNEES.find(x => x.id === state.assignee) || ASSIGNEES[0];
+  const note = $('#composerNote');
+  if (a.id === 'auto') {
+    note.textContent = `자동 배정 · 지금 가장 한가한 ${state.team[1] ? state.team[1].name : '1호기'}에게 배정됩니다`;
+  } else {
+    note.textContent = `${a.name}에게 배정 · 전송하면 GitHub 이슈 작성 화면이 열립니다`;
+  }
+}
+
+function submitCommand(e) {
+  e.preventDefault();
+  const input = $('#commandInput');
+  const text = input.value.trim();
+  if (!text) { input.focus(); return; }
+  const a = ASSIGNEES.find(x => x.id === state.assignee) || ASSIGNEES[0];
+  const target = a.id === 'auto' ? (state.team[1] || state.team[0]) : memberOf(a.id);
+  const title = `[지시] ${text.slice(0, 70)}`;
+  const body = [
+    text,
+    '',
+    '---',
+    `담당: ${target.name} (${target.role})`,
+    `보낸 곳: 바오바오 오피스 대시보드`,
+    `시각: ${new Date().toLocaleString('ko-KR', { hour12: false })}`
+  ].join('\n');
+  const labels = ['지시', target.name].filter(Boolean).join(',');
+  const url = `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}&labels=${encodeURIComponent(labels)}`;
+  window.open(url, '_blank', 'noopener');
+  input.value = '';
+  toast('GitHub 이슈 작성 화면을 열었어요 — 내용 확인 후 등록하세요');
+}
+
+/* ── 유틸 ── */
+let toastTimer = null;
+function toast(msg) {
+  let t = $('#toast');
+  if (!t) {
+    t = el('div', '');
+    t.id = 'toast';
+    t.style.cssText = 'position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(31,27,46,.92);color:#fff;font-size:12px;font-weight:700;padding:10px 16px;border-radius:999px;z-index:80;max-width:88vw;text-align:center;box-shadow:0 10px 24px rgba(20,10,50,.3);transition:opacity .2s';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.opacity = '1';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.style.opacity = '0'; }, 2600);
+}
+
+/* ── 이벤트 ── */
+function wire() {
+  $('#btnCollapseOffice').addEventListener('click', e => {
+    const card = $('#officeCard');
+    const collapsed = card.classList.toggle('collapsed');
+    e.currentTarget.textContent = collapsed ? '펼치기' : '접기';
+    e.currentTarget.setAttribute('aria-expanded', String(!collapsed));
+  });
+  $('#btnBossRoom').addEventListener('click', () => {
+    const card = $('#officeCard');
+    card.classList.remove('collapsed');
+    $('#btnCollapseOffice').textContent = '접기';
+    focusMember(state.team[0]);
+  });
+  $('#btnRefresh').addEventListener('click', refreshAll);
+  $('#btnRefreshTop').addEventListener('click', refreshAll);
+  $('#btnIssuesTop').addEventListener('click', () => {
+    state.catFilter = '전체'; state.dateFilter = '전체'; renderFilters(); renderFeed();
+    $('#feed').scrollIntoView({ behavior: 'smooth' });
+  });
+  $('#btnSynapseTop').addEventListener('click', openSynapse);
+  $('#navSynapse').addEventListener('click', openSynapse);
+  $('#btnSynapseOpen').addEventListener('click', openSynapse);
+  $('#navOffice').addEventListener('click', () => {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    $('#navOffice').classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  const modal = $('#synapseModal');
+  modal.addEventListener('click', e => {
+    if (e.target.dataset.close) closeSynapse();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSynapse(); });
+  $('#btnCopySynapse').addEventListener('click', e => copySynapse(e.currentTarget, $('#copyNote')));
+  $('#btnCopySynapse2').addEventListener('click', e => copySynapse(e.currentTarget, $('#copyNote2')));
+  $('#composer').addEventListener('submit', submitCommand);
+}
+
+function openSynapse() {
+  const modal = $('#synapseModal');
+  modal.hidden = false;
+  document.body.style.overflow = 'hidden';
+  $('#navSynapse').classList.add('active');
+  $('#navOffice').classList.remove('active');
+}
+function closeSynapse() {
+  const modal = $('#synapseModal');
+  if (modal.hidden) return;
+  modal.hidden = true;
+  document.body.style.overflow = '';
+  $('#navSynapse').classList.remove('active');
+  $('#navOffice').classList.add('active');
+}
+
+async function refreshAll() {
+  const btn = $('#btnRefresh');
+  btn.textContent = '새로고침 중…';
+  try {
+    await loadLocal();
+    await loadIssues();
+    renderOffice();
+    renderSynapse();
+    renderFilters();
+    renderFeed();
+    renderAssignees();
+  } catch (e) {
+    $('#statusText').textContent = `불러오기 실패: ${e.message}`;
+    $('#liveDot').classList.add('err');
+  } finally {
+    btn.textContent = '새로고침';
+  }
+}
+
+async function boot() {
+  wire();
+  await refreshAll();
+  // 60초마다 자동 갱신
+  setInterval(async () => {
+    await loadIssues();
+    renderFilters();
+    renderFeed();
+  }, 60000);
+}
+
+boot();
