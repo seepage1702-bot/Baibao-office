@@ -11,6 +11,7 @@ const ISSUES_API = `https://api.github.com/repos/${REPO}/issues?state=all&per_pa
 const state = {
   status: null,
   synapse: null,
+  squad: null,
   team: [],
   rooms: [],
   feed: [],
@@ -83,6 +84,7 @@ async function loadLocal() {
     fetch(`data/synapse.json${bust}`, { cache: 'no-store' }).then(r => r.json()).catch(() => null)
   ]);
   state.status = st;
+  state.squad = st.squad || null;
   state.team = st.team || [];
   state.rooms = st.rooms || [];
   state.feed = st.feed || [];
@@ -148,19 +150,35 @@ function memberOf(key) {
 function renderOffice() {
   const roster = $('#roster');
   roster.innerHTML = '';
+  let curGroup = null;
   state.team.forEach(m => {
+    const g = m.group || 'squad';
+    // 분대 / 외부 협력 구분 헤더
+    if (g !== curGroup) {
+      curGroup = g;
+      const sep = el('li', `roster-sep ${g}`);
+      sep.innerHTML = g === 'squad'
+        ? '<b>👑 바오바오 5인 분대</b><span>독립 실행 · 서로 토론</span>'
+        : '<b>🎨 외부 협력</b><span>호출 · 승인 시 합류</span>';
+      roster.appendChild(sep);
+    }
     const li = el('li', 'member');
+    li.style.setProperty('--accent', m.accent || '#B9B2D6');
     const live = m.hasLive
       ? `<span class="m-live" title="${esc(`인당 상태 파일 data/status/${m.id}.json · ${fmtTime(m.updatedAt)}${m.updatedBy ? ` · 기록 ${m.updatedBy}` : ''}`)}">LIVE<i>${esc(fmtAgo(m.updatedAt))}</i></span>`
       : '';
+    const numBadge = m.num ? `<span class="num-badge" style="background:${esc(m.accent || '#8C84A6')}">${m.num}</span>` : '';
     li.innerHTML = `
-      <div class="ava"><img src="${m.avatar}" alt="${esc(m.name)}"><span class="dot ${m.state}"></span></div>
+      <div class="ava-wrap">
+        <div class="ava"><img src="${m.avatar}" alt="${esc(m.name)}"><span class="dot ${m.state}"></span></div>
+        ${numBadge}
+      </div>
       <div class="m-txt">
         <span class="m-name-row"><span class="m-name">${esc(m.emoji)} ${esc(m.name)}</span>${live}</span>
-        <span class="m-room">${esc(m.roomLabel)} · ${esc(m.role)}</span>
+        <span class="m-room">${esc(m.roomLabel)} · ${esc(m.alias || m.role)}</span>
         <span class="m-state">${esc(m.liveMessage || m.duty || '')}</span>
       </div>`;
-    li.title = `${m.name} — ${m.roomLabel} · ${m.status}${m.liveMessage ? `\n${m.liveMessage}` : ''}`;
+    li.title = `${m.name}${m.alias ? ` (${m.alias})` : ''} — ${m.roomLabel} · ${m.role} · ${m.status}${m.liveMessage ? `\n${m.liveMessage}` : ''}`;
     li.style.cursor = 'pointer';
     li.addEventListener('click', () => openMember(m));
     roster.appendChild(li);
@@ -177,17 +195,19 @@ function renderOffice() {
   badges.innerHTML = '';
   actors.innerHTML = '';
   state.rooms.forEach(r => {
-    const b = el('div', 'room-badge', `${r.emoji} ${esc(r.label)} <span class="cnt">${counts[r.id] || 0}</span>`);
+    const n = counts[r.id] || 0;
+    const b = el('div', 'room-badge', `${r.emoji} ${esc(r.label)} <span class="cnt${n ? '' : ' zero'}">${n}</span>`);
     b.style.left = r.pos.x + '%';
     b.style.top = r.pos.y + '%';
     badges.appendChild(b);
   });
   state.team.forEach(m => {
-    const a = el('button', `actor ${m.state}`);
-    a.innerHTML = `<img src="${m.avatar}" alt="${esc(m.name)}"><span class="adot"></span>`;
+    const a = el('button', `actor ${m.state}${m.group === 'external' ? ' ext' : ''}`);
+    a.style.setProperty('--accent', m.accent || '#B9B2D6');
+    a.innerHTML = `<img src="${m.avatar}" alt="${esc(m.name)}"><span class="adot"></span>${m.num ? `<span class="anum">${m.num}</span>` : ''}`;
     a.style.left = m.pos.x + '%';
     a.style.top = m.pos.y + '%';
-    a.title = `${m.name} · ${m.status}${m.liveMessage ? ` — ${m.liveMessage}` : ''}`;
+    a.title = `${m.name}${m.alias ? ` (${m.alias})` : ''} · ${m.status}${m.liveMessage ? ` — ${m.liveMessage}` : ''}`;
     a.addEventListener('click', () => openMember(m));
     actors.appendChild(a);
   });
@@ -202,8 +222,8 @@ function openMember(m) {
   if (!m) return;
   state.memberId = m.id;
   const items = memberItems(m);
-  $('#memberTitle').textContent = `${m.emoji} ${m.name}`;
-  $('#memberSub').textContent = `${m.roomLabel} · ${m.role} · ${m.status}`;
+  $('#memberTitle').textContent = `${m.emoji} ${m.name}${m.alias ? ` · ${m.alias}` : ''}`;
+  $('#memberSub').textContent = `${m.roomLabel} · ${m.role} · ${m.status} · ${m.group === 'external' ? '외부 협력' : '분대'}`;
 
   const liveBlock = `
     <div class="proj live-card">
@@ -217,6 +237,7 @@ function openMember(m) {
         ${m.hasLive ? `<span class="tag">${esc(fmtAgo(m.updatedAt) || '')}</span>` : ''}
         ${m.updatedBy ? `<span class="tag">기록 ${esc(m.updatedBy)}</span>` : ''}
         <span class="tag">방 ${esc(m.roomLabel)}</span>
+        <span class="tag">${esc(m.mode || (m.group === 'external' ? '외부 · 호출 시 합류' : '분대 · 독립 실행'))}</span>
       </div>
     </div>`;
 
@@ -333,6 +354,24 @@ function renderSynapse() {
 
   const body = $('#synapseBody');
   body.innerHTML = '';
+
+  // 팀 구성 — 5인 분대 + 외부 협력
+  const squad = state.squad || {};
+  const squadTeam = state.team.filter(t => (t.group || 'squad') === 'squad');
+  const extTeam = state.team.filter(t => t.group === 'external');
+  const teamCard = el('div', 'proj team-card');
+  teamCard.innerHTML = `
+    <div class="proj-top">
+      <span class="pt">🏢 팀 구성</span>
+      <span class="tag">분대 ${squadTeam.length} · 외부 ${extTeam.length}</span>
+    </div>
+    <p class="proj-note"><b>바오바오 5인 분대</b> · ${esc(squad.note || '역할이 완전히 분리된 5명 — 각자 독립 실행')}</p>
+    <div class="proj-meta">${squadTeam.map(t => `<span class="tag">${t.emoji} ${t.num ? t.num + '호 ' : ''}${esc(t.alias || t.name)}</span>`).join('')}</div>
+    <p class="proj-note" style="margin-top:8px"><b>외부 협력</b> · 호출·승인 때만 합류</p>
+    <div class="proj-meta">${extTeam.map(t => `<span class="tag">${t.emoji} ${esc(t.name)}</span>`).join('')}</div>
+    ${(squad.protocol || []).length ? `<p class="proj-note" style="margin-top:8px"><b>내부 토론</b> · ${(squad.protocol || []).map(p => esc(p)).join(' → ')}</p>` : ''}`;
+  body.appendChild(teamCard);
+
   (s.projects || []).forEach(p => {
     const m = memberOf(p.ownerId);
     const d = el('div', 'proj');
@@ -380,7 +419,7 @@ function renderSynapse() {
 
   const updated = s.updated ? new Date(s.updated) : new Date();
   const stamp = isNaN(updated) ? s.updated : `${updated.getFullYear()}.${String(updated.getMonth() + 1).padStart(2, '0')}.${String(updated.getDate()).padStart(2, '0')}`;
-  $('#synapseUpdated').textContent = `기준일 ${stamp} · 팀 ${state.team.length}명 · 진행 프로젝트 ${(s.projects || []).length}건${(s.contentQueue || []).length ? ` · 콘텐츠 큐 ${(s.contentQueue || []).length}건` : ''}`;
+  $('#synapseUpdated').textContent = `기준일 ${stamp} · 팀 ${state.team.length}명(분대 ${state.team.filter(t => (t.group || 'squad') === 'squad').length} · 외부 ${state.team.filter(t => t.group === 'external').length}) · 진행 프로젝트 ${(s.projects || []).length}건${(s.contentQueue || []).length ? ` · 콘텐츠 큐 ${(s.contentQueue || []).length}건` : ''}`;
 }
 
 function synapseText() {
@@ -392,6 +431,7 @@ function synapseText() {
   })();
   const lines = [];
   lines.push(`🧠 바오바오 공유 시냅스 (${stamp} 기준)`);
+  lines.push('바오바오 5인 분대 + 외부 협력 3인 · 개인정보 없는 공용 맥락');
   lines.push('────────────────────────');
   lines.push('[지금 진행 중]');
   (s.projects || []).forEach((p, i) => {
@@ -410,7 +450,18 @@ function synapseText() {
   }
   lines.push('');
   lines.push('[팀 구성]');
-  state.team.forEach(m => lines.push(`• ${m.name} (${m.role}) — ${m.roomLabel} · ${m.status}`));
+  const squad = state.squad || {};
+  const squadTeam = state.team.filter(m => (m.group || 'squad') === 'squad');
+  const extTeam = state.team.filter(m => m.group === 'external');
+  lines.push('· 바오바오 5인 분대 (독립 실행)');
+  squadTeam.forEach(m => lines.push(`  ${m.emoji} ${m.name}${m.alias ? `(${m.alias})` : ''} — ${m.role} · ${m.roomLabel} · ${m.status}`));
+  lines.push('· 외부 협력 (호출·승인 시 합류)');
+  extTeam.forEach(m => lines.push(`  ${m.emoji} ${m.name} — ${m.role} · ${m.roomLabel} · ${m.status}`));
+  if ((squad.protocol || []).length) {
+    lines.push('');
+    lines.push('[분대 운영 프로토콜]');
+    lines.push(`  ${(squad.protocol || []).join(' → ')}`);
+  }
   if (s.notes) {
     lines.push('');
     lines.push('[공통 메모]');
@@ -467,9 +518,16 @@ function issueState(it) {
 }
 function issueWorker(it) {
   const labels = it.labels || [];
-  const map = { '1호기': 'w1', '뮤즈': 'muse', '챗GPT': 'gpt', '클로드': 'claude', '대장': 'boss' };
+  const map = {
+    '대장': 'boss', '1호': 'boss', '바오바오 1호': 'boss',
+    '1호기': 'scout', '2호': 'scout', '스카우터': 'scout', '바오바오 2호': 'scout',
+    '3호': 'red', '레드팀': 'red', '바오바오 3호': 'red',
+    '4호': 'fin', '재무관': 'fin', '바오바오 4호': 'fin',
+    '5호': 'build', '빌더': 'build', '바오바오 5호': 'build',
+    '뮤즈': 'muse', '챗GPT': 'gpt', '클로드': 'claude'
+  };
   for (const [name, id] of Object.entries(map)) if (labels.includes(name)) return id;
-  return 'w1';
+  return 'scout';
 }
 
 function collectItems() {
@@ -589,13 +647,21 @@ function renderFeed(items) {
 
 /* ── 지시 입력 ── */
 const ASSIGNEES = [
-  { id: 'auto', name: '자동 배정', emoji: '🤖', label: '' },
-  { id: 'boss', name: '대장', emoji: '👑', label: '대장' },
-  { id: 'w1', name: '1호기', emoji: '1️⃣', label: '1호기' },
-  { id: 'muse', name: '뮤즈', emoji: '🎨', label: '뮤즈' },
-  { id: 'gpt', name: '챗GPT', emoji: '🤖', label: '챗GPT' },
-  { id: 'claude', name: '클로드', emoji: '🧠', label: '클로드' }
+  { id: 'auto', name: '자동 배정', short: '자동', emoji: '🤖' },
+  { id: 'boss', name: '1호 대장', short: '1호', emoji: '👑' },
+  { id: 'scout', name: '2호 스카우터', short: '2호', emoji: '🔍' },
+  { id: 'red', name: '3호 레드팀', short: '3호', emoji: '😈' },
+  { id: 'fin', name: '4호 재무관', short: '4호', emoji: '🧮' },
+  { id: 'build', name: '5호 빌더', short: '5호', emoji: '🛠️' },
+  { id: 'muse', name: '뮤즈', short: '뮤즈', emoji: '🎨' },
+  { id: 'gpt', name: '챗GPT', short: '챗GPT', emoji: '🤖' },
+  { id: 'claude', name: '클로드', short: '클로드', emoji: '🧠' }
 ];
+
+// 자동 배정 — 지금 쉬는 사람 우선, 없으면 2호 스카우터
+function autoTarget() {
+  return state.team.find(m => m.state === 'rest') || state.team[1] || state.team[0];
+}
 
 function renderAssignees() {
   const row = $('#assigneeRow');
@@ -606,7 +672,9 @@ function renderAssignees() {
     b.type = 'button';
     b.innerHTML = a.id === 'auto'
       ? `<span>${a.emoji}</span>${a.name}`
-      : `<img src="${m.avatar}" alt="">${a.name}`;
+      : (m.num
+        ? `<span class="a-num" style="background:${esc(m.accent || '#8C84A6')}">${m.num}</span>${a.name}`
+        : `<img src="${m.avatar}" alt="">${a.name}`);
     b.addEventListener('click', () => {
       state.assignee = a.id;
       renderAssignees();
@@ -615,7 +683,7 @@ function renderAssignees() {
     row.appendChild(b);
   });
   const cur = ASSIGNEES.find(x => x.id === state.assignee) || ASSIGNEES[0];
-  $('#assigneeToggle').textContent = cur.id === 'auto' ? '🤖 자동' : `${cur.emoji} ${cur.name}`;
+  $('#assigneeToggle').textContent = cur.id === 'auto' ? '🤖 자동' : `${cur.emoji} ${cur.short || cur.name}`;
   updateComposerNote();
 }
 
@@ -623,7 +691,8 @@ function updateComposerNote() {
   const a = ASSIGNEES.find(x => x.id === state.assignee) || ASSIGNEES[0];
   const note = $('#composerNote');
   if (a.id === 'auto') {
-    note.textContent = `자동 배정 · 지금 가장 한가한 ${state.team[1] ? state.team[1].name : '1호기'}에게 배정됩니다`;
+    const t = autoTarget();
+    note.textContent = `자동 배정 · 지금 가장 한가한 ${t ? `${t.emoji} ${t.name}` : '2호 스카우터'}에게 갑니다`;
   } else {
     note.textContent = `${a.name}에게 배정 · 전송하면 GitHub 이슈 작성 화면이 열립니다`;
   }
@@ -635,17 +704,17 @@ function submitCommand(e) {
   const text = input.value.trim();
   if (!text) { input.focus(); return; }
   const a = ASSIGNEES.find(x => x.id === state.assignee) || ASSIGNEES[0];
-  const target = a.id === 'auto' ? (state.team[1] || state.team[0]) : memberOf(a.id);
+  const target = a.id === 'auto' ? autoTarget() : memberOf(a.id);
   const title = `[지시] ${text.slice(0, 70)}`;
   const body = [
     text,
     '',
     '---',
-    `담당: ${target.name} (${target.role})`,
+    `담당: ${target.name}${target.alias ? ` (${target.alias})` : ''} — ${target.role}`,
     `보낸 곳: 바오바오 오피스 대시보드`,
     `시각: ${new Date().toLocaleString('ko-KR', { hour12: false })}`
   ].join('\n');
-  const labels = ['지시', target.name].filter(Boolean).join(',');
+  const labels = ['지시', target.label || target.name].filter(Boolean).join(',');
   const url = `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}&labels=${encodeURIComponent(labels)}`;
   window.open(url, '_blank', 'noopener');
   input.value = '';

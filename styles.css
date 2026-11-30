@@ -106,11 +106,21 @@ a{color:inherit}
   box-shadow:0 10px 30px rgba(190,150,80,.14);
   border:1px solid #F3E7CE;
 }
-.office-body{display:grid;grid-template-columns:minmax(0,1fr) 1.35fr;gap:10px;align-items:start}
+.office-body{display:flex;flex-direction:column;gap:10px}
 .office-card.collapsed .office-body{display:none}
 .office-card.collapsed .map-hint{display:none}
+.office-card.collapsed .office-sub{display:none}
+.office-sub{margin:-4px 0 10px;font-size:11px;color:#9A8C74;font-weight:700;letter-spacing:-.01em}
 
-.roster{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.roster{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.roster-sep{
+  grid-column:1/-1;display:flex;align-items:center;gap:6px;
+  padding:3px 2px 0;font-size:10.5px;font-weight:800;color:#8A7A5C;
+}
+.roster-sep span{font-size:9.5px;font-weight:700;color:#B0A183}
+.roster-sep:not(:first-child){margin-top:3px}
+.roster-sep.external{color:#7C6FA8}
+.roster-sep.external span{color:#A79FC4}
 .member{
   display:flex;align-items:center;gap:8px;
   background:#fff;border-radius:14px;padding:7px 8px;
@@ -118,9 +128,16 @@ a{color:inherit}
   border:1px solid rgba(243,231,206,.9);
   min-width:0;
 }
+.member .ava-wrap{position:relative;flex:0 0 auto;width:34px;height:34px}
 .member .ava{
   position:relative;width:34px;height:34px;flex:0 0 auto;border-radius:11px;overflow:hidden;
   background:#F6F2FF;
+}
+.num-badge{
+  position:absolute;left:-5px;top:-4px;min-width:15px;height:15px;padding:0 3px;
+  border-radius:999px;color:#fff;font-size:9px;font-weight:900;font-style:normal;
+  display:grid;place-items:center;border:1.5px solid #fff;
+  box-shadow:0 1px 4px rgba(90,70,30,.28);
 }
 .member .ava img{width:100%;height:100%;object-fit:cover;transform:scale(1.12)}
 .member .dot{
@@ -148,6 +165,7 @@ a{color:inherit}
   white-space:nowrap;
 }
 .room-badge .cnt{color:#A98A4E}
+.room-badge .cnt.zero{color:#C3BAAA}
 .map-actors{position:absolute;inset:0}
 .actor{
   position:absolute;transform:translate(-50%,-50%);
@@ -157,6 +175,13 @@ a{color:inherit}
   animation:bob 3.2s ease-in-out infinite;
 }
 .actor img{width:100%;height:100%;border-radius:50%;object-fit:cover;transform:scale(1.15)}
+.actor .anum{
+  position:absolute;left:-4px;top:-4px;width:15px;height:15px;border-radius:50%;
+  background:var(--accent,#8C84A6);color:#fff;font-size:9px;font-weight:900;
+  display:grid;place-items:center;border:1.5px solid #fff;
+  box-shadow:0 1px 3px rgba(60,40,10,.3);
+}
+.actor.ext{opacity:.96}
 .actor .adot{
   position:absolute;right:-1px;bottom:-1px;width:10px;height:10px;border-radius:50%;
   border:2px solid #fff;background:var(--green);
@@ -280,6 +305,7 @@ a{color:inherit}
   border:1px solid #F0EDF9;
 }
 .assignee img{width:16px;height:16px;border-radius:50%;object-fit:cover}
+.a-num{width:16px;height:16px;border-radius:50%;color:#fff;font-size:9.5px;font-weight:900;display:grid;place-items:center;flex:0 0 auto}
 .assignee.active{background:linear-gradient(135deg,#6B4CF6,#8465FF);color:#fff;box-shadow:0 6px 14px rgba(107,76,246,.26)}
 .assignee-toggle{
   flex:0 0 auto;display:flex;align-items:center;gap:4px;
@@ -350,11 +376,10 @@ a{color:inherit}
 .sheet-hint b{color:#5F5878}
 
 @media (max-width:400px){
-  .office-body{grid-template-columns:1fr}
-  .roster{display:grid;grid-template-columns:1fr 1fr;gap:6px;overflow:visible;padding-bottom:0}
-  .member{min-width:0}
-  .member:last-child{grid-column:1 / -1}
   .actor{width:30px;height:30px}
+  .actor .anum{width:13px;height:13px;font-size:8px;border-width:1px}
+  .member .ava-wrap,.member .ava{width:30px;height:30px}
+  .room-badge{font-size:8.5px;padding:1px 6px}
   .brand-line h1{font-size:17.5px}
   .icon-btn{width:31px;height:31px}
   #btnSynapseTop{display:none}
@@ -416,6 +441,7 @@ a{color:inherit}
 
 /* ── 팀원 상태 카드 ── */
 .live-card{background:linear-gradient(160deg,#F7F3FF,#EDF9F4);border-color:#E5DEFA}
+.team-card{background:linear-gradient(160deg,#FFFDF6,#F6F2FF);border-color:#EFE7DA}
 .live-msg{margin:7px 0 0;font-size:12.5px;font-weight:700;color:#3E3856;line-height:1.5;white-space:pre-wrap;word-break:break-word}
 .member-item{
   display:flex;flex-direction:column;gap:2px;margin-top:7px;padding:9px 10px;
