@@ -151,7 +151,7 @@ function renderOffice() {
   state.team.forEach(m => {
     const li = el('li', 'member');
     const live = m.hasLive
-      ? `<span class="m-live" title="${esc(`인당 상태 파일 data/status/${m.id}.json · ${fmtTime(m.updatedAt)}${m.updatedBy ? ` · 기록 ${m.updatedBy}` : ''}`)}">LIVE ${esc(fmtAgo(m.updatedAt))}</span>`
+      ? `<span class="m-live" title="${esc(`인당 상태 파일 data/status/${m.id}.json · ${fmtTime(m.updatedAt)}${m.updatedBy ? ` · 기록 ${m.updatedBy}` : ''}`)}">LIVE<i>${esc(fmtAgo(m.updatedAt))}</i></span>`
       : '';
     li.innerHTML = `
       <div class="ava"><img src="${m.avatar}" alt="${esc(m.name)}"><span class="dot ${m.state}"></span></div>

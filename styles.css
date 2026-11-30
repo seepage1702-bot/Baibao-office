@@ -381,10 +381,13 @@ a{color:inherit}
 /* ── 인당 상태 LIVE 배지 ── */
 .m-name-row{display:flex;align-items:center;gap:4px;min-width:0}
 .m-live{
-  flex:0 0 auto;font-size:8px;font-weight:900;letter-spacing:.02em;
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:3px;
+  font-size:8px;font-weight:900;letter-spacing:.02em;
   color:#0F7A52;background:linear-gradient(135deg,#E6FBF1,#D6F6E8);
   border-radius:999px;padding:1px 5px;white-space:nowrap;
 }
+.m-live i{font-style:normal;font-weight:800;opacity:.85}
+@media (max-width:400px){ .m-live i{display:none} }
 .member .m-state{color:#6E6787}
 
 /* ── 팀 문서 카드 ── */
