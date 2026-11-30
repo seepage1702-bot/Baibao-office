@@ -448,6 +448,8 @@
         row("최근 거래량", fmtVol(m.last_vol)) +
         row("3개월 수익률", '<span class="v ' + tone(m.chg3m_pct) + '">' + fmtPct(m.chg3m_pct) + "</span>", true) +
         row("11월 수익률", '<span class="v ' + tone(m.chg_mtd_pct) + '">' + fmtPct(m.chg_mtd_pct) + "</span>", true) +
+        row("3개월 고점 대비", '<span class="v ' + tone(m.last / m.hi3m - 1) + '">' + fmtPct((m.last / m.hi3m - 1) * 100) + "</span>", true) +
+        row("평균 대비 거래량", '<span class="v' + (m.last_vol > m.avg_vol ? " up" : "") + '">' + (m.last_vol / m.avg_vol).toFixed(2) + "배</span>", true) +
       "</div>" +
       '<div style="margin-top:10px">' +
         '<div class="kpi-row" style="border-top:0;padding-bottom:2px">' +

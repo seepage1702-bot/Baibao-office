@@ -298,7 +298,9 @@ mark.chk{background:var(--amber-soft);color:var(--amber);border-radius:4px;paddi
 }
 @media (max-width:700px){
   .wrap{padding:10px 12px 8px}
-  .topbar{padding:10px 11px;gap:10px}
+  .topbar{padding:10px 11px;gap:10px;position:static}
+  .feed{max-height:none;overflow:visible;padding-right:0}
+  .hub-core::after{display:none}
   .brand-txt h1{font-size:15px}
   .brand-txt p{font-size:10.5px}
   .badge.src{display:none}
