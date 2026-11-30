@@ -354,6 +354,7 @@ mark.chk{background:var(--amber-soft);color:var(--amber);border-radius:4px;paddi
   background:linear-gradient(180deg,#FFFFFF,#F7FAFF);border:1px solid var(--line-2);
   box-shadow:0 1px 2px rgba(15,23,42,.04);
 }
+.sb-main{display:flex;align-items:flex-start;gap:9px;flex:1;min-width:0}
 .sb-ico{font-size:14px;line-height:1.4}
 .sb-txt{min-width:0;flex:1}
 .sb-txt b{font-size:12.5px;font-weight:900;letter-spacing:-.2px;color:#12306E}
@@ -458,4 +459,11 @@ mark.chk{background:var(--amber-soft);color:var(--amber);border-radius:4px;paddi
   .filing{grid-template-columns:auto 1fr auto}
   .f-items{display:none}
   .f-title{grid-column:1 / -1;white-space:normal}
+}
+
+/* v2.1 모바일 보정 */
+@media (max-width:700px){
+  .scope-banner{flex-direction:column;align-items:stretch;gap:7px}
+  .sb-tag{align-self:flex-start}
+  .filings,.patterns{max-height:none;overflow:visible;padding-right:0}
 }

@@ -756,11 +756,12 @@
         a.href = x.index_url;
         a.target = "_blank";
         a.rel = "noopener";
+        var ttl = (x.title && x.title !== x.form) ? x.title : (x.report_date ? "기준일 " + x.report_date : "");
         a.innerHTML =
           '<span class="f-form ' + x.form.replace(/[^A-Z0-9]/g, "") + '">' + x.form + "</span>" +
           '<span class="f-date">' + x.filing_date + "</span>" +
           (x.items ? '<span class="f-items">' + x.items + "</span>" : "") +
-          '<span class="f-title">' + (x.title || x.form + " 원문") + "</span>" +
+          '<span class="f-title">' + ttl + "</span>" +
           '<span class="f-go">원문 ↗</span>';
         host.appendChild(a);
       });
