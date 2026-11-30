@@ -18,7 +18,8 @@ const state = {
   issueError: null,
   dateFilter: '전체',
   catFilter: '전체',
-  assignee: 'auto'
+  assignee: 'auto',
+  memberId: null
 };
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -43,6 +44,18 @@ function fmtTime(iso) {
   const mm = String(d.getMinutes()).padStart(2, '0');
   if (isToday(d)) return `오늘 ${hh}:${mm}`;
   return `${d.getMonth() + 1}.${d.getDate()} ${hh}:${mm}`;
+}
+// "3분 전" 처럼 상대 시간 — 인당 상태 파일이 언제 갱신됐는지 보여줄 때 쓴다
+function fmtAgo(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d)) return '';
+  const min = Math.floor((Date.now() - d.getTime()) / 60000);
+  if (min < 1) return '방금';
+  if (min < 60) return `${min}분 전`;
+  const hr = Math.floor(min / 60);
+  if (hr < 12 && isToday(d)) return `${hr}시간 전`;
+  return fmtTime(iso);
 }
 
 /* ── 인당 상태 파일 ──
@@ -82,6 +95,11 @@ async function loadLocal() {
     const next = { ...m };
     if (p.status && STATE_LABEL[p.status]) { next.state = p.status; next.status = STATE_LABEL[p.status]; }
     if (p.task) next.duty = p.task;
+    // 인당 파일에 남긴 '지금 하는 일' 메시지 — 데스크/상태 카드에 그대로 띄운다
+    if (p.message || p.task) next.liveMessage = p.message || p.task;
+    if (p.updated) next.updatedAt = p.updated;
+    if (p.updatedBy) next.updatedBy = p.updatedBy;
+    next.hasLive = true;
     if (p.name) next.name = p.name;
     if (p.emoji) next.emoji = p.emoji;
     if (p.role) next.role = p.role;
@@ -132,16 +150,19 @@ function renderOffice() {
   roster.innerHTML = '';
   state.team.forEach(m => {
     const li = el('li', 'member');
+    const live = m.hasLive
+      ? `<span class="m-live" title="${esc(`인당 상태 파일 data/status/${m.id}.json · ${fmtTime(m.updatedAt)}${m.updatedBy ? ` · 기록 ${m.updatedBy}` : ''}`)}">LIVE ${esc(fmtAgo(m.updatedAt))}</span>`
+      : '';
     li.innerHTML = `
       <div class="ava"><img src="${m.avatar}" alt="${esc(m.name)}"><span class="dot ${m.state}"></span></div>
       <div class="m-txt">
-        <span class="m-name">${esc(m.emoji)} ${esc(m.name)}</span>
+        <span class="m-name-row"><span class="m-name">${esc(m.emoji)} ${esc(m.name)}</span>${live}</span>
         <span class="m-room">${esc(m.roomLabel)} · ${esc(m.role)}</span>
-        <span class="m-state">${esc(m.duty || '')}</span>
+        <span class="m-state">${esc(m.liveMessage || m.duty || '')}</span>
       </div>`;
-    li.title = `${m.name} — ${m.roomLabel} · ${m.status}`;
+    li.title = `${m.name} — ${m.roomLabel} · ${m.status}${m.liveMessage ? `\n${m.liveMessage}` : ''}`;
     li.style.cursor = 'pointer';
-    li.addEventListener('click', () => focusMember(m));
+    li.addEventListener('click', () => openMember(m));
     roster.appendChild(li);
   });
 
@@ -166,14 +187,64 @@ function renderOffice() {
     a.innerHTML = `<img src="${m.avatar}" alt="${esc(m.name)}"><span class="adot"></span>`;
     a.style.left = m.pos.x + '%';
     a.style.top = m.pos.y + '%';
-    a.title = `${m.name} · ${m.status}`;
-    a.addEventListener('click', () => focusMember(m));
+    a.title = `${m.name} · ${m.status}${m.liveMessage ? ` — ${m.liveMessage}` : ''}`;
+    a.addEventListener('click', () => openMember(m));
     actors.appendChild(a);
   });
 }
 
-function focusMember(m) {
-  const items = collectItems().filter(it => it.worker === m.id || it.worker === m.name);
+function memberItems(m) {
+  return collectItems().filter(it => it.worker === m.id || it.worker === m.name);
+}
+
+/* 인당 상태 카드 — data/status/<id>.json 의 지금 하는 일·갱신 시각을 그대로 보여준다 */
+function openMember(m) {
+  if (!m) return;
+  state.memberId = m.id;
+  const items = memberItems(m);
+  $('#memberTitle').textContent = `${m.emoji} ${m.name}`;
+  $('#memberSub').textContent = `${m.roomLabel} · ${m.role} · ${m.status}`;
+
+  const liveBlock = `
+    <div class="proj live-card">
+      <div class="proj-top">
+        <span class="pt">지금 하는 일</span>
+        <span class="pill ${esc(m.state === 'rest' ? '대기' : m.state === 'busy' ? '진행중' : '완료')}">${esc(m.status)}</span>
+      </div>
+      <p class="live-msg">${esc(m.liveMessage || m.duty || '아직 남긴 말이 없어요.')}</p>
+      <div class="proj-meta">
+        <span class="tag">${m.hasLive ? `인당 상태 파일 ${esc(fmtTime(m.updatedAt) || '시각 없음')}` : '공용 status.json 기준'}</span>
+        ${m.hasLive ? `<span class="tag">${esc(fmtAgo(m.updatedAt) || '')}</span>` : ''}
+        ${m.updatedBy ? `<span class="tag">기록 ${esc(m.updatedBy)}</span>` : ''}
+        <span class="tag">방 ${esc(m.roomLabel)}</span>
+      </div>
+    </div>`;
+
+  const recent = items.slice(0, 4).map(it => `
+    <a class="member-item" href="${esc(it.url || '#')}" target="_blank" rel="noopener">
+      <span class="mi-title">${it.number ? `#${it.number} ` : ''}${esc(it.title)}</span>
+      <span class="mi-meta">${esc(it.time)} · ${esc(it.state)}</span>
+    </a>`).join('');
+
+  $('#memberBody').innerHTML = `${liveBlock}
+    <div class="proj">
+      <div class="proj-top"><span class="pt">최근 기록</span><span class="tag">${items.length}건</span></div>
+      ${recent || '<p class="proj-note">이 사람 이름으로 남은 기록이 아직 없어요.</p>'}
+    </div>`;
+
+  const modal = $('#memberModal');
+  modal.hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+function closeMember() {
+  const modal = $('#memberModal');
+  if (modal.hidden) return;
+  modal.hidden = true;
+  document.body.style.overflow = '';
+}
+
+function showMemberFeed(m) {
+  const items = memberItems(m);
   if (!items.length) {
     toast(`${m.name} — ${m.roomLabel} · ${m.status}`);
     return;
@@ -183,6 +254,66 @@ function focusMember(m) {
   renderFilters();
   renderFeed(items);
   $('#feed').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ── 팀 문서 뷰어 (DISCUSSION.md · IDEA_BANK.md · enter.html) ── */
+const DOC_LIST = [
+  { key: 'discussion', path: 'DISCUSSION.md', emoji: '💬', title: 'DISCUSSION', desc: '토론 프로토콜 · 3라운드', short: '토론 규칙' },
+  { key: 'ideas', path: 'IDEA_BANK.md', emoji: '💡', title: 'IDEA_BANK', desc: '아이디어 뱅크 · 정리 규칙', short: '아이디어' },
+  { key: 'enter', path: 'enter.html', emoji: '🚪', title: 'enter.html', desc: 'AI 입장 패킷 · 로그인 없이', short: '입장 패킷' }
+];
+
+function renderDocLinks() {
+  const wrap = $('#docLinks');
+  if (!wrap) return;
+  wrap.innerHTML = DOC_LIST.map(d => `
+    <a class="doc-link" href="${d.path}" data-doc="${d.key}" target="_blank" rel="noopener">
+      <span class="doc-ico">${d.emoji}</span>
+      <span class="doc-txt"><b>${esc(d.title)}</b><i>${esc(d.desc)}</i></span>
+    </a>`).join('');
+
+  const chips = $('#synapseDocChips');
+  if (chips) {
+    chips.innerHTML = DOC_LIST.map(d => `<a class="doc-chip" href="${d.path}" data-doc="${d.key}" target="_blank" rel="noopener">${d.emoji} ${esc(d.short)}</a>`).join('');
+  }
+  document.querySelectorAll('[data-doc]').forEach(a => {
+    if (a.dataset.wired) return;
+    a.dataset.wired = '1';
+    a.addEventListener('click', e => { e.preventDefault(); openDoc(a.dataset.doc); });
+  });
+}
+
+async function openDoc(key) {
+  const d = DOC_LIST.find(x => x.key === key);
+  if (!d) return;
+  const modal = $('#docModal');
+  modal.hidden = false;
+  document.body.style.overflow = 'hidden';
+  $('#docTitle').textContent = `${d.emoji} ${d.title}`;
+  $('#docSub').textContent = `${d.desc} · 저장소 main 브랜치 원문`;
+  $('#docSource').href = `https://github.com/${REPO}/blob/main/${d.path}`;
+  const body = $('#docBody');
+  body.textContent = '불러오는 중…';
+  try {
+    const r = await fetch(`${d.path}?v=${Date.now()}`, { cache: 'no-store' });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const raw = await r.text();
+    let text = raw;
+    if (d.path.endsWith('.html')) {
+      const dom = new DOMParser().parseFromString(raw, 'text/html');
+      const pre = dom.querySelector('pre');
+      text = (pre || dom.body).textContent || raw;
+    }
+    body.textContent = text.replace(/\n{3,}/g, '\n\n').trim();
+  } catch (e) {
+    body.textContent = `문서를 못 불러왔어요 (${e.message}).\n아래 'GitHub 원본 열기'로 확인해 주세요.`;
+  }
+}
+function closeDoc() {
+  const modal = $('#docModal');
+  if (modal.hidden) return;
+  modal.hidden = true;
+  document.body.style.overflow = '';
 }
 
 /* ── 시냅스 ── */
@@ -550,7 +681,7 @@ function wire() {
     const card = $('#officeCard');
     card.classList.remove('collapsed');
     $('#btnCollapseOffice').textContent = '접기';
-    focusMember(state.team[0]);
+    openMember(state.team[0]);
   });
   $('#btnRefresh').addEventListener('click', refreshAll);
   $('#btnRefreshTop').addEventListener('click', refreshAll);
@@ -570,7 +701,21 @@ function wire() {
   modal.addEventListener('click', e => {
     if (e.target.dataset.close) closeSynapse();
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSynapse(); });
+  $('#memberModal').addEventListener('click', e => {
+    if (e.target.dataset.close) { closeMember(); return; }
+    if (e.target.closest('#btnMemberFeed')) {
+      const m = state.team.find(t => t.id === state.memberId);
+      closeMember();
+      if (m) showMemberFeed(m);
+    }
+  });
+  $('#docModal').addEventListener('click', e => {
+    if (e.target.dataset.close) closeDoc();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeSynapse(); closeMember(); closeDoc(); }
+  });
+  renderDocLinks();
   $('#btnCopySynapse').addEventListener('click', e => copySynapse(e.currentTarget, $('#copyNote')));
   $('#btnCopySynapse2').addEventListener('click', e => copySynapse(e.currentTarget, $('#copyNote2')));
   $('#composer').addEventListener('submit', submitCommand);
@@ -622,6 +767,7 @@ async function refreshAll() {
 
 async function boot() {
   wire();
+  renderDocLinks();
   await refreshAll();
   // 60초마다 자동 갱신
   setInterval(async () => {

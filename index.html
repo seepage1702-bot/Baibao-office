@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#F2EFFC">
 <link rel="icon" href="assets/boss.png">
 <link rel="apple-touch-icon" href="assets/boss.png">
-<link rel="stylesheet" href="styles.css?v=7">
+<link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
 <div class="app">
@@ -68,6 +68,16 @@
       <p class="copy-note" id="copyNote"></p>
     </section>
 
+    <!-- 팀 문서 -->
+    <section class="card docs-card" id="docsCard">
+      <div class="card-head">
+        <h2>📚 팀 문서</h2>
+        <span class="mini-pill">AI 공용</span>
+      </div>
+      <p class="docs-lead">토론 규칙 · 아이디어 뱅크 · 신규 AI 입장 패킷을 앱 안에서 바로 읽습니다.</p>
+      <div class="doc-links" id="docLinks"></div>
+    </section>
+
     <!-- 상태바 -->
     <div class="statusbar" id="statusbar">
       <span class="live-dot" id="liveDot"></span>
@@ -120,11 +130,46 @@
     <div class="sheet-body" id="synapseBody"></div>
     <div class="sheet-actions">
       <button class="copy-btn wide" id="btnCopySynapse2">📋 다른 AI용 시냅스 복사</button>
+      <div class="doc-chips" id="synapseDocChips"></div>
     </div>
     <p class="copy-note" id="copyNote2"></p>
   </div>
 </div>
 
-<script src="app.js?v=8"></script>
+<!-- 팀원 상태 카드 -->
+<div class="modal" id="memberModal" hidden>
+  <div class="modal-backdrop" data-close="1"></div>
+  <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="memberTitle">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <h3 id="memberTitle">팀원</h3>
+      <button class="ghost-btn" data-close="1">닫기</button>
+    </div>
+    <p class="sheet-sub" id="memberSub"></p>
+    <div class="sheet-body" id="memberBody"></div>
+    <div class="sheet-actions">
+      <button class="copy-btn wide" id="btnMemberFeed">📋 이 사람 기록만 피드에서 보기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 팀 문서 뷰어 -->
+<div class="modal" id="docModal" hidden>
+  <div class="modal-backdrop" data-close="1"></div>
+  <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="docTitle">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <h3 id="docTitle">문서</h3>
+      <button class="ghost-btn" data-close="1">닫기</button>
+    </div>
+    <p class="sheet-sub" id="docSub"></p>
+    <pre class="doc-pre" id="docBody"></pre>
+    <div class="sheet-actions">
+      <a class="text-link wide" id="docSource" href="#" target="_blank" rel="noopener">GitHub 원본 열기 ↗</a>
+    </div>
+  </div>
+</div>
+
+<script src="app.js?v=9"></script>
 </body>
 </html>
