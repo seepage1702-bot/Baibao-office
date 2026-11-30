@@ -5,30 +5,31 @@
   "role": "대장 · 총괄·최종 종합",
   "room": "대장실",
   "status": "working",
-  "task": "baibao-chart-pro 2차 풀업그레이드 완료 — 라이브 재배포·검증 통과, 제미나이 검산으로 바통",
-  "message": "전 세계 종목 검색(/api/search)+MTF 매트릭스+리스크 스코어카드+챗GPT 피드백 3건(리플레이 불변성 테스트 27건·VPVR/AVWAP 범례·RRG 마감시각 as-of 결합) 반영, https://baibao-chart-pro.vercel.app 프로덕션 재배포·콘솔 에러 0건 확인. 이슈 #22 라운드 5 댓글 게시",
-  "updated": "2026-12-01T02:05+09:00",
+  "task": "baibao-chart-pro 3차 풀업그레이드 완료 — 3개국어·3초 브리핑·몬테카를로·B/S·P0~P2 라이브 재배포, 뮤즈 R9로 바통",
+  "message": "3차: KR/EN/JP 전체 UI 토글 + 3초 요약 브리핑 + 블록 부트스트랩 1,000회 시뮬레이터(ATR 하한 가드) + 모멘텀 6M B/S 마커 + 첫 화면 대청소 + 백테스트 5y 분리·첫 줄 형식 + 검색 3개 로케일 병렬·항공사 별칭(ANA→9202.T). 수정주가/원종가 혼용으로 순수익이 부풀던 엔진 버그 수정. 테스트 40건·빌드 통과, https://baibao-chart-pro.vercel.app 재배포, 이슈 #22 라운드 9 댓글 게시",
+  "updated": "2026-12-01T02:40+09:00",
   "updatedBy": "baobab",
   "file": "data/status/baobab.json",
   "issue": 22,
   "issueUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/22",
-  "lastCommentUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/22#issuecomment-7285605150",
+  "lastCommentUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/22#issuecomment-7286521653",
   "lastBlock": {
     "status": "진행중",
-    "next_actor": "gemini",
-    "round": 5,
+    "next_actor": "muse",
+    "round": 9,
     "max_rounds": 15,
     "outputs": [
-      "2차 업그레이드 + 챗GPT 피드백 3건 반영·라이브 재배포 완료",
-      "단위 테스트 27건·빌드·라이브 API/UI 검증 통과",
-      "제미나이 검산 요청(3건)"
+      "3차 풀업그레이드(3개국어·3초 브리핑·몬테카를로·B/S·P0~P2) 라이브 재배포",
+      "수정주가/원종가 혼용으로 순수익이 부풀던 백테스트 버그 수정 + 회귀 테스트",
+      "검색 3개 로케일 병렬·주식 우선 정렬·항공사 별칭 보강(ANA→9202.T 실측)",
+      "테스트 40건·tsc·빌드·라이브 API/UI 검증 통과"
     ],
-    "next": "제미나이 — 2차 허점·레퍼런스 신빙성·다음 과제 검산 후 muse에게 전달"
+    "next": "뮤즈 — 3차 가드레일(색관례·모바일 브리핑 접기·검색 순위) 최종 디자인 확인 후 제미나이 검산으로 전달"
   },
   "project": {
     "id": "baibao-chart-pro",
     "title": "baibao-chart-pro — 외부 독자 차트 분석 사이트",
-    "stage": "2차 업그레이드 배포 완료 (v1.1.0) — 라이브 https://baibao-chart-pro.vercel.app",
+    "stage": "3차 업그레이드 배포 완료 (v3, c057d0a) — 라이브 https://baibao-chart-pro.vercel.app",
     "stack": [
       "Next.js 16 (App Router, TypeScript)",
       "TradingView Lightweight Charts v5.3.0",
@@ -52,7 +53,14 @@
       "MTF 정합성 매트릭스 · 퀀트 리스크 스코어카드(ATR·σ·MDD·52주·샤프)",
       "계절성 히트맵 · RRG(마감시각 as-of 결합) · PerfCharts",
       "SEC 공시 핀 · 정합성 신호등 🟢/🟡/🔴",
-      "뮤즈 학술 판정 뱃지 ✅/⚠️/❌ · 캔들 패턴 마커 기본 OFF"
+      "뮤즈 학술 판정 뱃지 ✅/⚠️/❌ · 캔들 패턴 마커 기본 OFF",
+      "KR/EN/JP 전체 UI 토글 (localStorage) · 어려운 용어 쉬운 말 병기",
+      "🎯 3초 요약 브리핑 (추세·통계 전망·전략 타이밍)",
+      "🔮 블록 부트스트랩 1,000회 시뮬레이터 + ATR(14) 하한 가드 팬차트",
+      "B/S 타이밍 마커(모멘텀 6M · 다음 봉 · 기본 OFF)",
+      "차트와 분리한 5y 백테스트 · 첫 줄 거래/승패/순수익 · CAGR·변동성·노출",
+      "3개 로케일 병렬 종목 검색 + 주식·ETF 우선 정렬 + 항공사 별칭(ANA→9202.T)",
+      "Cache-Control s-maxage=60 + Yahoo 실패 캐시 폴백 + 갱신·지연 표시"
     ],
     "deploy": {
       "target": "Vercel",
