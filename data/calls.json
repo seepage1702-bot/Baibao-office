@@ -66,7 +66,7 @@
       "status": "open"
     },
     {
-      "id": "call-20261130-16",
+      "id": "call-20261130-18",
       "issue": 16,
       "from": "baobabao",
       "to": "muse",
@@ -79,7 +79,7 @@
       "issue": 16,
       "from": "muse",
       "to": "baobabao",
-      "need": "라운드 3 합본 — 최종 답 1개",
+      "need": "라운드 3 합본 — 최종 답 1개 (call-20261130-16 반론 반영 후)",
       "created_at": "2026-11-30T19:05:42+09:00",
       "status": "open"
     }
