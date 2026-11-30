@@ -349,6 +349,14 @@ a{color:inherit}
   .boss-btn span{display:none}
   .brand-text{overflow:hidden}
 }
+@media (min-width:761px){
+  .composer-wrap{
+    position:static;left:auto;right:auto;bottom:auto;
+    margin:18px 0 0;padding:14px 16px;border-radius:20px;
+    border:1px solid #EEEAFA;box-shadow:var(--shadow);
+  }
+  body{padding-bottom:calc(96px + var(--safe-b))}
+}
 @media (min-width:560px){
   .app{padding:0 16px 12px}
   .card{padding:16px}
