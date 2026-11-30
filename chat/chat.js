@@ -7,13 +7,15 @@
 
   /* ── 기본 정의 ─────────────────────────── */
   var AI = {
-    baobab: { name: '바오바오', emoji: '👑', color: '#F2A03D', role: '1호 대장 · 교통정리와 실행' },
-    muse: { name: '뮤즈', emoji: '🎨', color: '#A78BFA', role: '정리와 문장' },
-    gemini: { name: '제미나이', emoji: '✨', color: '#7C8CF8', role: '리서치 · 자료 수집' },
-    chatgpt: { name: '챗GPT', emoji: '🤖', color: '#34A97B', role: '아이디어 · 초안' },
-    claude: { name: '클로드', emoji: '🧠', color: '#D97757', role: '심층 분석' }
+    baobab: { name: '바오바오', emoji: '👑', color: '#F2A03D', role: '대장 · 팩트체크 · 현실 판단 · 결정 정리' },
+    muse: { name: '뮤즈', emoji: '🎨', color: '#A78BFA', role: 'SNS 훅 · 마케팅 · UX/디자인 감각' },
+    gemini: { name: '제미나이', emoji: '✨', color: '#7C8CF8', role: '빠른 리서치 · 데이터 요약 · 공식 출처' },
+    chatgpt: { name: '챗GPT', emoji: '🤖', color: '#34A97B', role: '구조화 · 체크리스트 · 장단점 표' },
+    claude: { name: '클로드', emoji: '🧠', color: '#D97757', role: '논리 검증 · 레드팀 반론 · 리스크' }
   };
   var AI_ORDER = ['baobab', 'muse', 'gemini', 'chatgpt', 'claude'];
+  /* @전체·교통정리 OFF 때 이어서 답하는 주요 멤버 (1분 호출 한도 12회 안쪽) */
+  var CORE_AGENTS = ['baobab', 'muse', 'gemini'];
 
   var ALIASES = [
     ['baobab', ['@바오바오', '@baobabao', '@baobab', '@1호']],
@@ -22,6 +24,9 @@
     ['chatgpt', ['@챗gpt', '@chatgpt', '@gpt', '@챗지피티']],
     ['claude', ['@클로드', '@claude']]
   ];
+
+  /* 다 같이 부르는 말 — 주요 3명이 순서대로 답합니다 */
+  var EVERYONE_ALIASES = ['@전체', '@다들', '@모두', '@all'];
 
   var REPO = 'seepage1702-bot/Baibao-office';
   var LS_CONFIG = 'baibao.chat.config.v1';
@@ -120,7 +125,34 @@
         safe = safe.replace(re, function (m) { return '<span class="mention">' + m + '</span>'; });
       });
     });
+    EVERYONE_ALIASES.forEach(function (alias) {
+      var re = new RegExp(alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+      safe = safe.replace(re, function (m) { return '<span class="mention">' + m + '</span>'; });
+    });
     return safe;
+  }
+
+  function wantsEveryone(text) {
+    var lower = String(text || '').toLowerCase();
+    return EVERYONE_ALIASES.some(function (a) { return lower.indexOf(a) !== -1; });
+  }
+
+  function byOfficeOrder(keys) {
+    return AI_ORDER.filter(function (k) { return keys.indexOf(k) !== -1; });
+  }
+
+  /* 누가 답할지 결정 — 사용자 메시지에서만 부릅니다(무한 루프 방지).
+     @전체/@다들 → 주요 3명 · 멘션 → 그 멤버들 · 교통정리 OFF + 멘션 없음 → 주요 3명. */
+  function resolveTargets(text) {
+    if (wantsEveryone(text)) return { agents: CORE_AGENTS.slice(), everyone: true };
+    var found = detectMentions(text);
+    if (found.length) return { agents: byOfficeOrder(found), everyone: false };
+    if (!state.traffic) return { agents: CORE_AGENTS.slice(), everyone: false, auto: true };
+    return { agents: [], everyone: false };
+  }
+
+  function namesOf(keys) {
+    return keys.map(function (k) { return AI[k].emoji + ' ' + AI[k].name; }).join(' → ');
   }
 
   function agentOfMessage(m) {
@@ -139,7 +171,7 @@
       msg('ai', '뮤즈', '🎨 지금은 데모라서 제가 진짜 뮤즈가 아니라 화면 시뮬레이션이에요. 연결하면 이 방에서 실제 AI들이 답합니다.', { agent: 'muse', demo: true }, now - 1000 * 60 * 21),
       msg('owner', '대장', '@제미나이 이 방에서 뭐부터 해볼 수 있어?', { demo: true }, now - 1000 * 60 * 18),
       msg('ai', '제미나이', '✨ 데모 답변입니다. 실제로는 이 자리에 제미나이 Edge Function이 1~3초 안에 답해요.\n\n먼저 해볼 것 3개:\n1) 아침 브리핑을 이 방에 던지고 요약 받기\n2) 투어 현장 질문을 붙이고 훅 아이디어 받기\n3) 이슈 #17 리뷰를 이 방에서 라운드로 진행하기', { agent: 'gemini', demo: true }, now - 1000 * 60 * 16),
-      msg('system', '시스템', '챗GPT·클로드는 자동 호출이 없어도 됩니다. 🤖 답 옮겨 오기 → 프롬프트 복사 → 답 붙여넣기 → 그 AI 이름으로 게시.', { demo: true }, now - 1000 * 60 * 12)
+      msg('system', '시스템', '5인 모두 @이름 으로 부르면 1~3초 안에 답해요. 뮤즈·챗GPT·클로드 답에는 "즉답 대역(Gemini)" 배지가 붙고, 진짜 본체 답은 🤖 답 옮겨 오기로 넣습니다.', { demo: true }, now - 1000 * 60 * 12)
     ];
   }
 
@@ -191,7 +223,7 @@
       b.setAttribute('role', 'listitem');
       b.appendChild(make('span', 'b-emoji', a.emoji));
       b.appendChild(document.createTextNode(a.name));
-      var st = make('span', 'b-state', key === 'baobab' ? '대장' : 'AI');
+      var st = make('span', 'b-state', key === 'baobab' ? '대장' : '즉답');
       b.appendChild(st);
       b.title = a.role;
       row.appendChild(b);
@@ -235,7 +267,7 @@
     if (state.typingAgents.indexOf(agentKey) === -1) state.typingAgents.push(agentKey);
     var a = AI[agentKey] || AI.gemini;
     el.typingAvatar.textContent = a.emoji;
-    el.typingText.textContent = a.name + (agentKey === 'gemini' ? '가 답을 쓰는 중…' : '가 입력 중…');
+    el.typingText.textContent = a.name + '가 답을 쓰는 중…';
     el.typing.hidden = false;
   }
 
@@ -323,6 +355,12 @@
 
       if (m.metadata && m.metadata.via === 'paste') {
         bubble.appendChild(make('span', 'ai-tag', '옮겨 옴'));
+      }
+      if (m.metadata && m.metadata.via === 'edge-function' && m.metadata.agent && m.metadata.agent !== 'gemini') {
+        var standIn = make('span', 'ai-tag stand-in', '즉답 대역(Gemini)');
+        standIn.title = (AI[m.metadata.agent] ? AI[m.metadata.agent].name : m.sender_name) +
+          ' 본체 대신 제미나이 무료 모델이 역할을 맡아 쓴 답이에요';
+        bubble.appendChild(standIn);
       }
       if (m.metadata && m.metadata.demo && m.sender_kind !== 'owner') {
         bubble.appendChild(make('span', 'ai-tag', 'DEMO'));
@@ -444,12 +482,12 @@
       '✨ (데모) 무료 티어라 한도가 있어요. 긴 리서치는 한 번에 하나씩, 짧게 나눠 부르는 게 안전합니다.'
     ],
     chatgpt: [
-      '🤖 (데모) 챗GPT는 자동 호출이 없어요. 🤖 답 옮겨 오기로 프롬프트를 복사해 앱에 붙이고, 답을 다시 붙여넣으면 제 이름으로 올라갑니다.',
+      '🤖 (데모) @챗GPT 로 부르면 답해요. 지금은 제미나이 대역이고, 진짜 본체 답은 🤖 답 옮겨 오기로 프롬프트를 복사해 넣습니다.',
       '🤖 (데모) 아이디어 10개 뽑고 3개로 줄이는 식으로 쓰면 좋아요. 초안은 제가, 판단은 대장이.',
       '🤖 (데모) 이 문장은 예시일 뿐, 실제 챗GPT 답이 아닙니다.'
     ],
     claude: [
-      '🧠 (데모) 클로드는 온디맨드예요. 긴 문서 검토나 문장 다듬기를 붙여넣기로 맡기면 됩니다.',
+      '🧠 (데모) @클로드 로 부르면 대역이 답해요. 긴 문서 검토나 문장 다듬기는 온디맨드라 답 옮겨 오기로 맡기면 됩니다.',
       '🧠 (데모) 심층 분석은 한 번에 한 문서씩. 근거 없는 단정은 "확인 전"으로 표시해 주세요.',
       '🧠 (데모) 이 답은 데모 시뮬레이션이에요.'
     ]
@@ -464,21 +502,20 @@
 
   function respondInDemo(text, kind) {
     if (kind === 'ai' || kind === 'system') return;
-    var targets = detectMentions(text);
+    var plan = resolveTargets(text);
+    var targets = plan.agents;
     if (!targets.length) {
-      if (state.traffic) {
-        setTimeout(function () {
-          addSystem('👑 교통정리 ON — 멘션이 없어서 AI가 답하지 않았어요. 아래 바에서 AI를 누르거나 @이름을 붙여 불러 주세요.');
-        }, 320);
-      } else {
-        targets = ['baobab'];
-      }
-    }
-    if (state.traffic && targets.length > 1) {
-      var order = targets.map(function (k) { return AI[k].emoji + ' ' + AI[k].name; }).join(' → ');
       setTimeout(function () {
-        addSystem('👑 교통정리 — ' + order + ' 순서로 답합니다.');
+        addSystem('👑 교통정리 ON — 멘션이 없어서 AI가 답하지 않았어요. 아래 바에서 AI를 누르거나 @이름을 붙여 불러 주세요.');
       }, 320);
+      return;
+    }
+    if (plan.everyone) {
+      setTimeout(function () { addSystem('👑 교통정리 — 다 같이 부름: ' + namesOf(targets) + ' 순서로 답합니다.'); }, 320);
+    } else if (plan.auto) {
+      setTimeout(function () { addSystem('👑 교통정리 OFF — ' + namesOf(targets) + ' 가 이어서 답합니다.'); }, 320);
+    } else if (targets.length > 1) {
+      setTimeout(function () { addSystem('👑 교통정리 — ' + namesOf(targets) + ' 순서로 답합니다.'); }, 320);
     }
     targets.forEach(function (key, idx) {
       setTimeout(function () {
@@ -548,13 +585,19 @@
       var res = await state.client.from('messages').insert(payload).select().single();
       if (res.error) throw res.error;
       addMessage(res.data);
-      var mentions = detectMentions(text);
-      if (mentions.indexOf('gemini') !== -1) {
-        callGemini(res.data.id);
-      } else if (mentions.length === 0) {
-        addSystem(state.traffic
-          ? '👑 교통정리 ON — 멘션이 없어서 AI가 답하지 않았어요. 아래 바에서 AI를 누르거나 @이름을 붙여 불러 주세요.'
-          : '👑 교통정리 OFF — 이 방에서 자동 응답하는 AI는 제미나이뿐이에요. @제미나이 로 불러 주세요.');
+
+      var plan = resolveTargets(text);
+      if (plan.agents.length) {
+        if (plan.everyone) {
+          addSystem('👑 교통정리 — 다 같이 부름: ' + namesOf(plan.agents) + ' 순서로 답합니다.');
+        } else if (plan.auto) {
+          addSystem('👑 교통정리 OFF — ' + namesOf(plan.agents) + ' 가 이어서 답합니다.');
+        } else if (plan.agents.length > 1) {
+          addSystem('👑 교통정리 — ' + namesOf(plan.agents) + ' 순서로 답합니다.');
+        }
+        enqueueAgents(plan.agents, res.data.id);
+      } else {
+        addSystem('👑 교통정리 ON — 멘션이 없어서 AI가 답하지 않았어요. 아래 바에서 AI를 누르거나 @이름을 붙여 불러 주세요.');
       }
     } catch (e) {
       addSystem('전송 실패 — ' + cleanError(e) + ' · ⚙️ 연결 설정에서 URL·Anon Key·방 키를 확인해 주세요.');
@@ -572,27 +615,52 @@
     return String(m).slice(0, 180);
   }
 
-  async function callGemini(messageId) {
-    if (!state.client || !state.config) return;
-    showTyping('gemini');
-    try {
-      var out = await state.client.functions.invoke('gemini-reply', {
+  /* 한 멤버를 불러 Edge Function 이 그 이름으로 답하게 합니다. */
+  function callAgent(agentKey, messageId) {
+    return new Promise(function (resolve) {
+      if (!state.client || !state.config || state.mode !== 'live') { resolve(); return; }
+      var a = AI[agentKey] || AI.gemini;
+      var finished = false;
+      function finish() {
+        if (finished) return;
+        finished = true;
+        hideTyping(agentKey);
+        resolve();
+      }
+      /* 응답이 영영 안 와도 다음 멤버로 넘어가게 45초 안전판 */
+      var watchdog = setTimeout(finish, 45000);
+      showTyping(agentKey);
+      state.client.functions.invoke('gemini-reply', {
         body: {
           room_id: state.config.roomId,
           room_key: state.config.roomKey,
-          message_id: messageId
+          message_id: messageId,
+          agent: agentKey
         },
-        headers: { 'x-room-key': state.config.roomKey }
+        headers: { 'x-room-key': state.config.roomKey, apikey: state.config.anonKey || '' }
+      }).then(function (out) {
+        var err = out && out.error;
+        if (err) throw err;
+        var data = (out && out.data) || {};
+        if (data.message) addMessage(data.message);
+        if (data.ok === false) throw new Error(data.error || '함수 응답 없음');
+      }).catch(function (e) {
+        addSystem(a.emoji + ' ' + a.name + ' 호출 실패 — ' + cleanError(e) +
+          ' · supabase/SETUP.md 3단계(Edge Function 배포 · GEMINI_API_KEY)를 확인해 주세요.');
+      }).then(function () {
+        clearTimeout(watchdog);
+        finish();
       });
-      if (out.error) throw out.error;
-      var data = out.data || {};
-      if (data.message) addMessage(data.message);
-      if (data.ok === false) throw new Error(data.error || '함수 응답 없음');
-    } catch (e) {
-      addSystem('✨ 제미나이 호출 실패 — ' + cleanError(e) + ' · supabase/SETUP.md 3단계(Edge Function 배포 · GEMINI_API_KEY)를 확인해 주세요.');
-    } finally {
-      hideTyping('gemini');
-    }
+    });
+  }
+
+  /* 여러 멤버를 순서대로 — 앞 답이 DB에 들어간 뒤 다음 멤버가 그 답을 보고 말합니다. */
+  var agentQueue = Promise.resolve();
+
+  function enqueueAgents(agentKeys, messageId) {
+    agentKeys.forEach(function (key) {
+      agentQueue = agentQueue.then(function () { return callAgent(key, messageId); });
+    });
   }
 
   /* ── Supabase 연결 ────────────────────── */
@@ -642,7 +710,7 @@
 
     el.connText.textContent = '실시간 연결됨';
     el.connDot.classList.add('live');
-    el.composerNote.textContent = '실시간 모드 · @제미나이 로 부르면 1~3초 안에 답해요';
+    el.composerNote.textContent = '실시간 모드 · @이름(5인 전원)을 부르면 1~3초 안에 답해요 · @전체 로 셋이 순서대로';
     setConnState('ok', '연결됨 — 방 「' + room.title + '」 · 실시간 구독 중');
     if (!silent) toast('연결됐어요 — 이제 진짜 실시간 방입니다');
     closeModal('settings');
@@ -1084,7 +1152,7 @@
     el.btnTraffic.setAttribute('aria-pressed', String(state.traffic));
     el.trafficLabel.textContent = state.traffic
       ? '교통정리 ON · 멘션된 AI만 답변'
-      : '교통정리 OFF · 부른 AI 모두 답변';
+      : '교통정리 OFF · 멘션 없어도 주요 3명 답변';
   }
 
   function bindEvents() {

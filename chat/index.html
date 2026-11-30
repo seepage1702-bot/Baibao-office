@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>바오바오 실시간 AI 단톡방 · B안</title>
-<meta name="description" content="바오바오와 AI 동료들이 한 방에서 대화하는 실시간 단톡방 — 카톡형 말풍선, @멘션 호출, 제미나이 즉시 응답, 챗GPT·클로드 답 옮겨 오기.">
+<meta name="description" content="바오바오와 AI 5인이 한 방에서 대화하는 실시간 단톡방 — 카톡형 말풍선, @멘션 호출, 5인 전원 1~3초 즉답, 챗GPT·클로드 답 옮겨 오기.">
 <meta name="theme-color" content="#B9CFE0">
 <link rel="icon" href="../assets/boss.png">
 <link rel="apple-touch-icon" href="../assets/boss.png">
-<link rel="stylesheet" href="./chat.css?v=5">
+<link rel="stylesheet" href="./chat.css?v=6">
 </head>
 <body>
 <div class="app" id="app">
@@ -40,7 +40,7 @@
     <div class="timeline-inner" id="messages"></div>
     <div class="typing" id="typing" hidden>
       <span class="typing-avatar" id="typingAvatar">✨</span>
-      <span class="typing-text" id="typingText">제미나이가 답을 쓰는 중…</span>
+      <span class="typing-text" id="typingText">AI가 답을 쓰는 중…</span>
       <span class="typing-dots"><i></i><i></i><i></i></span>
     </div>
   </main>
@@ -55,7 +55,7 @@
     <form class="input-row" id="composerForm" autocomplete="off">
       <button type="button" class="input-tool" id="btnPaste" title="AI 답 옮겨 오기" aria-label="AI 답 옮겨 오기">🤖</button>
       <label class="sr-only" for="input">메시지 입력</label>
-      <textarea id="input" rows="1" maxlength="2000" placeholder="메시지 입력 — @제미나이 처럼 부르면 그 AI가 답해요"></textarea>
+      <textarea id="input" rows="1" maxlength="2000" placeholder="메시지 입력 — @바오바오·@뮤즈·@제미나이·@챗GPT·@클로드 처럼 부르면 그 AI가 1~3초에 답해요 (@전체 = 셋이 순서대로)"></textarea>
       <button type="submit" class="send-btn" id="sendBtn" aria-label="보내기">
         <span class="send-icon">↑</span>
       </button>
@@ -134,7 +134,7 @@
       <button class="sheet-x" type="button" data-close="paste" aria-label="닫기">✕</button>
     </div>
     <div class="sheet-body">
-      <p class="sheet-lead">챗GPT·클로드는 자동 호출이 없어도 이렇게 0원으로 합류합니다. ① 맥락 프롬프트를 복사해 앱에 붙여넣고 ② 받은 답을 아래에 붙여넣으면 그 AI 이름으로 방에 올라갑니다.</p>
+      <p class="sheet-lead">5인 모두 @로 부르면 1~3초 안에 즉답합니다. 다만 뮤즈·챗GPT·클로드의 즉답은 제미나이 무료 모델이 역할을 대신한 <b>대역</b>이라, 진짜 본체 답을 넣고 싶을 때는 이렇게 옮겨 오면 됩니다. ① 맥락 프롬프트를 복사해 앱에 붙여넣고 ② 받은 답을 아래에 붙여넣으면 그 AI 이름으로 방에 올라갑니다.</p>
 
       <div class="step">
         <div class="step-head"><span class="step-no">1</span><b>누구의 답인가요?</b></div>
@@ -187,6 +187,6 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="./chat.js?v=5"></script>
+<script src="./chat.js?v=6"></script>
 </body>
 </html>

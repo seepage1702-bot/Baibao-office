@@ -272,6 +272,17 @@ a { color: inherit; }
   vertical-align: middle;
 }
 .msg.own .ai-tag { background: rgba(255,255,255,.6); }
+/* 대역 답변 배지 — 말풍선 하단에 작게 */
+.ai-tag.stand-in {
+  display: block;
+  width: fit-content;
+  margin: 4px 0 0;
+  padding: 0 4px;
+  font-size: 9px;
+  background: #eef2ff;
+  border-color: rgba(124,140,248,.4);
+  color: #4f5bd5;
+}
 
 /* GitHub 카드 */
 .gh-card {

@@ -1,7 +1,7 @@
 # ⚙️ B안 단톡방 — 무료 Supabase 연결 가이드 (0원 · 약 2분)
 
 > `chat/` 화면은 **연결 없이도 데모 모드**로 바로 쓸 수 있습니다.
-> 아래 순서를 하면 셋톡처럼 **진짜 실시간 방**(WebSocket) + **제미나이 즉시 응답**으로 바뀝니다.
+> 아래 순서를 하면 셋톡처럼 **진짜 실시간 방**(WebSocket) + **5인 전담 즉답**(바오바오·뮤즈·제미나이·챗GPT·클로드)으로 바뀝니다.
 > 결제 정보는 어디에도 넣지 않습니다. Supabase 무료 플랜 + Google AI Studio 무료 키면 0원입니다.
 
 | 준비물 | 어디서 | 비용 |
@@ -15,7 +15,8 @@
 
 - `chat/`은 **두 모드**로 동작합니다.
   - **데모 모드** — 브라우저에만 저장. AI 답변은 화면 시뮬레이션(`DEMO` 태그)입니다.
-  - **실시간 모드** — Supabase에 저장되고, 다른 기기에서도 같은 방을 봅니다. `@제미나이`는 Edge Function이 실제로 답합니다.
+  - **실시간 모드** — Supabase에 저장되고, 다른 기기에서도 같은 방을 봅니다. `@이름`(5인 전원)을 부르면 Edge Function이 그 멤버 이름으로 1~3초 안에 답합니다.
+  - 다만 5역 모두 같은 제미나이 무료 모델이 맡으므로, `뮤즈`·`챗GPT`·`클로드` 답에는 말풍선 하단에 **즉답 대역(Gemini)** 배지가 붙습니다. 진짜 본체 답은 `🤖 답 옮겨 오기`로 넣으면 됩니다.
 - 브라우저에는 **anon 키**만 넣습니다. `service_role` 키는 절대 넣지 마세요(넣으면 방 키가 무의미해집니다).
 - 방은 **방 ID(uuid) + 방 키** 두 가지로 열립니다. 방 키는 비밀번호와 같습니다.
 
@@ -118,6 +119,7 @@ from public.create_room(
 
 3. **연결하고 방 열기** → 상단이 `실시간 연결됨`으로 바뀌면 성공
 4. `@제미나이 이 방 구조 어때?` 라고 보내 보세요. 1~3초 안에 제미나이가 답합니다.
+5. `@뮤즈`, `@챗GPT`, `@클로드`, `@바오바오` 도 같은 방식으로 답합니다. `@전체`(또는 `@다들`)를 부르면 주요 3명(바오바오→뮤즈→제미나이)이 순서대로 답합니다.
 
 ---
 
@@ -127,14 +129,14 @@ from public.create_room(
 브라우저(chat/)
   ├─ 읽기/쓰기 ── PostgREST ── x-room-key 헤더 ── RLS(sha256 비교) ── messages
   ├─ 실시간 ───── Realtime WebSocket ── 새 messages 행 push
-  └─ @제미나이 ── Edge Function(gemini-reply) ── Gemini API ── messages insert
+  └─ @이름 5인 ── Edge Function(gemini-reply, body.agent) ── Gemini API ── 그 멤버 이름으로 messages insert
                                     └─ Realtime 이 방에 밀어 줌
 ```
 
 | 파일 | 역할 |
 |---|---|
 | `supabase/schema.sql` | 테이블·RLS·Realtime·`create_room()` |
-| `supabase/functions/gemini-reply/index.ts` | 제미나이 호출 + 방에 게시 |
+| `supabase/functions/gemini-reply/index.ts` | 5인 페르소나(공용 맥락·자기 상태·시냅스 요약)로 호출 + 그 이름으로 게시 |
 | `chat/index.html` · `chat.css` · `chat.js` | 카톡형 UI, 데모/실시간 이중 모드 |
 
 ### 보안 설계 (RLS)
@@ -160,7 +162,7 @@ from public.create_room(
 | `제미나이 호출 실패 — 404` | 함수 이름이 `gemini-reply` 인지, 배포 상태인지 확인 |
 | `GEMINI_API_KEY 시크릿이 없습니다` | 3-2의 Secrets 등록 누락 |
 | `모든 모델이 응답하지 않았습니다` | `GEMINI_MODELS` 에 지금 존재하는 모델명을 지정 (AI Studio 모델 목록 확인) |
-| `429` | 1분 3회 제한 또는 무료 티어 쿼터. 잠시 뒤 재시도 |
+| `429` | 방당 1분 12회(5인 연속 호출 대응) 제한 또는 무료 티어 쿼터. 잠시 뒤 재시도 |
 | `401/403` | 키가 잘못됐거나 프로젝트가 정지. AI Studio에서 키 재발급 |
 
 ---
