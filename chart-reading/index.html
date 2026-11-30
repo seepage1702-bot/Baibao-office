@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>주식 차트 리딩 사전</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
+    <style>
+      :root{
+        --bg:#0a0d12; --bg2:#0e1219; --panel:#12161f; --panel2:#161b26;
+        --line:#232b3a; --line2:#2e3850;
+        --ink:#e9edf4; --muted:#9aa7ba; --faint:#6b788e;
+        --up:#f0564f; --up-dim:rgba(240,86,79,.14);
+        --down:#4f8ff7; --down-dim:rgba(79,143,247,.14);
+        --ok:#3fb68b; --ok-dim:rgba(63,182,139,.13);
+        --warn:#d9a441; --warn-dim:rgba(217,164,65,.13);
+        --bad:#e0655f; --bad-dim:rgba(224,101,95,.12);
+        --radius:10px;
+      }
+      *{box-sizing:border-box}
+      html{scroll-behavior:smooth}
+      body{
+        margin:0; background:var(--bg); color:var(--ink);
+        font-family:"Noto Sans KR",system-ui,-apple-system,"Segoe UI",sans-serif;
+        font-size:15.5px; line-height:1.65; -webkit-font-smoothing:antialiased;
+        background-image:
+          linear-gradient(rgba(120,140,180,.05) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(120,140,180,.05) 1px, transparent 1px);
+        background-size:44px 44px;
+      }
+      .mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+      button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+      button{cursor:pointer}
+      a{color:var(--down)}
+      .wrap{max-width:1060px;margin:0 auto;padding:0 18px 72px}
+
+      /* ---------- hero ---------- */
+      header.hero{padding:44px 0 8px}
+      .hero-top{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap}
+      .hero-candles{flex:none;padding-top:6px}
+      h1{font-size:clamp(30px,6vw,44px);font-weight:900;letter-spacing:-.02em;line-height:1.15;margin:0}
+      h1 .accent{color:var(--up)}
+      .hero-sub{color:var(--muted);margin:10px 0 0;max-width:640px;font-size:16px}
+      .hero-warn{
+        margin-top:16px;display:inline-block;padding:8px 14px;border:1px solid var(--warn);
+        border-radius:8px;background:var(--warn-dim);color:#f0cd8a;font-weight:700;font-size:14.5px;
+      }
+      .hero-stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+      .hstat{border:1px solid var(--line);background:var(--panel);border-radius:var(--radius);padding:10px 16px;min-width:118px}
+      .hstat b{display:block;font-size:22px;font-weight:900;line-height:1.2}
+      .hstat span{color:var(--faint);font-size:12.5px}
+      .hstat b.red{color:var(--up)} .hstat b.blue{color:var(--down)} .hstat b.green{color:var(--ok)}
+
+      /* ---------- section ---------- */
+      section{margin-top:52px}
+      .sec-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:18px}
+      .sec-head h2{font-size:23px;font-weight:900;margin:0;letter-spacing:-.01em}
+      .sec-head p{margin:0;color:var(--muted);font-size:14px}
+      h3.sub{font-size:17px;font-weight:800;margin:26px 0 10px}
+
+      /* ---------- search & filters ---------- */
+      .toolbar{position:sticky;top:0;z-index:30;background:rgba(10,13,18,.92);backdrop-filter:blur(8px);padding:12px 0 10px;border-bottom:1px solid var(--line)}
+      .searchbox{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:0 14px}
+      .searchbox svg{flex:none}
+      .searchbox input{flex:1;background:none;border:0;outline:0;color:var(--ink);font-size:16px;font-family:inherit;min-height:2.9rem}
+      .searchbox input::placeholder{color:var(--faint)}
+      .filter-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
+      .filter-label{font-size:12px;color:var(--faint);font-weight:700;margin-right:2px}
+      .chip{
+        border:1px solid var(--line2);background:var(--panel);color:var(--muted);
+        border-radius:999px;padding:5px 13px;font-size:13.5px;font-weight:600;font-family:inherit;
+      }
+      .chip[aria-pressed="true"]{background:var(--ink);color:#0a0d12;border-color:var(--ink)}
+      .chip.bull[aria-pressed="true"]{background:var(--up);border-color:var(--up);color:#fff}
+      .chip.bear[aria-pressed="true"]{background:var(--down);border-color:var(--down);color:#fff}
+      .result-count{color:var(--faint);font-size:13px;margin:14px 2px 10px}
+
+      /* ---------- pattern cards ---------- */
+      .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:12px}
+      .card{
+        text-align:left;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+        padding:14px 14px 12px;color:var(--ink);font-family:inherit;display:flex;flex-direction:column;gap:8px;
+        transition:border-color .15s ease;
+      }
+      .card:hover{border-color:var(--line2)}
+      .card:focus-visible,.chip:focus-visible,button:focus-visible{outline:2px solid var(--down);outline-offset:2px}
+      .card .diagram{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:8px 4px;display:flex;justify-content:center}
+      .card h3{margin:0;font-size:16.5px;font-weight:800;line-height:1.35}
+      .card .names{color:var(--faint);font-size:12.5px;line-height:1.45}
+      .badges{display:flex;gap:5px;flex-wrap:wrap;margin-top:auto}
+      .badge{font-size:11.5px;font-weight:700;border-radius:5px;padding:2px 8px;border:1px solid var(--line2);color:var(--muted)}
+      .badge.bull{color:#ff8d87;border-color:rgba(240,86,79,.45);background:var(--up-dim)}
+      .badge.bear{color:#93bcff;border-color:rgba(79,143,247,.45);background:var(--down-dim)}
+      .badge.verified{color:#7fd8b8;border-color:rgba(63,182,139,.45);background:var(--ok-dim)}
+      .badge.unverified{color:#c9cfda;border-color:var(--line2)}
+      .badge.rate{color:var(--ink);border-color:var(--line2);background:var(--bg2)}
+      .empty{border:1px dashed var(--line2);border-radius:var(--radius);padding:34px 20px;text-align:center;color:var(--muted)}
+
+      /* ---------- modal ---------- */
+      dialog{
+        background:var(--panel);color:var(--ink);border:1px solid var(--line2);border-radius:14px;
+        width:min(680px,calc(100vw - 28px));max-height:88vh;padding:0;overflow:hidden;
+      }
+      dialog::backdrop{background:rgba(4,6,10,.72)}
+      .modal-inner{overflow-y:auto;max-height:88vh;padding:22px 22px 26px}
+      .modal-close{position:sticky;top:0;float:right;background:var(--panel2);border:1px solid var(--line2);color:var(--ink);border-radius:8px;width:40px;height:40px;font-size:17px;line-height:1}
+      .modal-inner h3{font-size:22px;font-weight:900;margin:0 44px 2px 0;line-height:1.3}
+      .modal-names{color:var(--faint);font-size:13.5px;margin-bottom:12px}
+      .modal-diagram{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;justify-content:center;margin:12px 0 4px}
+      .diagram-note{text-align:center;color:var(--faint);font-size:12px;margin:4px 0 8px}
+      .kv{display:grid;grid-template-columns:96px 1fr;gap:6px 14px;margin:14px 0;font-size:14.5px}
+      .kv dt{color:var(--faint);font-weight:700}
+      .kv dd{margin:0}
+      .modal-inner h4{font-size:15px;font-weight:800;margin:20px 0 8px}
+      .cond{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:13.5px;overflow-x:auto}
+      .cond div{white-space:nowrap;padding:1.5px 0}
+      .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px}
+      .stat-cell{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+      .stat-cell b{display:block;font-size:19px;font-weight:900;line-height:1.25}
+      .stat-cell span{font-size:12px;color:var(--faint)}
+      ul.tight{margin:6px 0;padding-left:19px}
+      ul.tight li{margin:4px 0;font-size:14.5px}
+      .note-box{border:1px solid var(--line2);border-radius:8px;padding:10px 14px;font-size:14px;color:var(--muted);background:var(--bg2)}
+      .src-list{font-size:13px;color:var(--muted)}
+      .src-list li{margin:3px 0}
+
+      /* ---------- verdict / methods ---------- */
+      .verdict{display:inline-block;font-size:12px;font-weight:800;border-radius:5px;padding:2.5px 9px;white-space:nowrap}
+      .v-ok{color:#7fd8b8;background:var(--ok-dim);border:1px solid rgba(63,182,139,.5)}
+      .v-weak{color:#f0cd8a;background:var(--warn-dim);border:1px solid rgba(217,164,65,.5)}
+      .v-none{color:#f0a19c;background:var(--bad-dim);border:1px solid rgba(224,101,95,.45)}
+      .v-na{color:var(--muted);background:var(--bg2);border:1px solid var(--line2)}
+      .method-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+      .method{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:15px 16px}
+      .method h3{margin:0 0 6px;font-size:16px;font-weight:800;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+      .method p{margin:0;color:var(--muted);font-size:14px}
+      .method .basis{margin-top:9px;font-size:12.5px;color:var(--faint);border-top:1px dashed var(--line);padding-top:8px}
+
+      .table-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius)}
+      table{border-collapse:collapse;width:100%;min-width:620px;background:var(--panel)}
+      th,td{padding:11px 14px;text-align:left;vertical-align:top;font-size:14px;border-bottom:1px solid var(--line)}
+      th{background:var(--panel2);font-size:13px;color:var(--muted);white-space:nowrap}
+      tr:last-child td{border-bottom:0}
+      td.method-name{font-weight:800;white-space:nowrap}
+
+      /* ---------- reality stats ---------- */
+      .reality{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+      .rcard{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+      .rcard .big{font-size:34px;font-weight:900;line-height:1.15;color:var(--up)}
+      .rcard .big.blue{color:var(--down)}
+      .rcard p{margin:8px 0 0;color:var(--muted);font-size:14px}
+      .rcard .src{margin-top:10px;font-size:12.5px;color:var(--faint)}
+
+      .callout{border:1px solid rgba(224,101,95,.5);background:var(--bad-dim);border-radius:var(--radius);padding:15px 17px;font-size:15px}
+      .callout b{color:#f5b3ae}
+      .info-callout{border:1px solid var(--line2);background:var(--panel);border-radius:var(--radius);padding:15px 17px;font-size:14.5px;color:var(--muted)}
+      .info-callout b{color:var(--ink)}
+
+      /* ---------- sakata / glossary / catalog ---------- */
+      .five{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+      .five .cell{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 15px}
+      .five .jp{font-size:24px;font-weight:900}
+      .five .cell p{margin:6px 0 0;color:var(--muted);font-size:13.5px}
+      .gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px 22px;font-size:14px}
+      .gloss div{border-bottom:1px dashed var(--line);padding:7px 0}
+      .gloss code{color:#f0cd8a;font-size:13px}
+      .catalog{display:flex;flex-wrap:wrap;gap:6px}
+      .cat-item{font-size:12.5px;border:1px solid var(--line);border-radius:6px;padding:4px 9px;color:var(--faint);background:var(--panel)}
+      .cat-item.has{color:var(--ink);border-color:var(--line2)}
+      .cat-item .mono{color:var(--faint);font-size:11.5px}
+
+      /* ---------- calculator ---------- */
+      .calc{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+      .calc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+      .calc label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px}
+      .calc input{width:100%;background:var(--bg2);border:1px solid var(--line2);border-radius:8px;color:var(--ink);padding:8px 12px;font-size:16px;font-family:inherit}
+      .calc-out{margin-top:16px;border-top:1px dashed var(--line);padding-top:14px;font-size:15px}
+      .calc-out b{font-size:20px}
+      .calc-out .neg{color:var(--up)} .calc-out .pos{color:var(--ok)}
+
+      .cols2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+      @media (max-width:680px){
+        .cols2{grid-template-columns:1fr}.kv{grid-template-columns:82px 1fr}
+        /* verdict table stacks into cards instead of scrolling sideways */
+        .table-scroll{overflow:visible;border:0;border-radius:0}
+        .table-scroll table{min-width:0;background:none}
+        .table-scroll table,.table-scroll tbody,.table-scroll tr,.table-scroll td{display:block;width:100%}
+        .table-scroll thead{display:none}
+        .table-scroll tr{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:8px 4px;margin-bottom:10px}
+        .table-scroll td{border-bottom:0;padding:5px 14px}
+        .table-scroll td.method-name{white-space:normal}
+      }
+      .fail-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+      .fail-card h3{margin:0 0 5px;font-size:15.5px;font-weight:800}
+      .fail-card p{margin:0;color:var(--muted);font-size:14px}
+      .src-cols{columns:2;column-gap:28px;font-size:13.5px;color:var(--muted)}
+      @media (max-width:680px){.src-cols{columns:1}}
+      .src-cols li{margin:0 0 7px;break-inside:avoid}
+      footer{margin-top:60px;border-top:1px solid var(--line);padding-top:18px;color:var(--faint);font-size:13px}
+      footer p{margin:5px 0}
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <header class="hero">
+        <div class="hero-top">
+          <svg class="hero-candles" width="86" height="58" viewBox="0 0 86 58" aria-hidden="true">
+            <g stroke-width="2">
+              <line x1="12" y1="8" x2="12" y2="46" stroke="#f0564f"/><rect x="5" y="16" width="14" height="20" fill="#f0564f"/>
+              <line x1="36" y1="14" x2="36" y2="52" stroke="#4f8ff7"/><rect x="29" y="22" width="14" height="18" fill="#4f8ff7"/>
+              <line x1="60" y1="2" x2="60" y2="38" stroke="#f0564f"/><rect x="53" y="8" width="14" height="22" fill="#f0564f"/>
+            </g>
+          </svg>
+          <div>
+            <h1>주식 차트 리딩 <span class="accent">사전</span></h1>
+            <p class="hero-sub">차트 리딩법이 뭐가 있고, 각각 어떻게 읽고, 학술적으로 검증됐는지를 찾아보는 레퍼런스. 캔들 패턴 33종의 판정 조건(TA-Lib 기준)·실증 통계·함정까지 한곳에 모았습니다.</p>
+          </div>
+        </div>
+        <span class="hero-warn">패턴은 사전, 수익은 별개 — 이 페이지의 어떤 패턴도 매매 신호가 아닙니다.</span>
+        <div class="hero-stats">
+          <div class="hstat"><b>33종</b><span>캔들 패턴 상세 수록</span></div>
+          <div class="hstat"><b class="blue">61종</b><span>TA-Lib 패턴 전체 목록</span></div>
+          <div class="hstat"><b class="green">15개 변형</b><span>Bulkowski 실증 수치 확인됨</span></div>
+          <div class="hstat"><b class="red">1% 미만</b><span>수수료 후 꾸준히 버는 데이트레이더 (대만 전수 기록)</span></div>
+        </div>
+      </header>
+
+      <section id="patterns">
+        <div class="sec-head">
+          <h2>캔들 패턴 사전</h2>
+          <p>이름(한·영·일)으로 검색하고, 방향·역할·봉 개수로 거르세요. 카드를 누르면 판정 조건과 실증 통계가 열립니다.</p>
+        </div>
+        <div class="toolbar">
+          <div class="searchbox">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#6b788e" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+            <input id="q" type="search" placeholder="예: 모닝스타, Hammer, ハンマー, CDLHAMMER" aria-label="패턴 검색" />
+          </div>
+          <div class="filter-row" role="group" aria-label="방향 필터">
+            <span class="filter-label">방향</span>
+            <button class="chip" data-fgroup="bias" data-fval="all" aria-pressed="true">전체</button>
+            <button class="chip bull" data-fgroup="bias" data-fval="bullish" aria-pressed="false">강세</button>
+            <button class="chip bear" data-fgroup="bias" data-fval="bearish" aria-pressed="false">약세</button>
+            <button class="chip" data-fgroup="bias" data-fval="neutral" aria-pressed="false">중립·미결정</button>
+            <button class="chip" data-fgroup="bias" data-fval="both" aria-pressed="false">양방향·기타</button>
+          </div>
+          <div class="filter-row" role="group" aria-label="역할 필터">
+            <span class="filter-label">역할</span>
+            <button class="chip" data-fgroup="role" data-fval="all" aria-pressed="true">전체</button>
+            <button class="chip" data-fgroup="role" data-fval="reversal" aria-pressed="false">반전</button>
+            <button class="chip" data-fgroup="role" data-fval="continuation" aria-pressed="false">지속</button>
+            <button class="chip" data-fgroup="role" data-fval="indecision" aria-pressed="false">미결정</button>
+          </div>
+          <div class="filter-row" role="group" aria-label="봉 개수 필터">
+            <span class="filter-label">봉 개수</span>
+            <button class="chip" data-fgroup="bars" data-fval="all" aria-pressed="true">전체</button>
+            <button class="chip" data-fgroup="bars" data-fval="1" aria-pressed="false">1봉</button>
+            <button class="chip" data-fgroup="bars" data-fval="2" aria-pressed="false">2봉</button>
+            <button class="chip" data-fgroup="bars" data-fval="3" aria-pressed="false">3봉</button>
+            <button class="chip" data-fgroup="bars" data-fval="4" aria-pressed="false">4봉</button>
+            <button class="chip" data-fgroup="bars" data-fval="5" aria-pressed="false">5봉</button>
+          </div>
+        </div>
+        <p class="result-count" id="resultCount"></p>
+        <div class="grid" id="cardGrid"></div>
+        <div class="empty" id="emptyState" hidden>조건에 맞는 패턴이 없어요. 검색어나 필터를 바꿔보세요.</div>
+
+        <h3 class="sub">TA-Lib 패턴 전체 목록 (61종)</h3>
+        <p style="color:var(--muted);font-size:14px;margin:0 0 12px">TA-Lib이 공식 지원하는 캔들 패턴 인식 함수 61종 전부. 진하게 표시된 것이 위 사전에 상세가 있는 33종이고, 나머지는 상세 미수록입니다.</p>
+        <div class="catalog" id="catalog"></div>
+
+        <h3 class="sub">판정 조건을 읽는 법</h3>
+        <div class="gloss" id="glossary"></div>
+        <p style="color:var(--faint);font-size:13px;margin-top:10px">조건식은 TA-Lib 기본 임계값 기준입니다. 차트 플랫폼마다 임계값이 달라 같은 봉이 다르게 판정될 수 있고, 모든 조건은 종가 확정 후 계산합니다.</p>
+      </section>
+
+      <section id="sakata">
+        <div class="sec-head">
+          <h2>사카타 오법 (酒田五法)</h2>
+          <p>캔들 분석의 원류로 전해지는 일본의 고전 체계</p>
+        </div>
+        <p style="color:var(--muted);margin-top:0">에도시대 사카타(현 야마가타현) 출신 상인 혼마 무네히사(本間宗久, 1724–1803)의 쌀 매매 경험에서 유래했다고 전해지는 체계로, 일본 증권사 용어집(野村證券·大和証券)도 같은 설명을 씁니다.</p>
+        <div class="five" id="sakataFive"></div>
+        <div class="info-callout" style="margin-top:12px"><b>전승과 사료는 다릅니다.</b> 혼마 본인이 남긴 저술은 확인되지 않았고, 제자가 정리한 『宗久翁秘録』 등을 바탕으로 근대에 재구성됐다는 설이 있습니다(OANDA ラボ 기재). "혼마가 캔들을 발명했다"는 이야기는 전승이지 1차 사료로 확정된 사실이 아닙니다.</div>
+      </section>
+
+      <section id="methods">
+        <div class="sec-head">
+          <h2>차트 리딩법 전체 지도</h2>
+          <p>캔들 말고도 차트를 읽는 법은 많습니다. 방법마다 한 줄 정의와 학술 판정을 붙였습니다.</p>
+        </div>
+        <div class="method-grid" id="methodGrid"></div>
+      </section>
+
+      <section id="verdicts">
+        <div class="sec-head">
+          <h2>학술 검증 요약</h2>
+          <p>"논문으로 검증하면 어떻게 되나" — 방법 가족별 판정표</p>
+        </div>
+        <div class="callout" style="margin-bottom:16px"><b>레드팀 결론:</b> 캔들 단독 매매는 통계적으로 우위가 확인되지 않았습니다. 이 사전은 '판정 기준'이지 '매매 신호'가 아닙니다. (Marshall·Young·Rose 2006은 "가치 없음", Horton 2009는 349개 종목에서 "가치는 작다"고 결론 — 단 대만 시장·일부 3봉 패턴에서는 비용 후에도 유효했다는 반대 증거도 함께 실었습니다.)</div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>방법</th><th>판정</th><th>근거</th></tr></thead>
+            <tbody id="verdictBody"></tbody>
+          </table>
+        </div>
+        <div class="cols2" style="margin-top:14px">
+          <div class="info-callout"><b>반전률 ≠ 수익.</b> Bulkowski 통계의 '반전률'은 패턴 뒤에 추세가 실제로 뒤집힌 비율이고, '돌파 후 성과'는 별개 지표입니다. 둘은 반대 방향인 패턴도 많습니다(약세 장악형: 반전률 79%인데 종합 성과는 103종 중 91위). 섞어서 인용하면 안 됩니다.</div>
+          <div class="info-callout"><b>비용 반영 전 수치입니다.</b> Bulkowski 통계는 거래비용·슬리피지·세금을 빼기 전 값입니다. 개별 패턴 페이지에는 시장·기간이 명시돼 있지 않아, 책 본문 확인 없이 다른 시장·주기로 일반화할 수 없습니다.</div>
+        </div>
+      </section>
+
+      <section id="reality">
+        <div class="sec-head">
+          <h2>개인 트레이더의 현실</h2>
+          <p>패턴을 알아도 남는 문제 — 전수 계좌 기록이 보여주는 숫자</p>
+        </div>
+        <div class="reality">
+          <div class="rcard">
+            <div class="big">1% 미만</div>
+            <p>대만 주식시장 전수 계좌 기록에서, 수수료를 떼고 꾸준히 돈을 버는 데이트레이더의 비율.</p>
+            <div class="src">출처: 대만 데이트레이더 전수 계좌 기록 연구 (학술 검증 보고서 수록)</div>
+          </div>
+          <div class="rcard">
+            <div class="big">97% 손실</div>
+            <p>브라질에서 데이트레이딩을 300일 이상 지속한 개인 중 손실을 본 비율.</p>
+            <div class="src">출처: 브라질 개인 데이트레이더 추적 연구 (학술 검증 보고서 수록)</div>
+          </div>
+          <div class="rcard">
+            <div class="big blue">연 11.4% vs 17.9%</div>
+            <p>가장 자주 매매한 가구의 연 수익률 11.4%, 같은 기간 시장 수익률 17.9%. 매매가 잦을수록 시장을 밑돌았습니다.</p>
+            <div class="src">출처: Barber &amp; Odean, 미국 가구 계좌 연구</div>
+          </div>
+        </div>
+
+        <h3 class="sub">거래비용 계산기 — 엣지가 비용에 지워지는지 직접 넣어보세요</h3>
+        <div class="calc">
+          <div class="calc-grid">
+            <div>
+              <label for="calcCost">왕복 거래비용 (%) — 수수료+스프레드+슬리피지</label>
+              <input id="calcCost" type="number" inputmode="decimal" min="0" step="0.05" value="0.3" />
+            </div>
+            <div>
+              <label for="calcTrades">연간 매매 횟수 (왕복 기준)</label>
+              <input id="calcTrades" type="number" inputmode="numeric" min="0" step="1" value="100" />
+            </div>
+            <div>
+              <label for="calcEdge">매매 1회당 기대 엣지 (%) — 없으면 0</label>
+              <input id="calcEdge" type="number" inputmode="decimal" step="0.05" value="0" />
+            </div>
+          </div>
+          <div class="calc-out" id="calcOut"></div>
+          <p style="color:var(--faint);font-size:13px;margin:12px 0 0">참고: 이동평균 규칙의 손익분기 거래비용은 편도 0.22%로 계산됐는데 실제 비용보다 낮았습니다(Bessembinder &amp; Chan 1998). Lu·Chen·Hsu 2015는 왕복 0.5% 비용 가정에서 특정 3봉 패턴만 유효했다고 보고합니다. 캔들 신호의 보유 기간은 보통 1~10일이라 회전율이 높고, 그만큼 비용이 엣지를 갉아먹습니다.</p>
+        </div>
+      </section>
+
+      <section id="deeplearning">
+        <div class="sec-head">
+          <h2>딥러닝으로 차트 읽기</h2>
+          <p>문헌 조사 결과 (실험이 아니라 논문 정리입니다)</p>
+        </div>
+        <div class="method-grid" id="dlGrid"></div>
+        <h3 class="sub">알려진 실패 모드 — 백테스트가 좋아 보이는 다섯 가지 이유</h3>
+        <div class="cols2" id="failGrid"></div>
+      </section>
+
+      <section id="openq">
+        <div class="sec-head">
+          <h2>아직 모르는 것</h2>
+          <p>확인되지 않은 것은 확인되지 않았다고 적습니다</p>
+        </div>
+        <div class="info-callout">
+          <ul class="tight" style="margin:0">
+            <li>한국·일본 시장 일봉에서 TA-Lib 기본 임계값 그대로의 검출 빈도와 Bulkowski 표본의 차이 — <b>미측정</b></li>
+            <li>수정주가 vs 원주가 데이터로 패턴을 검출할 때 갭 조건(모닝스타·킥킹)의 검출률 차이 — <b>미측정</b></li>
+            <li>거래량 확인 조건을 추가했을 때 반전률이 개선되는지 — 원전 주장은 있으나 이 데이터에서 <b>검증하지 않음</b></li>
+            <li>상세 33종 중 18종은 Bulkowski 수치가 <b>미확인</b>입니다. 패턴 상세에 '수치 미확인'으로 표시했고 추정값은 넣지 않았습니다.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="sources">
+        <div class="sec-head">
+          <h2>출처</h2>
+          <p>이 사전의 데이터가 나온 곳 (2026-11-30 확인)</p>
+        </div>
+        <ul class="src-cols" id="sourceList" style="list-style:none;padding:0;margin:0"></ul>
+      </section>
+
+      <footer>
+        <p><b style="color:var(--muted)">주식 차트 리딩 사전</b> — 데이터: Baibao-office 공용 캔들 패턴 지식베이스 (TA-Lib 소스 코드·Bulkowski 『Encyclopedia of Candlestick Charts』(Wiley, 2008)·Nison 1991 등 37개 출처, 2026-11-30 생성). 학술 판정은 같은 지식베이스의 검증 보고서 요약입니다.</p>
+        <p>모든 순위는 Bulkowski의 103개 캔들 유형 중 순위이며 1이 최고입니다. 플랫폼마다 패턴 판정 임계값이 달라 같은 봉이 다르게 판정될 수 있습니다.</p>
+        <p>이 사이트는 학습용 레퍼런스이며 투자 권유가 아닙니다. 어떤 패턴·지표도 수익을 보장하지 않습니다.</p>
+      </footer>
+    </div>
+
+    <dialog id="detailDialog" aria-labelledby="dlgTitle">
+      <div class="modal-inner" id="modalInner"></div>
+    </dialog>
+
+    <script>
+      var DATA = {"patterns": [{"id": "doji", "talib": "CDLDOJI", "names": {"ko": "도지(십자선)", "en": "Doji", "ja": "同時線（どうじせん）／十字線"}, "family": "single_bar_indecision", "bars": 1, "bias": "neutral", "theoretical_role": "indecision", "trend_context": "어디서나. 추세 말단이면 전환 후보, 추세 중간이면 지속 신호일 수 있음", "conditions": ["body(i) < 0.1 * avg_range_10"], "signals": {"talib_flag": "pattern_bull_bear", "note": "TA-Lib은 추세를 검사하지 않음"}, "empirical": {"verified": false, "note": "Bulkowski 수치 미확인 — 추정하지 않음"}, "traps": ["도지 단독은 방향 정보가 없습니다. 일본 원전에서도 '매매 교착'으로 읽습니다.", "가격 수준·거래량·직전 추세 없이 도지만으로 진입하면 승률 50% 근처로 수렴합니다."], "invalidation": ["몸통이 직전 10봉 range 평균의 10%를 넘으면 TA-Lib 기준 도지가 아님", "종가 확정 전(장중) 도지 판정은 리페인팅 위험"], "sources": ["talib_codegen", "talib_global", "nison_1991"]}, {"id": "long_legged_doji", "talib": "CDLLONGLEGGEDDOJI", "names": {"ko": "롱레그 도지", "en": "Long Legged Doji", "ja": "足長同時線（あしながどうじせん）"}, "family": "single_bar_indecision", "bars": 1, "bias": "neutral", "theoretical_role": "indecision_extreme", "trend_context": "추세 말단에서 변동성 확대와 함께", "conditions": ["body(i) < 0.1 * avg_range_10", "lo(i) > body(i)", "up(i) > body(i)"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": false, "note": "Bulkowski 수치 미확인"}, "traps": ["위아래 꼬리가 모두 길어 매수·매도 양쪽이 소진된 상태 — 다음 봉 확인이 필수입니다."], "invalidation": ["꼬리 한쪽만 길면 도지가 아니라 망치/유성 계열로 판정"], "sources": ["talib_codegen", "talib_global"]}, {"id": "dragonfly_doji", "talib": "CDLDRAGONFLYDOJI", "names": {"ko": "잠자리 도지", "en": "Dragonfly Doji", "ja": "蜻蛉足（とんぼあし）／下ヒゲ十字"}, "family": "single_bar_reversal", "bars": 1, "bias": "bullish", "theoretical_role": "reversal", "trend_context": "하락 추세 말단", "conditions": ["body(i) < 0.1 * avg_range_10", "up(i) < 0.1 * avg_range_10", "lo(i) > 0.1 * avg_range_10"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": false, "note": "Bulkowski 수치 미확인"}, "traps": ["TA-Lib은 하락 추세를 검사하지 않습니다. 상승 중 출현은 추세 지속으로 해석될 수 있습니다."], "invalidation": ["시가·종가가 같은 수준이 아니면 도지 아님", "하락 추세 부재"], "sources": ["talib_codegen", "nison_1991"]}, {"id": "gravestone_doji", "talib": "CDLGRAVESTONEDOJI", "names": {"ko": "묘비 도지", "en": "Gravestone Doji", "ja": "墓碑（ぼひ）／上ヒゲ十字"}, "family": "single_bar_reversal", "bars": 1, "bias": "bearish", "theoretical_role": "reversal", "trend_context": "상승 추세 말단", "conditions": ["body(i) < 0.1 * avg_range_10", "lo(i) < 0.1 * avg_range_10", "up(i) > 0.1 * avg_range_10"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": false, "note": "Bulkowski 수치 미확인"}, "traps": ["상승 추세 없이 나온 묘비 도지는 상승 지속 신호로 뒤집히는 사례가 흔합니다."], "invalidation": ["하단 꼬리가 유의미하면 도지 형태 아님"], "sources": ["talib_codegen", "nison_1991"]}, {"id": "hammer", "talib": "CDLHAMMER", "names": {"ko": "망치형", "en": "Hammer", "ja": "ハンマー（下ヒゲ長大陽線）"}, "family": "single_bar_reversal", "bars": 1, "bias": "bullish", "theoretical_role": "reversal", "trend_context": "하락 추세 말단", "conditions": ["body(i) < avg_body_10", "lo(i) > body(i)", "up(i) < 0.1 * avg_range_10", "min(Open(i),Close(i)) <= Low(i-1) + 0.2 * avg_range_5"], "signals": {"talib_output": "+100 (강세만, -100 없음)"}, "empirical": {"verified": true, "tested_role": "bullish reversal 60%", "reversal_rate_pct": 60, "reversal_rank": 26, "frequency_rank": 36, "overall_performance_rank": 65, "best_target_met": {"pct": 88, "case": "bull market, up breakout"}, "best_10d_move": {"pct": -4.12, "case": "bear market, down breakout"}, "best_10d_rank": 48, "source": "bulkowski_hammer", "note": "Bulkowski 본인 표현: 'not far from random (50%)'. 표본은 'hundreds of perfect trades'."}, "traps": ["'전환 60%'는 무작위 50% 대비 +10%p입니다. 비용 반영 전 수치입니다.", "Bulkowski는 흰 몸통 망치가 성과가 좋았다고 별도 기재 — 몸통 색을 구분하지 않으면 성과가 섞입니다."], "invalidation": ["하락 추세 부재 (TA-Lib 미검사 항목)", "꼬리가 몸통의 2~3배에 못 미치면 고전 정의의 망치가 아님(Bulkowski 기준)", "다음 봉이 망치 고점을 넘어 종가 마감하지 못하면 돌파 실패"], "sources": ["talib_codegen", "talib_hammer_doc", "bulkowski_hammer", "nison_1991"]}, {"id": "inverted_hammer", "talib": "CDLINVERTEDHAMMER", "names": {"ko": "역망치형", "en": "Inverted Hammer", "ja": "逆ハンマー（上ヒゲ長大）"}, "family": "single_bar_reversal", "bars": 1, "bias": "bullish", "theoretical_role": "reversal", "trend_context": "하락 추세 말단", "conditions": ["body_gap_down(i)", "body(i) < avg_body_10", "up(i) > body(i)", "lo(i) < 0.1 * avg_range_10"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": false, "note": "Bulkowski 수치 미확인"}, "traps": ["상승 추세에서 나오면 같은 모양이 슈팅스타입니다 — 모양이 아니라 위치가 패턴을 결정합니다."], "invalidation": ["전일 대비 몸통 갭다운 조건 미충족", "다음 봉 확인 없음"], "sources": ["talib_codegen", "nison_1991"]}, {"id": "hanging_man", "talib": "CDLHANGINGMAN", "names": {"ko": "교수형(행잉맨)", "en": "Hanging Man", "ja": "首吊り線（くびつりせん）"}, "family": "single_bar_reversal", "bars": 1, "bias": "bearish", "theoretical_role": "reversal", "trend_context": "상승 추세 말단", "conditions": ["body(i) < avg_body_10", "lo(i) > body(i)", "up(i) < 0.1 * avg_range_10", "min(Open(i),Close(i)) >= High(i-1) - 0.2 * avg_range_5"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": true, "tested_role": "bullish continuation 59% (이론과 반대)", "frequency_rank": 16, "overall_performance_rank": 87, "best_target_met": {"pct": 86, "case": "bear market, down breakout"}, "best_10d_move": {"pct": -3.6, "case": "bear market, down breakout"}, "best_10d_rank": 59, "source": "bulkowski_hangingman", "note": "Bulkowski: 이론은 약세 반전이지만 실제로는 59% 강세 지속('near random')."}, "traps": ["'하락 반전' 교과서 설명과 실측이 반대 방향입니다. 이 패턴만으로 숏 근거로 쓰면 안 됩니다.", "빈도 높음(16위) + 성과 87위 = 잡음이 많은 패턴."], "invalidation": ["상승 추세 부재", "몸통 색은 무관(Bulkowski 명시)"], "sources": ["talib_codegen", "bulkowski_hangingman", "nison_1991"]}, {"id": "shooting_star", "talib": "CDLSHOOTINGSTAR", "names": {"ko": "유성형(슈팅스타)", "en": "Shooting Star", "ja": "流れ星（ながれぼし）"}, "family": "single_bar_reversal", "bars": 1, "bias": "bearish", "theoretical_role": "reversal", "trend_context": "상승 추세 말단", "conditions": ["body_gap_up(i)", "body(i) < avg_body_10", "up(i) > body(i)", "lo(i) < 0.1 * avg_range_10"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": true, "tested_role": "bearish reversal 59%", "reversal_rate_pct": 59, "frequency_rank": 37, "overall_performance_rank": 55, "best_target_met": {"pct": 84, "case": "bear market, down breakout"}, "best_10d_move": {"pct": 3.86, "case": "bear market, up breakout"}, "best_10d_rank": 46, "source": "bulkowski_shootingstar", "note": "Bulkowski: 'near random' — 종가가 저가 근처인데도 하방 돌파는 59%뿐."}, "traps": ["종가가 저가 근처라 하방 돌파가 쉬워 보이지만 실측 59%입니다.", "2본 계열 슈팅스타는 별도 패턴(Bulkowski 별도 페이지) — 섞으면 통계가 오염됩니다."], "invalidation": ["갭업 조건 미충족", "상승 추세 부재"], "sources": ["talib_codegen", "bulkowski_shootingstar", "nison_1991"]}, {"id": "marubozu", "talib": "CDLMARUBOZU", "names": {"ko": "마루보즈(민머리)", "en": "Marubozu", "ja": "丸坊主（まるぼうず）"}, "family": "single_bar_momentum", "bars": 1, "bias": "direction_of_body", "theoretical_role": "continuation", "trend_context": "돌파 구간", "conditions": ["body(i) > avg_body_10", "up(i) < 0.1 * avg_range_10", "lo(i) < 0.1 * avg_range_10"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": false, "note": "Bulkowski 수치 미확인"}, "traps": ["꼬리가 없다는 것은 그 시간대 유동성이 한 방향으로만 소화됐다는 뜻 — 다음 봉 갭 리스크가 큽니다."], "invalidation": ["꼬리 허용치(0.1 range 평균) 초과", "몸통이 길지 않음"], "sources": ["talib_codegen", "nison_1991"]}, {"id": "spinning_top", "talib": "CDLSPINNINGTOP", "names": {"ko": "팽이형", "en": "Spinning Top", "ja": "コマ足（こまあし）"}, "family": "single_bar_indecision", "bars": 1, "bias": "neutral", "theoretical_role": "indecision", "trend_context": "추세 중간 또는 말단", "conditions": ["up(i) > body(i)", "lo(i) > body(i)", "body(i) < avg_body_10"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": false, "note": "Bulkowski 수치 미확인"}, "traps": ["방향성이 없습니다. 추세 지속 중 나오면 '숨 고르기'로 읽는 것이 원전 해석입니다."], "invalidation": ["한쪽 꼬리만 길면 스피닝톱이 아님"], "sources": ["talib_codegen", "nison_1991"]}, {"id": "high_wave", "talib": "CDLHIGHWAVE", "names": {"ko": "하이웨이브", "en": "High-Wave Candle", "ja": "高値波乱（たかねはらん）"}, "family": "single_bar_indecision", "bars": 1, "bias": "neutral", "theoretical_role": "indecision", "trend_context": "변동성 급증 구간", "conditions": ["body(i) < avg_body_10", "up(i) > 2 * body(i)", "lo(i) > 2 * body(i)"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": false, "note": "Bulkowski 수치 미확인"}, "traps": ["위아래 꼬리가 몸통의 2배를 넘는 극단 변동 — 손절 폭을 평소대로 두면 털립니다."], "invalidation": ["꼬리 배수 미달", "몸통이 평균 이상"], "sources": ["talib_codegen", "nison_1991"]}, {"id": "belt_hold", "talib": "CDLBELTHOLD", "names": {"ko": "벨트홀드(장대 시가선)", "en": "Belt-hold", "ja": "寄り付き坊主（よりつきぼうず）"}, "family": "single_bar_reversal", "bars": 1, "bias": "direction_of_body", "theoretical_role": "reversal", "trend_context": "하락 말단(양봉) / 상승 말단(음봉)", "conditions": ["body(i) > avg_body_10", "lo(i) < 0.1 * avg_range_10 (양봉 시)", "up(i) < 0.1 * avg_range_10 (음봉 시)"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": false, "note": "Bulkowski 수치 미확인"}, "traps": ["시가에서 종가까지 한 방향으로 밀린 봉 — 다음 봉이 시가를 되돌리면 즉시 무효입니다."], "invalidation": ["추세 맥락 불일치", "다음 봉이 시가 이탈"], "sources": ["talib_codegen", "nison_1991"]}, {"id": "engulfing", "talib": "CDLENGULFING", "names": {"ko": "장악형(엔걸핑)", "en": "Engulfing", "ja": "包み足（つつみあし）／抱き線"}, "family": "two_bar_reversal", "bars": 2, "bias": "bullish_or_bearish", "theoretical_role": "reversal", "trend_context": "하락 말단(강세) / 상승 말단(약세)", "conditions": ["white(i) & black(i-1) & Close(i) >= Open(i-1) & Open(i) < Close(i-1) (강세)", "black(i) & white(i-1) & Close(i) <= Open(i-1) & Open(i) > Close(i-1) (약세)"], "signals": {"talib_output": "±100 (양 끝 완전 장악) / ±80 (한 끝이 정확히 일치)"}, "empirical": {"verified": true, "variants": {"bullish": {"tested_role": "bullish reversal 63%", "reversal_rate_pct": 63, "reversal_rank": 22, "frequency_rank": 12, "overall_performance_rank": 84, "best_target_met": {"pct": 67, "case": "bear market, down breakout"}, "best_10d_move": {"pct": -6.31, "case": "bear market, down breakout"}, "best_10d_rank": 14}, "bearish": {"tested_role": "bearish reversal 79%", "reversal_rate_pct": 79, "reversal_rank": 5, "frequency_rank": 11, "overall_performance_rank": 91, "best_target_met": {"pct": 76, "case": "bear market, down breakout"}, "best_10d_move": {"pct": -5.92, "case": "bear market, down breakout"}, "best_10d_rank": 21}}, "source": "bulkowski_bullengulfing+bulkowski_bearengulfing", "note": "약세 장악은 '반전은 잘 되는데 추세가 안 감'(성과 91위). 강세 장악은 상방 돌파 성과가 특히 나쁨."}, "traps": ["반전률이 높다고 수익이 아닙니다. 약세 장악: 반전 79% vs 성과 91위.", "강세 장악은 상방 돌파 후 10일 평균이 오히려 -1.18%(Bulkowski) — 상승 지속 기대 금지."], "invalidation": ["꼬리까지 장악할 필요 없음(몸통만) — 꼬리 조건을 넣으면 표본이 줄고 통계가 달라짐", "직전 추세 부재"], "sources": ["talib_codegen", "talib_engulfing_doc", "bulkowski_bullengulfing", "bulkowski_bearengulfing", "nison_1991"]}, {"id": "harami", "talib": "CDLHARAMI", "names": {"ko": "하라미(잉태형)", "en": "Harami", "ja": "はらみ足／孕み線"}, "family": "two_bar_reversal", "bars": 2, "bias": "bullish_or_bearish", "theoretical_role": "reversal", "trend_context": "하락 말단(강세) / 상승 말단(약세)", "conditions": ["body(i-1) > avg_body_10", "body(i) <= avg_body_10", "몸통(i)이 몸통(i-1) 안에 포함"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": true, "variants": {"bullish": {"tested_role": "bullish reversal 53%", "reversal_rate_pct": 53, "frequency_rank": 25, "overall_performance_rank": 38, "best_target_met": {"pct": 69, "case": "bull market, up breakout"}, "best_10d_move": {"pct": 4.05, "case": "bear market, up breakout"}, "best_10d_rank": 45}, "bearish": {"tested_role": "bullish continuation 53% (이론과 반대)", "frequency_rank": 26, "overall_performance_rank": 72, "best_target_met": {"pct": 64, "case": "bull market, down breakout"}, "best_10d_move": {"pct": -4.01, "case": "bear market, down breakout"}, "best_10d_rank": 50}}, "source": "bulkowski_haramibull+bulkowski_haramibear", "note": "둘 다 53% = 동전 던지기 수준. 약세 하라미는 오히려 상승 지속이 53%."}, "traps": ["'잉태'라는 이름의 상징성에 비해 실측은 무작위입니다.", "두 몸통의 위·아래가 동시에 같은 가격이면 하라미 아님(Bulkowski 명시)."], "invalidation": ["첫 봉이 장대봉이 아님", "둘째 봉 몸통이 첫 봉 밖으로 나감"], "sources": ["talib_codegen", "bulkowski_haramibull", "bulkowski_haramibear", "nison_1991"]}, {"id": "harami_cross", "talib": "CDLHARAMICROSS", "names": {"ko": "하라미 크로스", "en": "Harami Cross", "ja": "はらみ同時線"}, "family": "two_bar_reversal", "bars": 2, "bias": "bullish_or_bearish", "theoretical_role": "reversal", "trend_context": "하락 말단(강세) / 상승 말단(약세)", "conditions": ["body(i-1) > avg_body_10", "body(i) < 0.1 * avg_range_10"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": true, "variants": {"bullish": {"tested_role": "bearish continuation 55% (이론과 반대)", "frequency_rank": 47, "overall_performance_rank": 50, "best_target_met": {"pct": 74, "case": "bull market, up breakout"}, "best_10d_move": {"pct": 4.52, "case": "bear market, up breakout"}, "best_10d_rank": 36}, "bearish": {"tested_role": "bullish continuation 57% (이론과 반대)", "frequency_rank": 45, "overall_performance_rank": 80, "best_target_met": {"pct": 69, "case": "bull market, up breakout"}, "best_10d_move": {"pct": -3.13, "case": "bear market, down breakout"}, "best_10d_rank": 41}}, "source": "bulkowski_haramicrossbull+bulkowski_haramicrossbear", "note": "강세 하라미 크로스조차 55% 하락 지속. 이름과 실제 방향이 반대입니다."}, "traps": ["도지를 넣으면 '더 강한 신호'라는 통념과 달리 실측은 더 무작위입니다.", "두 방향 모두 이론과 반대 방향 우위 — 방향 베팅 근거로 쓰면 역효과."], "invalidation": ["둘째 봉이 도지가 아님", "첫 봉 장대봉 조건 미충족"], "sources": ["talib_codegen", "bulkowski_haramicrossbull", "bulkowski_haramicrossbear"]}, {"id": "piercing", "talib": "CDLPIERCING", "names": {"ko": "관통형(피어싱)", "en": "Piercing Pattern", "ja": "切り込み線（きりこみせん）"}, "family": "two_bar_reversal", "bars": 2, "bias": "bullish", "theoretical_role": "reversal", "trend_context": "하락 추세 말단", "conditions": ["black(i-1)", "white(i)", "body(i-1) > avg_body_10", "body(i) > avg_body_10", "Open(i) < Low(i-1) (Bulkowski 기준)", "Close(i) > Open(i-1) + 0.5 * body(i-1)"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": true, "tested_role": "bullish reversal 64%", "reversal_rate_pct": 64, "reversal_rank": 21, "frequency_rank": 40, "overall_performance_rank": 13, "best_target_met": {"pct": 67, "case": "bull market, up breakout"}, "best_10d_move": {"pct": -6.57, "case": "bear market, down breakout"}, "best_10d_rank": 13, "source": "bulkowski_piercing", "note": "반전률 64% + 성과 13위 — 캔들 중 드물게 둘 다 좋은 편. 단 표본은 'hundreds of perfect trades'."}, "traps": ["TA-Lib은 시가가 전일 저가 아래로 갭다운하는 조건을 강제하지 않습니다(코드 확인). 플랫폼별 판정 차이 주의.", "상승 추세 중 되돌림에서 나올 때 성과가 가장 좋고, 하락 주추세에서는 피하라고 Bulkowski가 명시."], "invalidation": ["종가가 전일 몸통 중간(50%)을 넘지 못하면 관통 아님", "전일 봉이 장대음봉이 아님"], "sources": ["talib_codegen", "bulkowski_piercing", "nison_1991"]}, {"id": "dark_cloud_cover", "talib": "CDLDARKCLOUDCOVER", "names": {"ko": "흑운형(다크 클라우드)", "en": "Dark Cloud Cover", "ja": "かぶせ線（かぶせせん）"}, "family": "two_bar_reversal", "bars": 2, "bias": "bearish", "theoretical_role": "reversal", "trend_context": "상승 추세 말단", "conditions": ["white(i-1)", "black(i)", "body(i-1) > avg_body_10", "Open(i) > High(i-1) (Bulkowski 기준)", "Close(i) < Close(i-1) - 0.3 * body(i-1)"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": true, "tested_role": "bearish reversal 60%", "reversal_rate_pct": 60, "frequency_rank": 46, "overall_performance_rank": 22, "best_target_met": {"pct": 62, "case": "bear market, down breakout"}, "best_10d_move": {"pct": 5.36, "case": "bear market, up breakout"}, "best_10d_rank": 19, "source": "bulkowski_darkcloud", "note": "반전은 60%로 약하지만 돌파 후 추세는 22위로 좋은 편(모순이 아니라 측정 대상이 다름)."}, "traps": ["'반전률'과 '돌파 후 성과'는 다른 지표입니다. 이 패턴은 전자가 약하고 후자가 강합니다.", "관통 기본값 0.3 — 플랫폼이 50%로 강제하면 판정이 달라집니다."], "invalidation": ["시가가 전일 고가를 넘지 않음", "종가가 전일 몸통 중간 위에서 끝남"], "sources": ["talib_codegen", "bulkowski_darkcloud", "nison_1991"]}, {"id": "morning_star", "talib": "CDLMORNINGSTAR", "names": {"ko": "샛별형(모닝스타)", "en": "Morning Star", "ja": "明けの明星（あけのみょうじょう）"}, "family": "three_bar_reversal", "bars": 3, "bias": "bullish", "theoretical_role": "reversal", "trend_context": "하락 추세 말단", "conditions": ["black(i-2) & body(i-2) > avg_body_10", "body_gap_down(i-1) & body(i-1) <= avg_body_10", "white(i) & body(i) > avg_body_10", "Close(i) > Close(i-2) + 0.3 * body(i-2)"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": true, "tested_role": "bullish reversal 78%", "reversal_rate_pct": 78, "reversal_rank": 6, "frequency_rank": 66, "overall_performance_rank": 12, "best_target_met": {"pct": 49, "case": "bear market, up breakout"}, "best_10d_move": {"pct": -8.53, "case": "bear market, down breakout"}, "best_10d_rank": 3, "source": "bulkowski_morningstar", "note": "Bulkowski 애창 패턴. 단 최고 성과 수치는 108표본 기반이라 '표본 부족'을 본인이 명시."}, "traps": ["빈도 66위 = 실제로 드물게 나옵니다. 백테스트에서 많이 잡히면 조건이 느슨한 것.", "최고 이동폭 -8.53%는 하방 돌파(패턴 실패) 케이스입니다 — 상승 케이스 수치와 혼동 금지."], "invalidation": ["2봉째 갭다운 없음", "3봉째 종가가 1봉째 몸통 30% 안쪽으로 못 들어옴", "1봉째가 장대음봉 아님"], "sources": ["talib_codegen", "bulkowski_morningstar", "nison_1991", "ifinance_sakata"]}, {"id": "morning_doji_star", "talib": "CDLMORNINGDOJISTAR", "names": {"ko": "모닝 도지 스타", "en": "Morning Doji Star", "ja": "明けの十字星"}, "family": "three_bar_reversal", "bars": 3, "bias": "bullish", "theoretical_role": "reversal", "trend_context": "하락 추세 말단", "conditions": ["black(i-2) & body(i-2) > avg_body_10", "body_gap_down(i-1) & body(i-1) < 0.1 * avg_range_10", "white(i) & body(i) > avg_body_10", "Close(i) > Close(i-2) + 0.3 * body(i-2)"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": false, "note": "Bulkowski 모닝스타 수치는 있으나 '도지 스타' 변형 수치는 미확인 — 모닝스타 수치를 대입하지 않음"}, "traps": ["모닝스타의 하위 변형이라 표본이 더 적습니다. 모닝스타 통계를 그대로 쓰면 과대평가."], "invalidation": ["2봉째가 도지 기준 미달"], "sources": ["talib_codegen", "nison_1991"]}, {"id": "evening_star", "talib": "CDLEVENINGSTAR", "names": {"ko": "저녁별형(이브닝스타)", "en": "Evening Star", "ja": "宵の明星（よいのみょうじょう）"}, "family": "three_bar_reversal", "bars": 3, "bias": "bearish", "theoretical_role": "reversal", "trend_context": "상승 추세 말단", "conditions": ["white(i-2) & body(i-2) > avg_body_10", "body_gap_up(i-1) & body(i-1) <= avg_body_10", "black(i) & body(i) > avg_body_10", "Close(i) < Close(i-2) - 0.3 * body(i-2)"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": true, "tested_role": "bearish reversal 72%", "reversal_rate_pct": 72, "reversal_rank": 10, "frequency_rank": 71, "overall_performance_rank": 4, "best_target_met": {"pct": 50, "case": "bull market, up breakout"}, "best_10d_move": {"pct": 8.77, "case": "bear market, up breakout"}, "best_10d_rank": 4, "source": "bulkowski_eveningstar", "note": "성과 4위는 상방 돌파(패턴 실패) 케이스 기반이며 63표본 — Bulkowski 본인이 표본 부족을 명시."}, "traps": ["'성과 4위'를 약세 신호의 강도로 오독하면 안 됩니다. 그 수치는 하방 베팅이 틀렸을 때의 반등 폭입니다."], "invalidation": ["2봉째 갭업 없음", "3봉째 종가가 1봉째 몸통 30% 안쪽 침투 실패"], "sources": ["talib_codegen", "bulkowski_eveningstar", "nison_1991", "ifinance_sakata"]}, {"id": "evening_doji_star", "talib": "CDLEVENINGDOJISTAR", "names": {"ko": "이브닝 도지 스타", "en": "Evening Doji Star", "ja": "宵の十字星"}, "family": "three_bar_reversal", "bars": 3, "bias": "bearish", "theoretical_role": "reversal", "trend_context": "상승 추세 말단", "conditions": ["white(i-2) & body(i-2) > avg_body_10", "body_gap_up(i-1) & body(i-1) < 0.1 * avg_range_10", "black(i) & body(i) > avg_body_10", "Close(i) < Close(i-2) - 0.3 * body(i-2)"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": false, "note": "변형 수치 미확인"}, "traps": ["이브닝스타 통계 대입 금지 — 별도 표본입니다."], "invalidation": ["2봉째 도지 조건 미달"], "sources": ["talib_codegen", "nison_1991"]}, {"id": "three_white_soldiers", "talib": "CDL3WHITESOLDIERS", "names": {"ko": "적삼병(백삼병)", "en": "Three White Soldiers", "ja": "赤三兵（あかさんぺい）"}, "family": "three_bar_continuation", "bars": 3, "bias": "bullish", "theoretical_role": "reversal_or_continuation", "trend_context": "하락 말단 또는 상승 지속", "conditions": ["white(i-2), white(i-1), white(i)", "up(i-2), up(i-1), up(i) < 0.1 * avg_range_10", "Open(i-1) <= Close(i-2) + 0.2 * avg_range_5", "Open(i) <= Close(i-1) + 0.2 * avg_range_5", "body(i-1) > body(i-2) - 0.6 * avg_range_5", "body(i) > body(i-1) - 0.6 * avg_range_5", "body(i) > avg_body_10"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": true, "tested_role": "bullish reversal 82%", "reversal_rate_pct": 82, "reversal_rank": 3, "frequency_rank": 67, "overall_performance_rank": 32, "best_target_met": {"pct": 34, "case": "bull/bear market, up/down breakout"}, "best_10d_move": {"pct": -7.66, "case": "bear market, down breakout"}, "best_10d_rank": 4, "source": "bulkowski_3whitesoldiers", "note": "3,333표본 중 하방 돌파 593개. 성과 순위는 소수 하방 케이스에 기인 — Bulkowski 본인이 '자랑스럽지 않다'고 서술."}, "traps": ["'반전 82%'는 종가가 이미 3봉 최고점 근처라 위로 마감하기 쉬운 구조적 편향입니다.", "드문 패턴(67위)이라 단기 백테스트에서 표본이 부족합니다."], "invalidation": ["3봉 중 하나라도 음봉", "각 봉이 전봉 몸통 안에서 시가(겹침)하지 않음", "위꼬리 과다"], "sources": ["talib_codegen", "bulkowski_3whitesoldiers", "ifinance_sakata"]}, {"id": "three_black_crows", "talib": "CDL3BLACKCROWS", "names": {"ko": "흑삼병(삼우오)", "en": "Three Black Crows", "ja": "黒三兵（くろさんぺい）／三羽烏（さんばがらす）"}, "family": "three_bar_continuation", "bars": 3, "bias": "bearish", "theoretical_role": "reversal", "trend_context": "상승 추세 말단", "conditions": ["black(i-2), black(i-1), black(i)", "lo(i-2), lo(i-1), lo(i) < 0.1 * avg_range_10", "Open(i-1) 이 전봉 몸통 안", "Open(i) 이 전봉 몸통 안", "연속 신저가"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": true, "tested_role": "bearish reversal 78%", "reversal_rate_pct": 78, "frequency_rank": 60, "overall_performance_rank": 3, "best_target_met": {"pct": 36, "case": "bear market, up breakout"}, "best_10d_move": {"pct": 13.31, "case": "bear market, up breakout"}, "best_10d_rank": 2, "source": "bulkowski_3blackcrows", "note": "4.7백만 봉 중 2,660개. 최고 이동폭 13.31%는 상방 돌파(패턴 실패) 케이스 66표본."}, "traps": ["성과 3위는 '패턴이 실패하고 반등했을 때' 수치입니다 — 하방 베팅 성과로 오독 금지.", "하방 돌파에는 거래하지 말라고 Bulkowski가 명시."], "invalidation": ["3봉 중 양봉 포함", "각 봉이 전봉 몸통 안에서 시가하지 않음"], "sources": ["talib_codegen", "bulkowski_3blackcrows", "ifinance_sakata"]}, {"id": "three_inside", "talib": "CDL3INSIDE", "names": {"ko": "삼중 내포(스리 인사이드)", "en": "Three Inside Up/Down", "ja": "スリー・インサイド（はらみ3本）"}, "family": "three_bar_reversal", "bars": 3, "bias": "bullish_or_bearish", "theoretical_role": "reversal", "trend_context": "하락 말단(up) / 상승 말단(down)", "conditions": ["body(i-2) > avg_body_10", "body(i-1) <= avg_body_10 (하라미)", "white(i-1) & Close(i) > Open(i-2) (Three Inside Up)", "black(i-1) & Close(i) < Open(i-2) (Three Inside Down)"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": false, "note": "Bulkowski 수치 미확인"}, "traps": ["하라미 + 확인봉 구조입니다. 확인봉 조건을 빼면 하라미와 같은 무작위 성과가 됩니다."], "invalidation": ["3봉째가 1봉째 시가를 돌파하지 못함"], "sources": ["talib_codegen", "nison_1991"]}, {"id": "three_outside", "talib": "CDL3OUTSIDE", "names": {"ko": "삼중 외포(스리 아웃사이드)", "en": "Three Outside Up/Down", "ja": "スリー・アウトサイド（包み3本）"}, "family": "three_bar_reversal", "bars": 3, "bias": "bullish_or_bearish", "theoretical_role": "reversal", "trend_context": "하락 말단(up) / 상승 말단(down)", "conditions": ["white(i-1) & black(i-2) & Close(i-1) > Open(i-2) & Open(i-1) < Close(i-2) (장악)", "Close(i) > Close(i-1) (Three Outside Up)", "또는 black(i-1) & white(i-2) & Close(i) < Close(i-1) (Three Outside Down)"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": false, "note": "Bulkowski 수치 미확인"}, "traps": ["장악형 + 확인봉입니다. 장악형 통계(강세 63% / 약세 79%)를 그대로 쓰면 확인봉 효과만큼 과대평가."], "invalidation": ["3봉째가 2봉째 종가 방향으로 마감하지 못함"], "sources": ["talib_codegen", "nison_1991"]}, {"id": "abandoned_baby", "talib": "CDLABANDONEDBABY", "names": {"ko": "버림받은 아기형", "en": "Abandoned Baby", "ja": "捨て子線（すてごせん）"}, "family": "three_bar_reversal", "bars": 3, "bias": "bullish_or_bearish", "theoretical_role": "reversal", "trend_context": "하락 말단(bull) / 상승 말단(bear)", "conditions": ["body(i-2) > avg_body_10", "body(i-1) < 0.1 * avg_range_10", "2봉째가 양쪽과 갭으로 분리", "Close(i)가 1봉째 몸통 30% 안쪽 침투"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": false, "note": "Bulkowski 수치 미확인 — '거의 나오지 않는' 패턴이라는 서술만 확인"}, "traps": ["갭 조건 때문에 일봉 종가 기준으로는 극히 드뭅니다. 24시간 시장(FX)에서는 갭 자체가 없어 거의 검출되지 않습니다(OANDA 지적)."], "invalidation": ["2봉째가 갭으로 완전 분리되지 않음"], "sources": ["talib_codegen", "nison_1991", "oanda_sakata"]}, {"id": "rising_falling_three_methods", "talib": "CDLRISEFALL3METHODS", "names": {"ko": "상승/하강 삼법", "en": "Rising/Falling Three Methods", "ja": "上げ三法（あげさんぽう）／下げ三法（さげさんぽう）"}, "family": "five_bar_continuation", "bars": 5, "bias": "continuation", "theoretical_role": "continuation", "trend_context": "추세 중간의 숨 고르기", "conditions": ["body(i-4) > avg_body_10 (방향봉)", "body(i-3), body(i-2), body(i-1) < avg_body_10 (3봉 횡보)", "3봉이 1봉째 몸통 범위 안", "body(i) > avg_body_10 & 1봉째 방향과 동일"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": false, "note": "Bulkowski 수치 미확인"}, "traps": ["추세 지속 패턴이라 '확인 후 진입'이 늦습니다. 5봉 구조상 손절 기준이 멀어 R:R이 나빠지기 쉽습니다."], "invalidation": ["3봉이 1봉째 범위를 벗어남", "마지막 봉이 1봉째 고점/저점 돌파 실패"], "sources": ["talib_codegen", "nison_1991", "oanda_sakata", "ifinance_sakata"]}, {"id": "mat_hold", "talib": "CDLMATHOLD", "names": {"ko": "맷 홀드", "en": "Mat Hold", "ja": "マット・ホールド"}, "family": "five_bar_continuation", "bars": 5, "bias": "bullish", "theoretical_role": "continuation", "trend_context": "상승 추세 중간", "conditions": ["body(i-4) > avg_body_10", "body_gap_up(i-3)", "3봉 조정이 1봉째 몸통 30% 안쪽까지만", "마지막 봉이 장대양봉"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": false, "note": "Bulkowski 수치 미확인"}, "traps": ["상승 삼법보다 갭 조건이 강해 더 드뭅니다. 표본 부족이 기본값입니다."], "invalidation": ["조정 3봉이 1봉째 몸통 30%를 넘어 침투"], "sources": ["talib_codegen", "nison_1991"]}, {"id": "tasuki_gap", "talib": "CDLTASUKIGAP", "names": {"ko": "타스키 갭", "en": "Tasuki Gap", "ja": "たすき線（たすきせん）"}, "family": "three_bar_continuation", "bars": 3, "bias": "continuation", "theoretical_role": "continuation", "trend_context": "추세 중간 갭 구간", "conditions": ["body_gap_up(i-1)", "black(i) & Open(i)이 1봉째 몸통 안 & Close(i)가 갭 위", "|body(i-1) - body(i)| < 0.2 * avg_range_5"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": false, "note": "Bulkowski 수치 미확인"}, "traps": ["갭을 메우지 않는 것이 핵심 — 갭 종가 아래로 마감하면 패턴 무효입니다."], "invalidation": ["3봉째가 갭을 완전히 메움"], "sources": ["talib_codegen", "nison_1991"]}, {"id": "separating_lines", "talib": "CDLSEPARATINGLINES", "names": {"ko": "분리선", "en": "Separating Lines", "ja": "セパレーティング・ライン"}, "family": "two_bar_continuation", "bars": 2, "bias": "continuation", "theoretical_role": "continuation", "trend_context": "추세 중간", "conditions": ["Open(i) ≈ Open(i-1) (5% range 평균 이내)", "반대 색", "body(i) > avg_body_10 (벨트홀드 형태)"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": false, "note": "Bulkowski 수치 미확인"}, "traps": ["시가 동일 조건이 '같은 가격에서 매수·매도가 교체됐다'는 서사에 의존합니다. 실측 근거는 미확인."], "invalidation": ["시가 차이가 허용치 초과"], "sources": ["talib_codegen", "nison_1991"]}, {"id": "three_line_strike", "talib": "CDL3LINESTRIKE", "names": {"ko": "스리 라인 스트라이크", "en": "Three-Line Strike", "ja": "スリー・ライン・ストライク"}, "family": "four_bar_reversal", "bars": 4, "bias": "bullish_or_bearish", "theoretical_role": "reversal", "trend_context": "추세 말단", "conditions": ["3연속 같은 색 봉", "각 봉 시가가 전봉 몸통 안", "4봉째가 반대색 장대봉으로 3봉 범위를 되돌림"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": false, "note": "Bulkowski 수치 미확인"}, "traps": ["3봉 추세를 한 봉으로 되돌리는 구조 — 변동성 급등 구간에서만 나오므로 표본이 편향됩니다."], "invalidation": ["4봉째가 3봉째 시가를 완전히 되돌리지 못함"], "sources": ["talib_codegen", "nison_1991"]}, {"id": "matching_low", "talib": "CDLMATCHINGLOW", "names": {"ko": "매칭 로우", "en": "Matching Low", "ja": "マッチング・ロー"}, "family": "two_bar_reversal", "bars": 2, "bias": "bullish", "theoretical_role": "reversal", "trend_context": "하락 추세 말단", "conditions": ["black(i-1), black(i)", "Close(i) ≈ Close(i-1) (동일 종가)"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": false, "note": "Bulkowski 수치 미확인"}, "traps": ["같은 종가 = 지지선이라는 해석은 지지선이 실제로 검증된 경우에만 성립합니다."], "invalidation": ["종가가 동일하지 않음"], "sources": ["talib_codegen", "nison_1991"]}, {"id": "kicking", "talib": "CDLKICKING", "names": {"ko": "킥킹(발차기)", "en": "Kicking", "ja": "キッキング"}, "family": "two_bar_reversal", "bars": 2, "bias": "bullish_or_bearish", "theoretical_role": "reversal", "trend_context": "갭 구간", "conditions": ["두 봉 모두 마루보즈(꼬리 very short)", "반대 색", "두 봉 사이 갭"], "signals": {"talib_flag": "pattern_bull_bear"}, "empirical": {"verified": false, "note": "Bulkowski 수치 미확인"}, "traps": ["갭 + 양쪽 마루보즈는 일봉에서 극히 드뭅니다. 검출되면 데이터 오류(수정주가·액면분할)를 먼저 의심하세요."], "invalidation": ["꼬리 존재", "갭 없음"], "sources": ["talib_codegen", "nison_1991"]}], "catalog": [{"talib": "CDL2CROWS", "en": "Two Crows", "detail": null}, {"talib": "CDL3BLACKCROWS", "en": "Three Black Crows", "detail": "three_black_crows"}, {"talib": "CDL3INSIDE", "en": "Three Inside Up/Down", "detail": "three_inside"}, {"talib": "CDL3LINESTRIKE", "en": "Three-Line Strike", "detail": "three_line_strike"}, {"talib": "CDL3OUTSIDE", "en": "Three Outside Up/Down", "detail": "three_outside"}, {"talib": "CDL3STARSINSOUTH", "en": "Three Stars In The South", "detail": null}, {"talib": "CDL3WHITESOLDIERS", "en": "Three Advancing White Soldiers", "detail": "three_white_soldiers"}, {"talib": "CDLABANDONEDBABY", "en": "Abandoned Baby", "detail": "abandoned_baby"}, {"talib": "CDLADVANCEBLOCK", "en": "Advance Block", "detail": null}, {"talib": "CDLBELTHOLD", "en": "Belt-hold", "detail": "belt_hold"}, {"talib": "CDLBREAKAWAY", "en": "Breakaway", "detail": null}, {"talib": "CDLCLOSINGMARUBOZU", "en": "Closing Marubozu", "detail": null}, {"talib": "CDLCONCEALBABYSWALL", "en": "Concealing Baby Swallow", "detail": null}, {"talib": "CDLCOUNTERATTACK", "en": "Counterattack", "detail": null}, {"talib": "CDLDARKCLOUDCOVER", "en": "Dark Cloud Cover", "detail": "dark_cloud_cover"}, {"talib": "CDLDOJI", "en": "Doji", "detail": "doji"}, {"talib": "CDLDOJISTAR", "en": "Doji Star", "detail": null}, {"talib": "CDLDRAGONFLYDOJI", "en": "Dragonfly Doji", "detail": "dragonfly_doji"}, {"talib": "CDLENGULFING", "en": "Engulfing Pattern", "detail": "engulfing"}, {"talib": "CDLEVENINGDOJISTAR", "en": "Evening Doji Star", "detail": "evening_doji_star"}, {"talib": "CDLEVENINGSTAR", "en": "Evening Star", "detail": "evening_star"}, {"talib": "CDLGAPSIDESIDEWHITE", "en": "Up/Down-gap side-by-side white lines", "detail": null}, {"talib": "CDLGRAVESTONEDOJI", "en": "Gravestone Doji", "detail": "gravestone_doji"}, {"talib": "CDLHAMMER", "en": "Hammer", "detail": "hammer"}, {"talib": "CDLHANGINGMAN", "en": "Hanging Man", "detail": "hanging_man"}, {"talib": "CDLHARAMI", "en": "Harami Pattern", "detail": "harami"}, {"talib": "CDLHARAMICROSS", "en": "Harami Cross Pattern", "detail": "harami_cross"}, {"talib": "CDLHIGHWAVE", "en": "High-Wave Candle", "detail": "high_wave"}, {"talib": "CDLHIKKAKE", "en": "Hikkake Pattern", "detail": null}, {"talib": "CDLHIKKAKEMOD", "en": "Modified Hikkake Pattern", "detail": null}, {"talib": "CDLHOMINGPIGEON", "en": "Homing Pigeon", "detail": null}, {"talib": "CDLIDENTICAL3CROWS", "en": "Identical Three Crows", "detail": null}, {"talib": "CDLINNECK", "en": "In-Neck Pattern", "detail": null}, {"talib": "CDLINVERTEDHAMMER", "en": "Inverted Hammer", "detail": "inverted_hammer"}, {"talib": "CDLKICKING", "en": "Kicking", "detail": "kicking"}, {"talib": "CDLKICKINGBYLENGTH", "en": "Kicking - bull/bear determined by the longer marubozu", "detail": null}, {"talib": "CDLLADDERBOTTOM", "en": "Ladder Bottom", "detail": null}, {"talib": "CDLLONGLEGGEDDOJI", "en": "Long Legged Doji", "detail": "long_legged_doji"}, {"talib": "CDLLONGLINE", "en": "Long Line Candle", "detail": null}, {"talib": "CDLMARUBOZU", "en": "Marubozu", "detail": "marubozu"}, {"talib": "CDLMATCHINGLOW", "en": "Matching Low", "detail": "matching_low"}, {"talib": "CDLMATHOLD", "en": "Mat Hold", "detail": "mat_hold"}, {"talib": "CDLMORNINGDOJISTAR", "en": "Morning Doji Star", "detail": "morning_doji_star"}, {"talib": "CDLMORNINGSTAR", "en": "Morning Star", "detail": "morning_star"}, {"talib": "CDLONNECK", "en": "On-Neck Pattern", "detail": null}, {"talib": "CDLPIERCING", "en": "Piercing Pattern", "detail": "piercing"}, {"talib": "CDLRICKSHAWMAN", "en": "Rickshaw Man", "detail": null}, {"talib": "CDLRISEFALL3METHODS", "en": "Rising/Falling Three Methods", "detail": "rising_falling_three_methods"}, {"talib": "CDLSEPARATINGLINES", "en": "Separating Lines", "detail": "separating_lines"}, {"talib": "CDLSHOOTINGSTAR", "en": "Shooting Star", "detail": "shooting_star"}, {"talib": "CDLSHORTLINE", "en": "Short Line Candle", "detail": null}, {"talib": "CDLSPINNINGTOP", "en": "Spinning Top", "detail": "spinning_top"}, {"talib": "CDLSTALLEDPATTERN", "en": "Stalled Pattern", "detail": null}, {"talib": "CDLSTICKSANDWICH", "en": "Stick Sandwich", "detail": null}, {"talib": "CDLTAKURI", "en": "Takuri (Dragonfly Doji with very long lower shadow)", "detail": null}, {"talib": "CDLTASUKIGAP", "en": "Tasuki Gap", "detail": "tasuki_gap"}, {"talib": "CDLTHRUSTING", "en": "Thrusting Pattern", "detail": null}, {"talib": "CDLTRISTAR", "en": "Tristar Pattern", "detail": null}, {"talib": "CDLUNIQUE3RIVER", "en": "Unique 3 River", "detail": null}, {"talib": "CDLUPSIDEGAP2CROWS", "en": "Upside Gap Two Crows", "detail": null}, {"talib": "CDLXSIDEGAP3METHODS", "en": "Upside/Downside Gap Three Methods", "detail": null}], "sources": {"talib_functions": {"title": "TA-Lib Functions (Pattern Recognition 61종 공식 목록)", "url": "https://ta-lib.org/functions/"}, "talib_codegen": {"title": "TA-Lib 소스 ta_codegen/input/cdl*/cdl*.c — 패턴 조건식 원문", "url": "https://github.com/TA-Lib/ta-lib"}, "talib_global": {"title": "TA-Lib ta_common/ta_global.c — 캔들 임계값 기본값", "url": "https://github.com/TA-Lib/ta-lib/blob/main/src/ta_common/ta_global.c"}, "talib_hammer_doc": {"title": "Hammer (CDLHAMMER) 공식 문서", "url": "https://ta-lib.org/functions/cdlhammer.html"}, "talib_engulfing_doc": {"title": "Engulfing Pattern (CDLENGULFING) 공식 문서", "url": "https://ta-lib.org/functions/cdlengulfing.html"}, "bulkowski_book": {"title": "Thomas N. Bulkowski, Encyclopedia of Candlestick Charts"}, "bulkowski_hammer": {"title": "Bulkowski on the Hammer Candle Pattern", "url": "https://thepatternsite.com/Hammer.html"}, "bulkowski_morningstar": {"title": "Bulkowski on the Morning Star Candle Pattern", "url": "https://thepatternsite.com/MorningStar.html"}, "bulkowski_eveningstar": {"title": "Bulkowski on the Evening Star Candle Pattern", "url": "https://thepatternsite.com/EveningStar.html"}, "bulkowski_bullengulfing": {"title": "Bulkowski on the Bullish Engulfing Candlestick", "url": "https://thepatternsite.com/BullEngulfing.html"}, "bulkowski_bearengulfing": {"title": "Bulkowski on the Bearish Engulfing Candlestick", "url": "https://thepatternsite.com/BearEngulfing.html"}, "bulkowski_3whitesoldiers": {"title": "Bulkowski on the Three White Soldiers Candle Pattern", "url": "https://thepatternsite.com/ThreeWhiteSoldiers.html"}, "bulkowski_3blackcrows": {"title": "Bulkowski on the Three Black Crows Candle Pattern", "url": "https://thepatternsite.com/ThreeBlackCrows.html"}, "bulkowski_darkcloud": {"title": "Bulkowski on the Dark Cloud Cover Candle Pattern", "url": "https://thepatternsite.com/DarkCloudCover.html"}, "bulkowski_piercing": {"title": "Bulkowski on the Piercing Pattern", "url": "https://thepatternsite.com/Piercing.html"}, "bulkowski_shootingstar": {"title": "Bulkowski on the Shooting Star Candle Pattern", "url": "https://thepatternsite.com/ShootingStar.html"}, "bulkowski_hangingman": {"title": "Bulkowski on the Hanging Man Candle Pattern", "url": "https://thepatternsite.com/HangingMan.html"}, "bulkowski_haramibull": {"title": "Bulkowski on the Bullish Harami Candle Pattern", "url": "https://thepatternsite.com/HaramiBull.html"}, "bulkowski_haramibear": {"title": "Bulkowski on the Bearish Harami Candle Pattern", "url": "https://thepatternsite.com/HaramiBear.html"}, "bulkowski_haramicrossbull": {"title": "Bulkowski on the Bullish Harami Cross", "url": "https://thepatternsite.com/HaramiCrossBull.html"}, "bulkowski_haramicrossbear": {"title": "Bulkowski on the Bearish Harami Cross", "url": "https://thepatternsite.com/HaramiCrossBear.html"}, "nison_1991": {"title": "Steve Nison, Japanese Candlestick Charting Techniques"}, "nomura_sakata": {"title": "野村證券 証券用語解説集 — 酒田五法", "url": "https://www.nomura.co.jp/terms/japan/sa/A01981.html"}, "daiwa_sakata": {"title": "大和証券 金融・証券用語解説集 — 酒田五法", "url": "https://www.daiwa.jp/glossary/YST2036.html"}, "oanda_sakata": {"title": "OANDA ラボ — 酒田五法とは", "url": "https://www.oanda.jp/lab-education/dictionary/sakata_method/"}, "ifinance_sakata": {"title": "iFinance — 酒田五法とは何か", "url": "https://www.ifinance.ne.jp/learn/technical/sakatagohou.html"}, "wang_oates_2015": {"title": "Zhiguang Wang, Tim Oates, Imaging Time-Series to Improve Classification and Imputation (IJCAI 2015)", "url": "https://arxiv.org/abs/1506.00327"}, "sezer_2018": {"title": "Omer Berat Sezer, Ahmet Murat Ozbayoglu, Algorithmic financial trading with deep convolutional neural networks: Time series to image conversion approach"}, "sezer_2020": {"title": "Sezer & Ozbayoglu, Financial Trading Model with Stock Bar Chart Image Time Series with Deep CNNs"}, "jiang_2021": {"title": "Weiwei Jiang, Applications of deep learning in stock market prediction: recent progress", "url": "https://arxiv.org/abs/2003.01859"}, "agrawal_2026": {"title": "Agrawal et al., Leakage-Aware Evaluation of LSTM and Transformer Models for NIFTY 50 Forecasting"}, "marshall_2006": {"title": "Ben R. Marshall, Martin R. Young, Lawrence C. Rose, Candlestick technical trading strategies: Can they create value for investors?"}, "horton_2009": {"title": "Marshall J. Horton, Stars, crows, and doji: The use of candlesticks in stock selection"}, "lu_2014": {"title": "Tsung-Hsun Lu, The profitability of candlestick charting in the Taiwan stock market"}, "lu_2015": {"title": "Lu, Chen & Hsu, Trend definition or holding strategy: What determines the profitability of candlestick charting?"}, "bailey_pbo_2016": {"title": "Bailey, Borwein, Lopez de Prado & Zhu, The Probability of Backtest Overfitting"}, "bailey_dsr_2014": {"title": "Bailey & Lopez de Prado, The Deflated Sharpe Ratio"}}, "sourceList": [{"title": "TA-Lib Functions (Pattern Recognition 61종 공식 목록)", "url": "https://ta-lib.org/functions/"}, {"title": "TA-Lib 소스 ta_codegen/input/cdl*/cdl*.c — 패턴 조건식 원문", "url": "https://github.com/TA-Lib/ta-lib"}, {"title": "TA-Lib ta_common/ta_global.c — 캔들 임계값 기본값", "url": "https://github.com/TA-Lib/ta-lib/blob/main/src/ta_common/ta_global.c"}, {"title": "Hammer (CDLHAMMER) 공식 문서", "url": "https://ta-lib.org/functions/cdlhammer.html"}, {"title": "Engulfing Pattern (CDLENGULFING) 공식 문서", "url": "https://ta-lib.org/functions/cdlengulfing.html"}, {"title": "Thomas N. Bulkowski, Encyclopedia of Candlestick Charts", "year": 2008}, {"title": "Bulkowski on the Hammer Candle Pattern", "url": "https://thepatternsite.com/Hammer.html"}, {"title": "Bulkowski on the Morning Star Candle Pattern", "url": "https://thepatternsite.com/MorningStar.html"}, {"title": "Bulkowski on the Evening Star Candle Pattern", "url": "https://thepatternsite.com/EveningStar.html"}, {"title": "Bulkowski on the Bullish Engulfing Candlestick", "url": "https://thepatternsite.com/BullEngulfing.html"}, {"title": "Bulkowski on the Bearish Engulfing Candlestick", "url": "https://thepatternsite.com/BearEngulfing.html"}, {"title": "Bulkowski on the Three White Soldiers Candle Pattern", "url": "https://thepatternsite.com/ThreeWhiteSoldiers.html"}, {"title": "Bulkowski on the Three Black Crows Candle Pattern", "url": "https://thepatternsite.com/ThreeBlackCrows.html"}, {"title": "Bulkowski on the Dark Cloud Cover Candle Pattern", "url": "https://thepatternsite.com/DarkCloudCover.html"}, {"title": "Bulkowski on the Piercing Pattern", "url": "https://thepatternsite.com/Piercing.html"}, {"title": "Bulkowski on the Shooting Star Candle Pattern", "url": "https://thepatternsite.com/ShootingStar.html"}, {"title": "Bulkowski on the Hanging Man Candle Pattern", "url": "https://thepatternsite.com/HangingMan.html"}, {"title": "Bulkowski on the Bullish Harami Candle Pattern", "url": "https://thepatternsite.com/HaramiBull.html"}, {"title": "Bulkowski on the Bearish Harami Candle Pattern", "url": "https://thepatternsite.com/HaramiBear.html"}, {"title": "Bulkowski on the Bullish Harami Cross", "url": "https://thepatternsite.com/HaramiCrossBull.html"}, {"title": "Bulkowski on the Bearish Harami Cross", "url": "https://thepatternsite.com/HaramiCrossBear.html"}, {"title": "Steve Nison, Japanese Candlestick Charting Techniques", "year": 1991}, {"title": "野村證券 証券用語解説集 — 酒田五法", "url": "https://www.nomura.co.jp/terms/japan/sa/A01981.html"}, {"title": "大和証券 金融・証券用語解説集 — 酒田五法", "url": "https://www.daiwa.jp/glossary/YST2036.html"}, {"title": "OANDA ラボ — 酒田五法とは", "url": "https://www.oanda.jp/lab-education/dictionary/sakata_method/"}, {"title": "iFinance — 酒田五法とは何か", "url": "https://www.ifinance.ne.jp/learn/technical/sakatagohou.html"}, {"title": "Zhiguang Wang, Tim Oates, Imaging Time-Series to Improve Classification and Imputation (IJCAI 2015)", "url": "https://arxiv.org/abs/1506.00327"}, {"title": "Omer Berat Sezer, Ahmet Murat Ozbayoglu, Algorithmic financial trading with deep convolutional neural networks: Time series to image conversion approach", "year": 2018}, {"title": "Sezer & Ozbayoglu, Financial Trading Model with Stock Bar Chart Image Time Series with Deep CNNs", "year": 2020}, {"title": "Weiwei Jiang, Applications of deep learning in stock market prediction: recent progress", "url": "https://arxiv.org/abs/2003.01859", "year": 2021}, {"title": "Agrawal et al., Leakage-Aware Evaluation of LSTM and Transformer Models for NIFTY 50 Forecasting", "year": 2026}, {"title": "Ben R. Marshall, Martin R. Young, Lawrence C. Rose, Candlestick technical trading strategies: Can they create value for investors?", "year": 2006}, {"title": "Marshall J. Horton, Stars, crows, and doji: The use of candlesticks in stock selection", "year": 2009}, {"title": "Tsung-Hsun Lu, The profitability of candlestick charting in the Taiwan stock market", "year": 2014}, {"title": "Lu, Chen & Hsu, Trend definition or holding strategy: What determines the profitability of candlestick charting?", "year": 2015}, {"title": "Bailey, Borwein, Lopez de Prado & Zhu, The Probability of Backtest Overfitting", "year": 2016}, {"title": "Bailey & Lopez de Prado, The Deflated Sharpe Ratio", "year": 2014}], "glossary": [["i / i-1 / i-2", "판정 대상 봉(당일) / 전일 / 전전일"], ["body(i)", "|종가 − 시가| — 몸통 크기"], ["range(i)", "고가 − 저가 — 그 봉의 전체 폭"], ["up(i) / lo(i)", "윗꼬리 / 아랫꼬리 길이"], ["white / black", "양봉(종가>시가) / 음봉(종가<시가)"], ["avg_body_10", "직전 10봉(당일 제외) 몸통 평균"], ["avg_range_10 / 5", "직전 10봉 / 5봉 range 평균"], ["near / far / equal", "거리 ≤ 0.2× / ≥ 0.6× / ≤ 0.05× 직전 5봉 range 평균 (TA-Lib 기준)"], ["penetration 0.3", "관통 비율 기본값 — 상대 몸통의 30% 이상을 되돌리면 성립"]], "sakata": [{"name": "三山", "reading": "さんざん", "ko": "삼산", "meaning": "상승-하락을 3회 반복해 3개 산을 만들고 천장을 형성. 가운데 산이 가장 높은 형태를 三尊天井(헤드앤숄더 톱)이라 부릅니다.", "maps_to": ["three_white_soldiers", "advance_block", "stalled_pattern"]}, {"name": "三川", "reading": "さんせん", "ko": "삼천", "meaning": "3본 봉의 배열로 전환을 읽음. 대표형이 三川明けの明星(아케노묘조)·三川宵の明星(요이노묘조).", "maps_to": ["morning_star", "evening_star", "morning_doji_star", "evening_doji_star"]}, {"name": "三空", "reading": "さんくう", "ko": "삼공", "meaning": "3연속 갭(창)으로 급등·급락. 三空踏み上げ(상승)·三空叩き込み(하락)이라 하며 반대매매 기회로 봅니다.", "maps_to": ["tasuki_gap", "rising_falling_three_methods"]}, {"name": "三兵", "reading": "さんぺい", "ko": "삼병", "meaning": "같은 방향 3본 연속. 상승은 赤三兵, 하락은 黒三兵(三羽烏).", "maps_to": ["three_white_soldiers", "three_black_crows"]}, {"name": "三法", "reading": "さんぽう", "ko": "삼법", "meaning": "매매가 교착된 구간에서는 쉬어 관망. 上げ三法·下げ三法이 대표형.", "maps_to": ["rising_falling_three_methods", "mat_hold"]}], "methods": [{"name": "모멘텀 · 추세추종", "def": "지난 3~12개월의 수익률 방향을 그대로 따라가는 규칙. 눈으로 읽는 단타가 아니라 정해진 규칙을 기계적으로 굴리는 퀀트 전략으로 검증됐습니다.", "v": ["ok", "유일하게 지지됨"], "basis": "Jegadeesh & Titman 1993 — 6/6 전략 월 약 1%. Moskowitz·Ooi·Pedersen 2012 — 58개 선물 전부 양의 시계열 모멘텀."}, {"name": "이동평균 · 골든/데드크로스", "def": "단기 이동평균이 장기선을 위로 뚫으면 골든크로스, 아래로 뚫으면 데드크로스. 가장 널리 쓰이는 추세 신호입니다.", "v": ["none", "비용·스누핑 보정 후 대부분 소멸"], "basis": "Brock et al. 1992의 초기 긍정 결과는 Bessembinder & Chan 1998(손익분기 편도 0.22% < 실제 비용)과 Sullivan·Timmermann·White 1999(7,846개 규칙 표본 외 실패)에서 무너졌습니다."}, {"name": "추세선 · 지지/저항", "def": "고점과 저점을 이은 직선, 그리고 반복해서 반등·반락한 가격대를 기준으로 전환을 읽습니다.", "v": ["weak", "외환 장중에서만 작은 우위"], "basis": "Osler 2000 (뉴욕연은) — 외환 장중 주문 흐름에서만 작은 정보 우위가 확인됐습니다."}, {"name": "차트 패턴", "def": "헤드앤숄더, 삼각형, 깃발처럼 가격 경로가 만드는 기하학적 모양으로 전환·지속을 읽습니다.", "v": ["weak", "증분 정보까지만"], "basis": "Lo·Mamaysky·Wang 2000 — 패턴에 증분 정보는 있으나 비용 후 수익으로 이어지지는 않았습니다."}, {"name": "RSI", "def": "일정 기간의 상승폭과 하락폭 비율을 0~100으로 나타낸 오실레이터. 보통 70 이상 과매수, 30 이하 과매도로 읽습니다.", "v": ["na", "개별 판정 없음"], "basis": "이 판정표에 RSI 단독 판정은 없습니다. 규칙 계열 전반은 Sullivan et al. 1999의 7,846개 규칙 검증에서 표본 외 실패했습니다."}, {"name": "MACD", "def": "단기·장기 지수이동평균의 차이(MACD선)와 그 이동평균(신호선)의 교차로 추세 전환을 읽습니다.", "v": ["na", "개별 판정 없음"], "basis": "이동평균에서 파생된 규칙이라 '이동평균·돌파' 판정(비용·스누핑 보정 후 대부분 소멸)과 같은 계열로 봅니다."}, {"name": "볼린저밴드", "def": "이동평균 위아래로 표준편차 띠를 두르고, 가격이 띠에 닿으면 평균으로 되돌아온다고 읽는 평균회귀형 지표입니다.", "v": ["na", "개별 판정 없음"], "basis": "이 판정표에 볼린저밴드 단독 판정은 없습니다."}, {"name": "일목균형표", "def": "전환선·기준선·선행스팬(구름대)·후행스팬을 한 차트에 겹쳐 추세와 지지·저항을 읽는 일본식 체계입니다.", "v": ["none", "후반 구간 일관 실패"], "basis": "Deng et al. 2021 — 검증 후반 구간에서 일관되게 실패했습니다."}, {"name": "피보나치 되돌림", "def": "상승·하락 폭의 23.6%, 38.2%, 50%, 61.8% 되돌림 지점에 지지·저항이 온다고 기대하는 방법입니다.", "v": ["none", "무작위 지점과 차이 없음"], "basis": "Tsinaslanidis et al. 2022 — 무작위로 찍은 지점과 성과 차이가 없었습니다."}, {"name": "거래량", "def": "가격 움직임에 거래량이 실리는지 확인하는 보조 축. 패턴 해석에서 '확인' 조건으로 자주 붙습니다.", "v": ["na", "개별 판정 없음"], "basis": "거래량 확인 조건을 붙이면 반전률이 개선되는지는 이 데이터에서 검증되지 않았습니다(열린 질문 참조)."}, {"name": "엘리엇 파동", "def": "가격이 상승 5파와 하락 3파의 반복으로 움직인다고 보고, 현재가 몇 번째 파동인지 세는 방법입니다.", "v": ["none", "반증 불가능"], "basis": "파동 세는 법이 관찰자에 따라 달라져 엄밀한 검증 자체가 성립하지 않습니다."}, {"name": "다우 이론", "def": "고점과 저점이 계속 높아지면 상승 추세, 낮아지면 하락 추세로 정의하는 가장 오래된 추세 판정 틀입니다.", "v": ["na", "개별 판정 없음"], "basis": "추세 개념의 원형. 기계적 전략으로 검증된 것은 위의 모멘텀·추세추종 쪽입니다."}], "verdicts": [["모멘텀·추세추종 (3~12개월)", "ok", "유일하게 지지됨 — 기계적 퀀트 한정", "Jegadeesh & Titman 1993 (6/6 전략 월 약 1%), Moskowitz·Ooi·Pedersen 2012 (58개 선물 전부 양의 시계열 모멘텀)"], ["이동평균·돌파", "none", "비용·스누핑 보정 후 대부분 소멸", "Brock et al. 1992 → Bessembinder & Chan 1998 (손익분기 편도 0.22% < 실제 비용), Sullivan·Timmermann·White 1999 (7,846개 규칙 표본 외 실패)"], ["캔들 패턴", "none", "수익성 근거 없음 (반전률 ≠ 수익)", "Marshall·Young·Rose 2006 '가치 없음'. 단 Lu 2014(대만)·Lu·Chen·Hsu 2015는 일부 유효라는 반대 증거 — 보유 규칙 의존"], ["차트 패턴", "weak", "증분 정보까지만, 비용 후 수익 아님", "Lo·Mamaysky·Wang 2000"], ["피보나치", "none", "무작위 지점과 차이 없음", "Tsinaslanidis et al. 2022"], ["일목균형표", "none", "후반 구간 일관 실패", "Deng et al. 2021"], ["엘리엇 파동", "none", "반증 불가능 — 엄밀 검증 자체가 없음", "파동 카운팅이 관찰자 의존적이라 검증 설계가 성립하지 않음"], ["지지·저항", "weak", "외환 장중에서만 작은 정보 우위", "Osler 2000 (뉴욕연은)"]], "dl": [{"name": "CNN — 차트 이미지 분류", "summary": "OHLC 캔들 차트를 이미지로 렌더링해 CNN으로 방향 분류", "evidence": "Sezer & Ozbayoglu 2018(CNN-TA, 15개 지표 15x15 이미지), 2020(CNN-BI, Dow30 30일 봉차트 이미지). 2020 논문은 2007-2012/2012-2017 구간에서 Buy&Hold 대비 우수, 특히 추세 없는 장·약세장이라고 보고.", "caveat": "저자 스스로 'preliminary study'라 명시. 동일 데이터에 다수 지표·파라미터를 넣은 구조라 다중검정 보정이 없습니다."}, {"name": "GAF/GADF/MTF — 시계열 이미지 인코딩", "summary": "시계열을 Gramian Angular Summation/Difference Field, Markov Transition Field 이미지로 인코딩해 CNN 적용", "evidence": "Wang & Oates 2015(IJCAI). 20개 UCR 데이터셋에서 최상위군과 경쟁적, 결측 보간 MSE 12.18~48.02% 감소.", "caveat": "금융 데이터가 아니라 일반 시계열 분류 벤치마크입니다. GAF는 n x n 행렬이라 윈도우가 길면 비용이 급증합니다."}, {"name": "LSTM·Transformer — 시퀀스 예측", "summary": "다중봉 시퀀스로 다음 봉 방향·가격 예측", "evidence": "Jiang 2021 설문(124편): 일봉 예측이 105편, CNN/LSTM/Transformer 계열이 주류.", "caveat": "동 설문은 M4 대회(10만 시계열)에서 통계적 방법이 순수 ML을 앞섰고, 재현성 문제가 남아 있다고 적습니다."}, {"name": "규칙 라벨링 + 지도학습", "summary": "TA-Lib/CDL 규칙으로 라벨을 만든 뒤 지도학습", "evidence": "규칙 라벨은 해석 가능하고 학습이 필요 없습니다. ML은 규칙 라벨을 대체하기보다 '규칙이 놓친 문맥'을 찾는 용도가 현실적입니다.", "caveat": "규칙 라벨을 목표로 학습하면 규칙의 편향을 그대로 학습합니다(라벨 누수)."}], "failures": [{"name": "미래 정보 누수 (Leakage)", "detail": "전체 구간 min-max 스케일링, 셔플 분할, 지표의 미래값 사용, 수정주가 소급 적용 등. 2026년 NIFTY 50 연구(Agrawal et al.)는 시간순 분할·학습구간만 스케일링으로 재평가한 결과 LSTM/Transformer가 단순 지속 예측을 일관되게 못 이겼다고 보고합니다(R² 0.96 vs -30.0)."}, {"name": "비정상성 착시", "detail": "가격 수준은 단위근 과정이라 R²가 비정상적으로 높게 나옵니다. 수익률·스케일 불변 특징을 쓰지 않으면 '예측력'이 착시입니다."}, {"name": "다중검정 — 많이 시도하면 우연히 나온다", "detail": "패턴·파라미터·종목을 많이 시도할수록 최고 성과는 우연으로 나옵니다. Bailey et al. 2016 PBO(CSCV)와 Bailey & Lopez de Prado 2014 Deflated Sharpe Ratio로 보정해야 합니다."}, {"name": "거래비용", "detail": "캔들 신호는 보통 1~10일 보유입니다. 왕복 비용 0.1~0.5%만 넣어도 일평균 엣지가 사라지는 경우가 많습니다. Lu et al. 2015는 0.5% 비용 가정에서 특정 3봉 패턴만 유효했다고 보고합니다."}, {"name": "라벨 불균형", "detail": "희귀 패턴(모닝스타·킥킹)은 종목·기간을 늘려도 표본이 수십 건입니다. 정확도 지표가 의미를 잃습니다."}]};
+      var SCHEMAS = {"doji": [["x", 20, 49, 51, 80]], "long_legged_doji": [["x", 5, 48, 52, 95]], "dragonfly_doji": [["x", 16, 18, 23, 92]], "gravestone_doji": [["x", 8, 77, 82, 84]], "hammer": [["u", 36, 38, 56, 95]], "inverted_hammer": [["u", 5, 64, 82, 84]], "hanging_man": [["d", 36, 38, 56, 95]], "shooting_star": [["d", 5, 64, 82, 84]], "marubozu": [["u", 5, 7, 93, 95]], "spinning_top": [["u", 22, 40, 58, 78]], "high_wave": [["u", 6, 38, 60, 96]], "belt_hold": [["u", 28, 30, 90, 92]], "engulfing": [["d", 28, 30, 56, 60], ["u", 16, 18, 72, 74]], "harami": [["d", 16, 18, 74, 76], ["u", 38, 40, 58, 60]], "harami_cross": [["d", 16, 18, 74, 76], ["x", 42, 47, 53, 60]], "piercing": [["d", 12, 14, 64, 66], ["u", 34, 36, 76, 78]], "dark_cloud_cover": [["u", 14, 16, 62, 64], ["d", 6, 8, 48, 76]], "morning_star": [["d", 8, 10, 56, 58], ["x", 64, 67, 71, 74], ["u", 28, 30, 78, 80]], "morning_doji_star": [["d", 8, 10, 56, 58], ["x", 64, 68, 70, 74], ["u", 28, 30, 78, 80]], "evening_star": [["u", 42, 44, 90, 92], ["x", 26, 29, 33, 36], ["d", 46, 48, 80, 94]], "evening_doji_star": [["u", 42, 44, 90, 92], ["x", 26, 30, 32, 36], ["d", 46, 48, 80, 94]], "three_white_soldiers": [["u", 44, 46, 84, 86], ["u", 28, 30, 68, 70], ["u", 12, 14, 52, 54]], "three_black_crows": [["d", 12, 14, 52, 54], ["d", 28, 30, 68, 70], ["d", 44, 46, 84, 86]], "three_inside": [["d", 14, 16, 70, 72], ["u", 36, 38, 56, 58], ["u", 20, 22, 64, 66]], "three_outside": [["d", 32, 34, 58, 60], ["u", 20, 22, 72, 74], ["u", 8, 10, 56, 58]], "abandoned_baby": [["d", 6, 8, 50, 52], ["x", 62, 65, 68, 71], ["u", 14, 16, 60, 62]], "rising_falling_three_methods": [["u", 28, 30, 80, 82], ["d", 38, 40, 54, 56], ["d", 44, 46, 60, 62], ["d", 40, 42, 56, 58], ["u", 12, 14, 78, 80]], "mat_hold": [["u", 28, 30, 80, 82], ["d", 34, 36, 50, 52], ["d", 40, 42, 56, 58], ["d", 37, 39, 53, 55], ["u", 10, 12, 76, 78]], "tasuki_gap": [["u", 38, 40, 78, 80], ["u", 14, 16, 50, 52], ["d", 22, 24, 56, 58]], "separating_lines": [["d", 34, 38, 74, 77], ["u", 6, 9, 38, 41]], "three_line_strike": [["u", 42, 44, 78, 80], ["u", 28, 30, 64, 66], ["u", 14, 16, 50, 52], ["d", 8, 10, 86, 88]], "matching_low": [["d", 14, 16, 64, 68], ["d", 22, 24, 64, 70]], "kicking": [["d", 4, 6, 42, 44], ["u", 54, 56, 94, 96]]};
+
+      var BIAS_LABEL = { bullish:"강세", bearish:"약세", neutral:"중립", bullish_or_bearish:"양방향", direction_of_body:"몸통 방향", continuation:"지속" };
+      var ROLE_LABEL = { reversal:"반전", continuation:"지속", indecision:"미결정", indecision_extreme:"미결정(극단)", reversal_or_continuation:"반전·지속" };
+
+      function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+      /* candle schematic: spec = [dir, wickTop, bodyTop, bodyBottom, wickBottom] in 0..100 price space (0 = highest price) */
+      function diagramSVG(id, w, h){
+        var spec = SCHEMAS[id]; if(!spec) return "";
+        var slot = 34, bodyW = 20, H = 100;
+        var width = spec.length * slot + 8;
+        var parts = ['<svg width="'+Math.round(width*w/ (spec.length*slot+8)) +'" height="'+h+'" viewBox="0 0 '+width+' '+H+'" role="img" aria-label="패턴 개략 도식">'];
+        spec.forEach(function(c, i){
+          var cx = 4 + i*slot + slot/2, x = cx - bodyW/2;
+          var color = c[0]==="u" ? "#f0564f" : (c[0]==="d" ? "#4f8ff7" : "#c9cfda");
+          parts.push('<line x1="'+cx+'" y1="'+c[1]+'" x2="'+cx+'" y2="'+c[4]+'" stroke="'+color+'" stroke-width="2"/>');
+          if(c[0]==="x"){
+            parts.push('<line x1="'+x+'" y1="'+((c[2]+c[3])/2)+'" x2="'+(x+bodyW)+'" y2="'+((c[2]+c[3])/2)+'" stroke="'+color+'" stroke-width="3"/>');
+          } else {
+            parts.push('<rect x="'+x+'" y="'+c[2]+'" width="'+bodyW+'" height="'+Math.max(c[3]-c[2],2)+'" fill="'+color+'"/>');
+          }
+        });
+        parts.push("</svg>");
+        return parts.join("");
+      }
+
+      function biasGroup(p){
+        if(p.bias==="bullish") return "bullish";
+        if(p.bias==="bearish") return "bearish";
+        if(p.bias==="neutral") return "neutral";
+        return "both";
+      }
+      function roleGroup(p){
+        if(p.theoretical_role.indexOf("indecision")===0) return "indecision";
+        if(p.theoretical_role==="continuation") return "continuation";
+        return "reversal";
+      }
+      function bestRate(p){
+        var e = p.empirical;
+        if(!e || !e.verified) return null;
+        if(typeof e.reversal_rate_pct === "number") return e.reversal_rate_pct;
+        if(e.variants){
+          var vals = Object.keys(e.variants).map(function(k){ return e.variants[k].reversal_rate_pct; }).filter(function(v){ return typeof v==="number"; });
+          if(vals.length) return Math.max.apply(null, vals);
+        }
+        return null;
+      }
+
+      var state = { q:"", bias:"all", role:"all", bars:"all" };
+      var grid = document.getElementById("cardGrid");
+
+      function renderCards(){
+        var q = state.q.trim().toLowerCase();
+        var list = DATA.patterns.filter(function(p){
+          if(state.bias!=="all" && biasGroup(p)!==state.bias) return false;
+          if(state.role!=="all" && roleGroup(p)!==state.role) return false;
+          if(state.bars!=="all" && p.bars!==Number(state.bars)) return false;
+          if(q){
+            var hay = (p.names.ko+" "+p.names.en+" "+p.names.ja+" "+p.talib+" "+p.id).toLowerCase();
+            if(hay.indexOf(q)===-1) return false;
+          }
+          return true;
+        });
+        document.getElementById("resultCount").textContent = "패턴 " + list.length + "종 표시 중 (전체 33종)";
+        document.getElementById("emptyState").hidden = list.length>0;
+        grid.innerHTML = list.map(function(p){
+          var rate = bestRate(p);
+          var biasCls = p.bias==="bullish" ? "bull" : (p.bias==="bearish" ? "bear" : "");
+          var badges = '<span class="badge '+biasCls+'">'+esc(BIAS_LABEL[p.bias]||p.bias)+'</span>'
+            + '<span class="badge">'+esc(ROLE_LABEL[p.theoretical_role]||p.theoretical_role)+'</span>'
+            + '<span class="badge mono">'+p.bars+'봉</span>'
+            + (rate!==null ? '<span class="badge rate">반전률 '+rate+'%</span>' : '')
+            + (p.empirical && p.empirical.verified ? '<span class="badge verified">실증 확인됨</span>' : '<span class="badge unverified">수치 미확인</span>');
+          return '<button class="card" data-open="'+esc(p.id)+'" aria-haspopup="dialog">'
+            + '<span class="diagram">'+diagramSVG(p.id, 150, 74)+'</span>'
+            + '<h3>'+esc(p.names.ko)+'</h3>'
+            + '<span class="names">'+esc(p.names.en)+' · '+esc(p.names.ja)+'<br><span class="mono">'+esc(p.talib)+'</span></span>'
+            + '<span class="badges">'+badges+'</span></button>';
+        }).join("");
+      }
+
+      document.getElementById("q").addEventListener("input", function(e){ state.q = e.target.value; renderCards(); });
+      Array.prototype.forEach.call(document.querySelectorAll(".chip"), function(chip){
+        chip.addEventListener("click", function(){
+          var g = chip.getAttribute("data-fgroup");
+          state[g] = chip.getAttribute("data-fval");
+          Array.prototype.forEach.call(document.querySelectorAll('.chip[data-fgroup="'+g+'"]'), function(c){ c.setAttribute("aria-pressed", c===chip ? "true" : "false"); });
+          renderCards();
+        });
+      });
+
+      /* ---------- detail modal ---------- */
+      var dialog = document.getElementById("detailDialog");
+      var modalInner = document.getElementById("modalInner");
+      function srcTitle(id){
+        var s = DATA.sources[id];
+        if(!s) return id;
+        return s.url ? '<a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.title)+'</a>' : esc(s.title);
+      }
+      function statCells(e){
+        var cells = [];
+        function add(label, val){ if(val!==null && val!==undefined) cells.push('<div class="stat-cell"><b>'+esc(val)+'</b><span>'+esc(label)+'</span></div>'); }
+        if(e.variants){
+          Object.keys(e.variants).forEach(function(k){
+            var v = e.variants[k];
+            add((k==="bullish"?"강세형":"약세형")+" 실증 결과", v.tested_role);
+            add("반전 순위 (103종 중)", v.reversal_rank);
+            add("빈도 순위", v.frequency_rank);
+            add("종합 성과 순위", v.overall_performance_rank);
+          });
+        } else {
+          add("실증 결과", e.tested_role);
+          add("반전 순위 (103종 중)", e.reversal_rank);
+          add("빈도 순위", e.frequency_rank);
+          add("종합 성과 순위", e.overall_performance_rank);
+          if(e.best_target_met) add("최고 목표 도달률 — "+e.best_target_met.case, e.best_target_met.pct+"%");
+          if(e.best_10d_move) add("최고 10일 이동 — "+e.best_10d_move.case, (e.best_10d_move.pct>0?"+":"")+e.best_10d_move.pct+"%");
+        }
+        return cells.join("");
+      }
+      function openDetail(id){
+        var p = null;
+        DATA.patterns.forEach(function(x){ if(x.id===id) p = x; });
+        if(!p) return;
+        var e = p.empirical || {};
+        var empHTML;
+        if(e.verified){
+          empHTML = '<h4>실증 통계 — Bulkowski (확인됨)</h4><div class="stat-grid">'+statCells(e)+'</div>'
+            + (e.note ? '<p class="note-box" style="margin-top:10px">'+esc(e.note)+'</p>' : '')
+            + '<p style="color:var(--faint);font-size:12.5px">미국 주식 일봉, 약 500만 개 캔들 라인 기준. 거래비용·세금 반영 전 수치이며, 반전률과 돌파 후 성과는 별개 지표입니다.</p>';
+        } else {
+          empHTML = '<h4>실증 통계</h4><div class="note-box"><b style="color:var(--ink)">수치 미확인.</b> ' + esc(e.note || "Bulkowski 수치가 확인되지 않았습니다.") + ' 추정값은 넣지 않았습니다.</div>';
+        }
+        modalInner.innerHTML =
+          '<button class="modal-close" id="dlgClose" aria-label="닫기">✕</button>'
+          + '<h3 id="dlgTitle">'+esc(p.names.ko)+'</h3>'
+          + '<div class="modal-names">'+esc(p.names.en)+' · '+esc(p.names.ja)+' · <span class="mono">'+esc(p.talib)+'</span></div>'
+          + '<div class="badges"><span class="badge '+(p.bias==="bullish"?"bull":p.bias==="bearish"?"bear":"")+'">'+esc(BIAS_LABEL[p.bias]||p.bias)+'</span>'
+          + '<span class="badge">'+esc(ROLE_LABEL[p.theoretical_role]||p.theoretical_role)+'</span><span class="badge mono">'+p.bars+'봉 패턴</span></div>'
+          + '<div class="modal-diagram">'+diagramSVG(p.id, 240, 120)+'</div>'
+          + '<p class="diagram-note">개략 도식 — 실제 판정은 아래 수학 조건으로 합니다. 양봉은 빨강, 음봉은 파랑(한국 관례).</p>'
+          + '<dl class="kv"><dt>나타나는 맥락</dt><dd>'+esc(p.trend_context)+'</dd></dl>'
+          + '<h4>판정 조건 (TA-Lib)</h4><div class="cond mono">'+ p.conditions.map(function(c){ return '<div>'+esc(c)+'</div>'; }).join("") +'</div>'
+          + (p.signals && p.signals.note ? '<p style="color:var(--faint);font-size:13px">참고: '+esc(p.signals.note)+'</p>' : '')
+          + empHTML
+          + '<h4>함정</h4><ul class="tight">'+ p.traps.map(function(t){ return '<li>'+esc(t)+'</li>'; }).join("") +'</ul>'
+          + '<h4>무효화 조건</h4><ul class="tight">'+ p.invalidation.map(function(t){ return '<li>'+esc(t)+'</li>'; }).join("") +'</ul>'
+          + '<h4>출처</h4><ul class="tight src-list">'+ p.sources.map(function(s){ return '<li>'+srcTitle(s)+'</li>'; }).join("") +'</ul>';
+        document.getElementById("dlgClose").addEventListener("click", function(){ dialog.close(); });
+        if(typeof dialog.showModal === "function") dialog.showModal(); else dialog.setAttribute("open","");
+        modalInner.scrollTop = 0;
+      }
+      grid.addEventListener("click", function(e){
+        var btn = e.target.closest("[data-open]");
+        if(btn) openDetail(btn.getAttribute("data-open"));
+      });
+      dialog.addEventListener("click", function(e){ if(e.target===dialog) dialog.close(); });
+
+      /* ---------- catalog / glossary / sakata ---------- */
+      document.getElementById("catalog").innerHTML = DATA.catalog.map(function(c){
+        return '<span class="cat-item'+(c.detail?' has':'')+'">'+esc(c.en)+' <span class="mono">'+esc(c.talib)+'</span>'+(c.detail?' · 상세 있음':'')+'</span>';
+      }).join("");
+      document.getElementById("glossary").innerHTML = DATA.glossary.map(function(g){
+        return '<div><code>'+esc(g[0])+'</code> — '+esc(g[1])+'</div>';
+      }).join("");
+      document.getElementById("sakataFive").innerHTML = DATA.sakata.map(function(s){
+        return '<div class="cell"><span class="jp">'+esc(s.name)+'</span> <span style="color:var(--faint);font-size:13px">'+esc(s.reading)+' · '+esc(s.ko)+'</span><p>'+esc(s.meaning)+'</p></div>';
+      }).join("");
+
+      /* ---------- methods & verdicts ---------- */
+      var VCLS = { ok:"v-ok", weak:"v-weak", none:"v-none", na:"v-na" };
+      document.getElementById("methodGrid").innerHTML = DATA.methods.map(function(m){
+        return '<article class="method"><h3>'+esc(m.name)+'<span class="verdict '+VCLS[m.v[0]]+'">'+esc(m.v[1])+'</span></h3><p>'+esc(m.def)+'</p>'+(m.basis?'<p class="basis">'+esc(m.basis)+'</p>':'')+'</article>';
+      }).join("");
+      document.getElementById("verdictBody").innerHTML = DATA.verdicts.map(function(v){
+        return '<tr><td class="method-name">'+esc(v[0])+'</td><td><span class="verdict '+VCLS[v[1]]+'">'+esc(v[2])+'</span></td><td style="color:var(--muted)">'+esc(v[3])+'</td></tr>';
+      }).join("");
+
+      /* ---------- deep learning ---------- */
+      document.getElementById("dlGrid").innerHTML = DATA.dl.map(function(d){
+        return '<article class="method"><h3>'+esc(d.name)+'</h3><p>'+esc(d.summary)+'</p><p style="margin-top:8px">'+esc(d.evidence)+'</p><p class="basis">주의: '+esc(d.caveat)+'</p></article>';
+      }).join("");
+      document.getElementById("failGrid").innerHTML = DATA.failures.map(function(f){
+        return '<div class="fail-card"><h3>'+esc(f.name)+'</h3><p>'+esc(f.detail)+'</p></div>';
+      }).join("");
+
+      /* ---------- sources ---------- */
+      document.getElementById("sourceList").innerHTML = DATA.sourceList.map(function(s){
+        var label = esc(s.title) + (s.year ? ' ('+s.year+')' : '');
+        return '<li>' + (s.url ? '<a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+label+'</a>' : label) + '</li>';
+      }).join("");
+
+      /* ---------- calculator ---------- */
+      var cCost = document.getElementById("calcCost"), cTrades = document.getElementById("calcTrades"), cEdge = document.getElementById("calcEdge"), cOut = document.getElementById("calcOut");
+      function calc(){
+        var cost = parseFloat(cCost.value)||0, n = parseFloat(cTrades.value)||0, edge = parseFloat(cEdge.value)||0;
+        var drag = (1 - Math.pow(1 - cost/100, n)) * 100;
+        var gross = edge * n, net = Math.pow(1 + edge/100, n) * Math.pow(1 - cost/100, n);
+        var netPct = (net - 1) * 100;
+        var html = '연간 거래비용 드래그: <b class="neg">−' + drag.toFixed(1) + '%</b> (원금 대비, 복리)';
+        if(edge > 0){
+          html += '<br>엣지 총합(단순 합산 연 +' + gross.toFixed(1) + '%)을 비용과 함께 복리로 굴리면 연간 순성과는 <b class="'+(netPct>=0?'pos':'neg')+'">' + (netPct>=0?'+':'') + netPct.toFixed(1) + '%</b>입니다.';
+          html += '<br>손익분기에는 매매 1회당 최소 <b>' + cost.toFixed(2) + '%</b>의 엣지가 필요합니다.';
+        } else {
+          html += '<br>엣지가 0이면 이 비용이 그대로 연간 손실이 됩니다. 손익분기에는 매매 1회당 최소 <b>' + cost.toFixed(2) + '%</b>의 엣지가 필요합니다.';
+        }
+        cOut.innerHTML = html;
+      }
+      [cCost, cTrades, cEdge].forEach(function(el){ el.addEventListener("input", calc); });
+      calc();
+
+      renderCards();
+    </script>
+  </body>
+</html>
