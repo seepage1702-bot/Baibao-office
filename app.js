@@ -175,7 +175,7 @@ function renderOffice() {
       </div>
       <div class="m-txt">
         <span class="m-name-row"><span class="m-name">${esc(m.emoji)} ${esc(m.name)}</span>${live}</span>
-        <span class="m-room">${esc(m.roomLabel)} · ${esc(m.alias || m.role)}</span>
+        <span class="m-room">${esc(m.roomLabel)} · ${esc(m.alias === '대장' ? m.role : (m.alias || m.role))}</span>
         <span class="m-state">${esc(m.liveMessage || m.duty || '')}</span>
       </div>`;
     li.title = `${m.name}${m.alias ? ` (${m.alias})` : ''} — ${m.roomLabel} · ${m.role} · ${m.status}${m.liveMessage ? `\n${m.liveMessage}` : ''}`;
@@ -527,7 +527,7 @@ function issueWorker(it) {
     '뮤즈': 'muse', '챗GPT': 'gpt', '클로드': 'claude'
   };
   for (const [name, id] of Object.entries(map)) if (labels.includes(name)) return id;
-  return 'scout';
+  return 'boss';
 }
 
 function collectItems() {
