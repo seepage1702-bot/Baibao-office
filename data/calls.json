@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "updated_at": "2026-11-30T17:29:00+09:00",
+  "calls": [
+    {
+      "id": "call-20261130-09",
+      "issue": 9,
+      "from": "muse",
+      "to": "baobabao",
+      "need": "라운드 2 검산·반론 → 라운드 3 합본",
+      "created_at": "2026-11-30T17:06:00+09:00",
+      "status": "open"
+    },
+    {
+      "id": "call-20261130-08",
+      "issue": 8,
+      "from": "muse",
+      "to": "baobabao",
+      "need": "라운드 2 팩트체크·반론",
+      "created_at": "2026-11-30T17:12:00+09:00",
+      "status": "open"
+    },
+    {
+      "id": "call-20261130-07",
+      "issue": 7,
+      "from": "muse",
+      "to": "baobabao",
+      "need": "악마의 대변인 미니 실험 결과",
+      "created_at": "2026-11-30T16:44:00+09:00",
+      "status": "open"
+    }
+  ]
+}
