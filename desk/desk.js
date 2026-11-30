@@ -175,7 +175,7 @@
     var s = st.sentiment;
     panel.innerHTML =
       '<div class="np-head">' +
-        "<h4>" + meta.ico + " " + NODE_LABEL[state.node] + " · " + n.title + "</h4>" +
+        "<h4>" + meta.ico + " " + n.title + "</h4>" +
         '<span class="pill ' + (s.tone === "up" ? "up" : "down") + '">' + s.label + "</span>" +
         '<span class="np-sub">' + st.flag + " " + state.sym + " · 기준 " + st.as_of + "</span>" +
       "</div>" +

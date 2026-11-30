@@ -407,6 +407,7 @@ def main():
         entry = dict(s)
         entry.pop("tz_name")
         entry.pop("as_of_note")
+        entry["exchange"] = res["meta"].get("fullExchangeName") or s["currency"]
         entry["as_of"] = bars[-1]["d"]
         entry["as_of_note"] = s["as_of_note"]
         entry["bars"] = bars
