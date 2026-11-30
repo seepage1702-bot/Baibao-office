@@ -463,5 +463,31 @@ class FallbackCallTests(unittest.TestCase):
             agent.call_gemini("p", [self.FIRST])
 
 
+class NetworkTimeoutTests(unittest.TestCase):
+    """연결은 됐는데 본문 read 가 TimeoutError 로 끊기는 경우 — 체인 폴백 대상(상태 0)."""
+
+    def test_read_timeout_becomes_fallback_status(self):
+        class _Res:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def read(self):
+                raise TimeoutError("The read operation timed out")
+
+        saved = agent.urllib.request.urlopen
+        agent.urllib.request.urlopen = lambda *a, **k: _Res()
+        try:
+            with self.assertRaises(agent.GeminiHTTPError) as ctx:
+                agent.generate_once("p", "gemini-3.8-flash", "AIzaTESTKEY0123456789abcdefghijklmn")
+        finally:
+            agent.urllib.request.urlopen = saved
+
+        self.assertEqual(ctx.exception.status, 0)
+        self.assertIn("타임아웃", ctx.exception.detail)
+
+
 if __name__ == "__main__":
     unittest.main()

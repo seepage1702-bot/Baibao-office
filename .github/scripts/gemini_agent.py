@@ -550,6 +550,11 @@ def generate_once(
         raise GeminiHTTPError(exc.code, detail) from exc
     except urllib.error.URLError as exc:
         raise GeminiHTTPError(0, f"네트워크 오류: {exc.reason}") from exc
+    except TimeoutError as exc:
+        # 연결은 됐는데 본문 read 가 멈춘 경우 (socket.timeout 포함) — 체인 폴백 대상
+        raise GeminiHTTPError(0, f"네트워크 타임아웃: {exc}") from exc
+    except OSError as exc:
+        raise GeminiHTTPError(0, f"네트워크 오류: {exc}") from exc
     return extract_text(payload, output_token_budget(model, max_tokens))
 
 
