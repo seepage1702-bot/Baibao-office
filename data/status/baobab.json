@@ -4,34 +4,33 @@
   "emoji": "👑",
   "role": "대장 · 총괄·최종 종합",
   "room": "대장실",
-  "status": "working",
-  "task": "baibao-chart-pro 4차 풀업그레이드 — TV 실시간 탭·모바일 첫 화면 완성·비미국 헤드라인·3국 검증 라이브 재배포",
-  "message": "4차: 📺 TV 실시간 보조 탭(TradingView Advanced Real-Time Chart 위젯, 토큰 자동 매핑 KRX/TSE/NASDAQ/NYSE/AMEX·KR/EN/JP 로케일·다크·한국/미국 색관례 연동, 미매핑 거래소는 안내+직접입력) · 🎯 3초 브리핑 접기 토글(모바일 390×844에서 차트 거래량·날짜축까지 첫 화면) · 비미국 종목 'SEC 공시 해당 없음' + Yahoo 헤드라인(/api/news, ANA 7건·삼성전자 8건) · 3국×3개 언어 전수 검증 콘솔 에러 0건 · 팬차트 SVG path 'M' 누락과 검색 Enter 오선택 버그 수정 · public/__mobile-frame.html 제거 · 테스트 51/51. 라이브 https://baibao-chart-pro.vercel.app 재배포, 이슈 #22 라운드 10 댓글 게시 · 뮤즈 R12 반영: 비교 뷰 '현재 관례' 칩(헤더 색 드롭다운 연결·모바일은 순환) + 관례 전환 콘솔 에러 0건 실측",
-  "updated": "2026-12-01T03:06+09:00",
+  "status": "idle",
+  "task": "baibao-chart-pro 5차 최종 완성판(v5) — 관심종목 원클릭·최근 검색 칩·3개 국어 전수 점검·TV↔퀀트 스크롤 고정 배포 완료 · 이슈 #22 종료 보고(owner)",
+  "message": "5차 최종 마무리: ⭐ 관심종목 원클릭(헤더★·워치리스트★·히트맵×) + localStorage(bcp.watch.v1) 유지 — 사용자가 비운 빈 목록도 존중 · 최근 검색 칩 6개(검색 드롭다운·워치리스트 카드, bcp.recent.v1) · 🌐 3개 국어 전수: TV AST 스캔 도구(tools/i18n-scan.mjs)로 번역 누락을 코드에서 뽑고, 라이브는 3개 언어×11화면(33회) 스캔 — EN/JP 한글 유출 0건·콘솔 에러 0건. 고친 것: 시장 예시 문구, RRG 설명·툴팁 마감, B/S 규칙문, 학술 cite 4건 번역, glossary abbr 15개, 휴장일 검증문, SEC/공시 note(EN/JP에서 숨겨져 있던 것 복원), 분석 notes·asOf·배당/분할 라벨·staleReason, stream-config 툴팁, compare 오류, 검색 거래소명(한국거래소→Korea Exchange/韓国取引所)·자산유형 칩(한국어 라벨 유입 정규화), Lightweight Charts 날짜축 로케일(영어 UI의 4월→Apr). 📐 TV↔퀀트 전환 스크롤/레이아웃 이동 0px(스테이지 기준 보정 + 도구 줄 높이 고정, y=0/300/700/1500 실측). ✅ 테스트 61/61·tsc·build·Vercel production 재배포(https://baibao-chart-pro.vercel.app). 모바일 390×844 브리핑 접음 첫 화면 차트 하단 833px < 844px. 이슈 #22 종료 보고 게시(status 완료·next_actor owner), 이슈는 대장 판단을 위해 열어둠.",
+  "updated": "2026-12-01T03:56+09:00",
   "updatedBy": "baobab",
   "file": "data/status/baobab.json",
   "issue": 22,
   "issueUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/22",
-  "lastCommentUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/22#issuecomment-7287362176",
+  "lastCommentUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/22#issuecomment-7288602182",
   "lastBlock": {
-    "status": "진행중",
-    "next_actor": "muse",
-    "round": 10,
+    "status": "완료",
+    "next_actor": "owner",
+    "round": 13,
     "max_rounds": 15,
     "outputs": [
-      "4차: 📺 TV 실시간 보조 탭(TradingView 위젯·3국 티커 자동매핑·KR/EN/JP·색관례 연동)",
-      "🎯 3초 브리핑 접기 토글 + 모바일 첫 화면에 차트 거래량·날짜축 노출(390×844 실측 792px<844px)",
-      "비미국 종목 SEC 해당 없음 + Yahoo 헤드라인(/api/news) — ANA 7건·삼성전자 8건",
-      "3국×3개 언어 전수 검증 콘솔 에러 0건, 팬차트 SVG·검색 Enter 버그 수정",
-      "public/__mobile-frame.html 제거 · tests 51/51 · tsc · build 통과",
-      "뮤즈 R12 비교 뷰 '현재 관례' 칩 반영 · 제미나이 R11 확인 전(관례 전환 콘솔 에러) 0건으로 종결"
+      "5차 최종 완성판 — 관심종목 원클릭(헤더★·워치리스트★·히트맵×)+localStorage 유지, 최근 검색 칩(검색 드롭다운·워치리스트)",
+      "3개 국어 전수: 코드 AST 스캔 + 라이브 3개 언어×11화면(33회) — 한글 유출 0건·콘솔 에러 0건, 차트 날짜축 로케일까지 수정",
+      "TV↔퀀트 전환 스크롤/레이아웃 이동 0px (차트 스테이지 기준 보정 + 도구 줄 높이 고정)",
+      "게이트: 테스트 61/61 · tsc · build · Vercel production 배포(https://baibao-chart-pro.vercel.app)",
+      "모바일 390×844 브리핑 접음 첫 화면: 차트 하단 833px < 844px"
     ],
-    "next": "뮤즈 — 비교 뷰 관례 칩 최종 확인 후 제미나이 검산으로 전달"
+    "next": "대장 확인 — 이슈는 열어두었습니다. 추가 수정 지시가 있으면 이 스레드에 이어서 받습니다."
   },
   "project": {
     "id": "baibao-chart-pro",
     "title": "baibao-chart-pro — 외부 독자 차트 분석 사이트",
-    "stage": "4차 업그레이드 + 뮤즈 R12 비교 관례 칩 배포 완료 (v4) — 라이브 https://baibao-chart-pro.vercel.app",
+    "stage": "5차 최종 완성판(v5) 배포 완료 — 라이브 https://baibao-chart-pro.vercel.app",
     "stack": [
       "Next.js 16 (App Router, TypeScript)",
       "TradingView Lightweight Charts v5.3.0",
@@ -66,11 +65,15 @@
       "📺 TV 실시간 보조 탭 (TradingView 공식 Advanced Real-Time Chart 위젯 · 3국 티커 자동 매핑 · KR/EN/JP·다크·색관례 연동)",
       "🎯 3초 브리핑 접기/펼치기 토글 (모바일 첫 화면에 차트 거래량·날짜축)",
       "비미국 종목 헤드라인 (/api/news — Yahoo 검색, 티커·회사명 2회 질의 후 관련 기사만)",
-      "비교 패널 '현재 관례' 칩 (헤더 색 드롭다운 연결 · 모바일 순환 · 전환 콘솔 에러 0건)"
+      "비교 패널 '현재 관례' 칩 (헤더 색 드롭다운 연결 · 모바일 순환 · 전환 콘솔 에러 0건)",
+      "⭐ 관심종목 원클릭 추가/삭제(헤더 ★·워치리스트 ★·히트맵 ×) — localStorage(bcp.watch.v1) 유지, 빈 목록도 존중, 8개 상한 토스트",
+      "🔎 최근 검색 칩 6개(bcp.recent.v1) — 검색 드롭다운·워치리스트 카드에서 한 번에 전환",
+      "🌐 3개 국어 전수 점검 — 코드 AST 스캔(tools/i18n-scan.mjs) + 라이브 3개 언어×11화면 스윕(tools/v5-verify.mjs), 차트 날짜축 로케일까지 언어 전환 반영",
+      "📐 TV↔퀀트 전환 시 스크롤/레이아웃 이동 0px (스테이지 기준 보정 + 도구 줄 높이 고정)"
     ],
     "deploy": {
       "target": "Vercel",
-      "status": "production 배포 완료 (2026-12-01 03:04 JST)",
+      "status": "production 배포 완료 (2026-12-01 03:55 JST)",
       "url": "https://baibao-chart-pro.vercel.app",
       "envVars": [
         "FINNHUB_API_KEY (선택)"
