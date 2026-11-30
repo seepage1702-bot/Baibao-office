@@ -491,7 +491,7 @@
     var ctx = g.ctx, W = g.w, H = g.h;
     ctx.clearRect(0, 0, W, H);
     var cxp = W / 2, cyp = H / 2 + 4;
-    var R = Math.min(W, H) * 0.36;
+    var R = Math.min(W, H) * 0.305;
     var N = AXES.length;
 
     function pt(i, r) {
@@ -541,11 +541,14 @@
       ctx.lineTo(e[0], e[1]);
       ctx.strokeStyle = COLORS.grid;
       ctx.stroke();
-      var lp = pt(a, R + (W < 420 ? 20 : 26));
+      var lp = pt(a, R + (W < 420 ? 22 : 28));
       ctx.font = "700 10.5px -apple-system,'Apple SD Gothic Neo',sans-serif";
-      ctx.fillStyle = COLORS.muted;
       ctx.textAlign = Math.abs(lp[0] - cxp) < 6 ? "center" : lp[0] > cxp ? "left" : "right";
       ctx.textBaseline = "middle";
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = "rgba(255,255,255,.92)";
+      ctx.strokeText(AXES[a], lp[0], lp[1]);
+      ctx.fillStyle = COLORS.muted;
       ctx.fillText(AXES[a], lp[0], lp[1]);
     }
 
