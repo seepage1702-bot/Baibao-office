@@ -71,7 +71,7 @@ jobs:
         env:
           # 시크릿은 여기서만 읽습니다. 스크립트는 값을 출력하지 않습니다.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINIAI_API_KEY }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_EVENT_PATH: ${{ github.event_path }}
           ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue_number || '' }}
