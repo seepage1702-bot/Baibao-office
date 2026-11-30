@@ -33,7 +33,7 @@
     x: "X 여론",
     fundamentals: "실적·밸류",
     redteam: "레드팀 리스크",
-    summary: "종합 요약"
+    summary: "제미나이 요약"
   };
 
   /* ── 포맷 ── */
