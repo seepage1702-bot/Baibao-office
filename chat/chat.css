@@ -642,6 +642,37 @@ a { color: inherit; }
 }
 #pasteAnswer:focus { border-color: #c9c0f7; }
 
+/* 🔁 설정 코드 · 홈 화면 URL */
+.cfg-transfer {
+  margin: 4px 0 12px;
+  padding: 11px 12px;
+  border: 1px solid #e8ecf1;
+  border-radius: 14px;
+  background: #fcfdff;
+}
+.cfg-transfer > b { display: block; font-size: 12.5px; color: #3d4550; margin-bottom: 6px; }
+.cfg-transfer .step-actions { margin: 6px 0; }
+.cfg-url-box {
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #f6f8fa;
+  border: 1px solid #e8ecf1;
+}
+.cfg-url-box[hidden] { display: none; }
+.cfg-url-text {
+  margin: 2px 0 6px;
+  max-height: 110px;
+  overflow: auto;
+  padding: 8px;
+  border-radius: 9px;
+  background: #fff;
+  border: 1px solid #e8ecf1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px; line-height: 1.5; color: #35404c;
+  word-break: break-all;
+}
+
 /* 📌 이슈로 넘기기 */
 .modal-sheet.wide { max-width: 720px; }
 .top-icon.pin { font-size: 17px; }

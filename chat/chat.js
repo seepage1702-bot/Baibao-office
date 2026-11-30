@@ -245,6 +245,116 @@
     }
   }
 
+  /* ── 설정 코드 · 홈 화면 URL ──────────────
+     Supabase anon 키·방 키는 공개 저장소에 절대 넣지 않습니다.
+     사용자가 ⚙️에 넣은 값을 이 기기 localStorage에만 두고,
+     다른 기기·홈 화면(PWA)으로 옮길 때만 base64url 1줄로 주고받습니다.
+     iOS는 사파리와 홈 화면 앱의 localStorage가 분리되어 있어 이 경로가 필요합니다. */
+  var CFG_CODE_PREFIX = 'bao1:';
+
+  function b64EncodeUtf8(str) {
+    var s = String(str);
+    if (typeof TextEncoder === 'undefined') {
+      try { return btoa(unescape(encodeURIComponent(s))); } catch (e) { return btoa(s); }
+    }
+    var bytes = new TextEncoder().encode(s);
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function b64DecodeUtf8(b64) {
+    var s = String(b64 || '').replace(/-/g, '+').replace(/_/g, '/').replace(/\s+/g, '');
+    while (s.length % 4) s += '=';
+    if (typeof TextDecoder === 'undefined') {
+      try { return decodeURIComponent(escape(atob(s))); } catch (e) { return atob(s); }
+    }
+    var bin = atob(s);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  function encodeConfigCode(cfg) {
+    var payload = JSON.stringify({
+      t: (cfg && cfg.title) || '바오바오 단톡방',
+      u: (cfg && cfg.url) || '',
+      k: (cfg && cfg.anonKey) || '',
+      r: (cfg && cfg.roomKey) || '',
+      id: (cfg && cfg.roomId) || ''
+    });
+    return CFG_CODE_PREFIX + b64EncodeUtf8(payload).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function validateConfigDraft(cfg) {
+    var url = String((cfg && cfg.url) || '').replace(/\/+$/, '');
+    if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)) {
+      return 'Supabase URL 형식이 아니에요 (https://xxxx.supabase.co)';
+    }
+    if (!String((cfg && cfg.anonKey) || '').startsWith('eyJ')) {
+      return 'Anon Key가 비어 있거나 형식이 달라요 (eyJ… 로 시작)';
+    }
+    if (String((cfg && cfg.roomKey) || '').length < 6) {
+      return '방 키는 6자 이상으로 정해 주세요';
+    }
+    return '';
+  }
+
+  /* 1줄 코드(bao1:…), 표준 base64, JSON, #cfg= URL 무엇이든 받습니다 */
+  function decodeConfigCode(text) {
+    var s = String(text == null ? '' : text).trim();
+    if (!s) throw new Error('설정 코드가 비어 있어요');
+    var m = s.match(/cfg=([^&\s]+)/);
+    if (m) s = m[1];
+    try { s = decodeURIComponent(s); } catch (e) { /* 그대로 진행 */ }
+    if (s.indexOf(CFG_CODE_PREFIX) === 0) s = s.slice(CFG_CODE_PREFIX.length);
+    var obj;
+    if (s.charAt(0) === '{') {
+      try { obj = JSON.parse(s); } catch (e) { throw new Error('JSON 설정 코드 형식이 달라요'); }
+    } else {
+      var decoded;
+      try { decoded = b64DecodeUtf8(s); } catch (e) { throw new Error('설정 코드를 해독하지 못했어요 — 통째로 복사했는지 확인해 주세요'); }
+      try { obj = JSON.parse(decoded); } catch (e) { throw new Error('설정 코드 안의 JSON이 깨졌어요 — 다시 복사해 주세요'); }
+    }
+    if (!obj || typeof obj !== 'object') throw new Error('형식이 달라요');
+    var cfg = {
+      title: String(obj.t || obj.title || '').slice(0, 60),
+      url: String(obj.u || obj.url || '').trim().replace(/\/+$/, ''),
+      anonKey: String(obj.k || obj.anonKey || '').trim(),
+      roomKey: String(obj.r || obj.roomKey || '').trim(),
+      roomId: String(obj.id || obj.roomId || '').trim()
+    };
+    var problem = validateConfigDraft(cfg);
+    if (problem) throw new Error(problem);
+    return cfg;
+  }
+
+  /* 페이지 로드 시 #cfg=… 를 읽어 localStorage에 넣고, 주소창 해시는 바로 지웁니다 */
+  function consumeHashConfig() {
+    var raw = String((typeof location !== 'undefined' && location.hash) || '');
+    if (raw.indexOf('cfg=') === -1) return false;
+    var cleanUrl = location.pathname + location.search;
+    function clearHash() {
+      try { history.replaceState(null, '', cleanUrl); } catch (e) { /* noop */ }
+    }
+    var m = raw.match(/cfg=([^&]+)/);
+    if (!m) { clearHash(); return false; }
+    try {
+      var cfg = decodeConfigCode(m[1]);
+      saveConfig(cfg);
+      clearHash();
+      setConnState('ok', '홈 화면 URL의 설정을 불러왔어요 — 방 「' + (cfg.title || '바오바오 단톡방') + '」로 연결합니다');
+      toast('홈 화면 설정을 불러왔어요 — 같은 방으로 연결해요');
+      return true;
+    } catch (e) {
+      clearHash();
+      setConnState('err', '홈 화면 URL의 설정을 읽지 못했어요 — ' + cleanError(e) +
+        ' · ⚙️에서 «설정 코드 붙여넣기»로 다시 넣어 주세요');
+      toast('홈 화면 URL 설정을 읽지 못해 해시를 지웠어요');
+      return false;
+    }
+  }
+
   /* ── 렌더링 ───────────────────────────── */
   function renderBadges() {
     var row = el.badgeRow;
@@ -1068,6 +1178,8 @@
     el.cfgKey.value = cfg.anonKey || '';
     el.cfgRoomKey.value = cfg.roomKey || '';
     el.cfgRoomId.value = cfg.roomId || '';
+    el.cfgCode.value = '';
+    if (el.cfgUrlBox) el.cfgUrlBox.hidden = true;
     setConnState('', state.mode === 'live' ? '실시간 연결됨' : '아직 연결하지 않았어요. 데모 모드로 동작 중입니다.');
     openModal('settings');
   }
@@ -1080,6 +1192,70 @@
       roomKey: el.cfgRoomKey.value.trim(),
       roomId: el.cfgRoomId.value.trim()
     };
+  }
+
+  /* ⚙️ → 📋 현재 설정 코드 복사 */
+  function copyCfgCode() {
+    var cfg = readSettings();
+    var problem = validateConfigDraft(cfg);
+    if (problem) {
+      setConnState('err', '설정 코드를 만들 수 없어요 — ' + problem);
+      return;
+    }
+    var code = encodeConfigCode(cfg);
+    copyText(code).then(function (ok) {
+      if (ok) {
+        setConnState('ok', '설정 코드를 복사했어요 (' + code.length + '자) — 홈 화면 앱에서 ⚙️ → 설정 코드 붙여넣기에 넣으세요');
+        toast('설정 코드를 복사했어요');
+      } else {
+        el.cfgCode.value = code;
+        setConnState('err', '복사가 막혔어요 — 입력칸에 코드를 넣어 뒀으니 길게 눌러 복사해 주세요');
+      }
+    });
+  }
+
+  /* ⚙️ → 📥 설정 코드 붙여넣기 (1줄 코드·JSON·#cfg= URL 모두) */
+  function importCfgCode() {
+    try {
+      var cfg = decodeConfigCode(el.cfgCode.value);
+      el.cfgTitle.value = cfg.title || el.cfgTitle.value || '바오바오 단톡방';
+      el.cfgUrl.value = cfg.url;
+      el.cfgKey.value = cfg.anonKey;
+      el.cfgRoomKey.value = cfg.roomKey;
+      el.cfgRoomId.value = cfg.roomId;
+      el.cfgCode.value = '';
+      setConnState('ok', '설정 코드를 4칸에 채웠어요 — 「연결하고 방 열기」를 누르면 저장하고 바로 연결합니다');
+      toast('설정 코드를 적용했어요 — 연결하고 방 열기를 눌러 주세요');
+    } catch (e) {
+      setConnState('err', '설정 코드를 읽지 못했어요 — ' + cleanError(e));
+    }
+  }
+
+  /* ⚙️ → 📲 홈 화면용 내 방 URL 적용 (#cfg=…, 해시는 서버로 전송되지 않음) */
+  function applyHomeUrl() {
+    var cfg = readSettings();
+    var problem = validateConfigDraft(cfg);
+    if (problem) {
+      setConnState('err', '홈 화면 URL을 만들 수 없어요 — ' + problem);
+      return;
+    }
+    saveConfig(cfg);
+    var code = encodeConfigCode(cfg);
+    location.hash = 'cfg=' + code;
+    var url = location.href;
+    el.cfgUrlText.textContent = url;
+    el.cfgUrlBox.hidden = false;
+    setConnState('ok', '홈 화면용 URL을 적용했어요 — 사파리 공유 → 홈 화면에 추가를 누르세요');
+    copyText(url).then(function (ok) {
+      toast(ok ? '홈 화면용 URL을 복사했어요 — 공유 → 홈 화면에 추가' : '홈 화면용 URL이 생겼어요 — 아래 상자에서 길게 눌러 복사하세요');
+    });
+  }
+
+  function copyCfgUrl() {
+    var url = (el.cfgUrlText && el.cfgUrlText.textContent) || location.href;
+    copyText(url).then(function (ok) {
+      toast(ok ? '홈 화면용 URL을 복사했어요' : '복사가 막혔어요 — 주소창에서 직접 복사해 주세요');
+    });
   }
 
   async function onConnectClick() {
@@ -1652,6 +1828,9 @@
     el.cfgKey = $('cfgKey');
     el.cfgRoomKey = $('cfgRoomKey');
     el.cfgRoomId = $('cfgRoomId');
+    el.cfgCode = $('cfgCode');
+    el.cfgUrlBox = $('cfgUrlBox');
+    el.cfgUrlText = $('cfgUrlText');
     el.btnConnect = $('btnConnect');
     el.aiPick = $('aiPick');
     el.promptBox = $('promptBox');
@@ -1711,6 +1890,13 @@
       el.lightbox.addEventListener('click', closeLightbox);
     }
     $('btnSettings').addEventListener('click', openSettings);
+    $('btnCopyCfgCode').addEventListener('click', copyCfgCode);
+    $('btnImportCfgCode').addEventListener('click', importCfgCode);
+    $('btnApplyHomeUrl').addEventListener('click', applyHomeUrl);
+    $('btnCopyCfgUrl').addEventListener('click', copyCfgUrl);
+    el.cfgCode.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); importCfgCode(); }
+    });
     $('btnConnect').addEventListener('click', onConnectClick);
     $('btnDemo').addEventListener('click', switchToDemo);
     $('btnPaste').addEventListener('click', openPaste);
@@ -1747,6 +1933,7 @@
 
   async function init() {
     cacheEls();
+    consumeHashConfig();
     renderBadges();
     renderQuickBar();
     setTraffic(readJSON(LS_TRAFFIC, true));

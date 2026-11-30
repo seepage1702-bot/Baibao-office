@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#B9CFE0">
 <link rel="icon" href="../assets/boss.png">
 <link rel="apple-touch-icon" href="../assets/boss.png">
-<link rel="stylesheet" href="./chat.css?v=10">
+<link rel="stylesheet" href="./chat.css?v=11">
 </head>
 <body>
 <div class="app" id="app">
@@ -116,6 +116,29 @@
 
       <p class="hint">service_role 키는 <b>절대</b> 넣지 마세요. 브라우저에는 anon 키만 씁니다. 방 키는 방을 여는 열쇠라서 공개 링크에 같이 뿌리지 않는 게 좋아요.</p>
       <p class="hint">연결 정보는 이 기기에만 저장돼요 — 다음에 열면 자동으로 다시 연결합니다.</p>
+
+      <div class="cfg-transfer">
+        <b>🔁 다른 기기 · 홈 화면으로 옮기기</b>
+        <p class="hint small">아이폰은 사진과 달리 <b>홈 화면에 추가한 앱과 사파리의 저장소가 따로</b>라서, 홈 화면으로 열면 데모 모드로 시작해요. 아래 설정 코드를 복사해 붙여넣거나, 홈 화면용 URL로 열면 같은 실시간 방으로 바로 들어갑니다.</p>
+        <div class="step-actions">
+          <button type="button" class="ghost-btn small" id="btnCopyCfgCode">📋 현재 설정 코드 복사</button>
+          <button type="button" class="ghost-btn small" id="btnApplyHomeUrl">📲 홈 화면용 내 방 URL 적용</button>
+        </div>
+        <label class="field">
+          <span>설정 코드 붙여넣기 <em>1줄 코드 또는 JSON</em></span>
+          <input id="cfgCode" type="text" placeholder="bao1:…" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="step-actions">
+          <button type="button" class="ghost-btn small" id="btnImportCfgCode">📥 설정 코드 붙여넣기</button>
+        </div>
+        <div class="cfg-url-box" id="cfgUrlBox" hidden>
+          <p class="hint small">사파리 주소창 URL이 아래로 바뀌었어요. <b>공유 → 홈 화면에 추가</b>를 누르면 이 설정이 실린 채로 아이콘이 생깁니다. (해시 #cfg= 는 서버로 전송되지 않고, 열면 바로 지워집니다. 이 URL은 나만 쓰세요.)</p>
+          <div class="cfg-url-text" id="cfgUrlText"></div>
+          <div class="step-actions">
+            <button type="button" class="ghost-btn small" id="btnCopyCfgUrl">🔗 이 URL 복사</button>
+          </div>
+        </div>
+      </div>
 
       <div class="conn-state" id="connState">아직 연결하지 않았어요.</div>
 
@@ -255,7 +278,7 @@
   <img class="lightbox-img" id="lightboxImg" alt="첨부 이미지 확대">
 </div>
 
-<script src="./parser.js?v=10"></script>
-<script src="./chat.js?v=10"></script>
+<script src="./parser.js?v=11"></script>
+<script src="./chat.js?v=11"></script>
 </body>
 </html>
