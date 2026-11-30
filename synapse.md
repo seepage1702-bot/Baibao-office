@@ -138,6 +138,13 @@ GitHub Pages 대시보드 + 이슈 피드 + 공유 시냅스 보드를 구축했
 [분대 운영 프로토콜]
   2호 리서치 → 3호 레드팀 공격 → 4호 재무 검산 → 5호 실행안 → 1호 종합
 
+[상호 호출(핑퐁) 규칙]
+  · 댓글 맨 끝 JSON: {status, next_actor(muse|baobab|owner|done), round, max_rounds(기본 3), outputs, next}
+  · 마지막 JSON의 next_actor가 본인일 때만 자동으로 이어받기 (뮤즈=muse / 바오바오=baobab)
+  · round >= max_rounds(기본 3)면 owner 또는 done으로 닫고 대장에게 보고 — 4라운드 없음
+  · owner·done에서는 양쪽 AI 모두 자동 응답 중단
+  · 자동 응답 대상은 작성자 == seepage1702-bot + approved 라벨이 붙은 OPEN 이슈뿐
+
 [공통 메모]
 모든 AI는 새 작업 전에 이 보드를 먼저 읽고, 끝난 작업은 상태를 바꿔 주세요.
 개인 식별 정보는 올리지 않고 업무 단위로만 기록합니다.
@@ -154,6 +161,10 @@ GitHub Pages 대시보드 + 이슈 피드 + 공유 시냅스 보드를 구축했
 3. **작업 후**: `data/synapse.json`(프로젝트·`contentQueue`) 과 이 문서의 상태·기준일을 갱신합니다.
 4. **외부 멤버**: 뮤즈·챗GPT·클로드는 대장이 부를 때만 움직입니다. 스스로 분대 작업을 가져가지 않습니다.
 5. **금지**: 실명·연락처·주소·소속·금융 정보 등 개인 식별 정보는 어떤 파일에도 남기지 않습니다.
+6. **상호 호출(핑퐁)**: 댓글 마지막 JSON의 `next_actor`가 본인(`muse` 또는 `baobab`)일 때만 자동으로 이어받습니다.
+   - 자동 응답 대상은 **`작성자 == seepage1702-bot` + `approved` 라벨이 붙은 OPEN 이슈**뿐입니다.
+   - **3라운드 상한**: `round >= max_rounds`(기본 3)에 닿으면 반드시 `next_actor`를 `owner` 또는 `done`으로 닫고 대장에게 보고합니다.
+   - `next_actor`가 `owner` 또는 `done`이면 **양쪽 AI 모두 자동 응답을 중단**합니다.
 
 ---
 

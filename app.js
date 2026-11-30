@@ -382,6 +382,22 @@ function renderSynapse() {
     ${(squad.protocol || []).length ? `<p class="proj-note" style="margin-top:8px"><b>내부 토론</b> · ${(squad.protocol || []).map(p => esc(p)).join(' → ')}</p>` : ''}`;
   body.appendChild(teamCard);
 
+  // 📡 상호 호출(핑퐁) 규칙
+  const rules = s.rules || [];
+  const proto = s.callProtocol || {};
+  const block = proto.jsonBlock || { status: '진행중|완료|보류', next_actor: 'muse|baobab|owner|done', round: 1, max_rounds: 3, outputs: [], next: '' };
+  const ruleCard = el('div', 'proj');
+  ruleCard.innerHTML = `
+    <div class="proj-top">
+      <span class="pt">📡 상호 호출(핑퐁) 규칙</span>
+      <span class="tag">최대 ${Number(proto.maxRounds || block.max_rounds || 3)}라운드</span>
+    </div>
+    <p class="proj-note">댓글 맨 끝 JSON의 <b>next_actor</b>가 본인일 때만 이어받습니다. 라운드 상한에 닿으면 owner·done으로 닫습니다.</p>
+    ${rules.map((r, i) => `<p class="proj-note" style="margin-top:6px"><b>${i + 1}.</b> ${esc(r)}</p>`).join('')}
+    <p class="proj-note" style="margin-top:8px"><b>댓글 마지막 JSON</b></p>
+    <code class="rule-code">${esc(JSON.stringify(block))}</code>`;
+  body.appendChild(ruleCard);
+
   (s.projects || []).forEach(p => {
     const m = memberOf(p.ownerId);
     const d = el('div', 'proj');
@@ -471,6 +487,15 @@ function synapseText() {
     lines.push('');
     lines.push('[분대 운영 프로토콜]');
     lines.push(`  ${(squad.protocol || []).join(' → ')}`);
+  }
+  const callRules = s.rules || [];
+  if (callRules.length) {
+    const p2 = s.callProtocol || {};
+    const b = p2.jsonBlock || {};
+    lines.push('');
+    lines.push(`[상호 호출(핑퐁) 규칙] · 최대 ${Number(p2.maxRounds || b.max_rounds || 3)}라운드`);
+    callRules.forEach(r => lines.push(`  · ${r}`));
+    lines.push(`  · 댓글 마지막 JSON: ${JSON.stringify(b)}`);
   }
   if (s.notes) {
     lines.push('');
