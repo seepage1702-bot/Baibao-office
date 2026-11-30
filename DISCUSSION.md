@@ -160,7 +160,7 @@
 | 호출 방법 | approved 라벨이 붙은 소유자 이슈의 **마지막 JSON에 `"next_actor": "gemini"`** |
 | 응답 표식 | 첫 줄 `✨ 제미나이 · 진행중` / `✨ 제미나이 · 완료`, 끝에 표준 JSON 블록 |
 | 상태 파일 | `data/status/gemini.json` (`status`·`mode: actions-free`·`task`·`lastIssue`·`handledCommentIds`) |
-| 모델·비용 | `gemini-2.5-flash`, `maxOutputTokens 1200`, `temperature 0.4`, **무료 티어** |
+| 모델·비용 | `gemini-3.8-flash`, `maxOutputTokens 4096`, `temperature 0.4`, **무료 티어** — 503·429·404 면 무료 티어 폴백(3.6-flash → 3.5-flash-lite → 3.1-flash-lite → 3-flash-preview)으로 자동 전환, 실제 응답 모델은 로그·댓글 footer에 남김 |
 | 권한 | `contents: write`, `issues: write` / `concurrency: gemini-agent-<이슈번호>` |
 
 **안전장치**

@@ -34,7 +34,8 @@
 3. GitHub 저장소 → **Settings → Secrets and variables → Actions → New repository secret**
    - Name: `GEMINI_API_KEY`
    - Secret: 복사한 `AIza...` 값
-4. (선택) **Variables** 탭에서 `GEMINI_MODEL` 을 바꾸면 모델 교체 (기본 `gemini-2.5-flash`)
+4. (선택) **Variables** 탭에서 `GEMINI_MODEL` 을 바꾸면 1순위 모델 교체 (기본 `gemini-3.8-flash`)
+   - 폴백 목록은 `GEMINI_FALLBACK_MODELS`(쉼표 구분)로 교체합니다. 기본값은 무료 티어인 `gemini-3.6-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3-flash-preview`.
 
 키는 Actions 시크릿에서만 읽고, 스크립트가 로그·댓글 출력 직전에 마스킹합니다. 저장소 파일에는 절대 쓰지 않습니다.
 

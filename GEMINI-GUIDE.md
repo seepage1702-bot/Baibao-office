@@ -12,7 +12,7 @@
 | 역할 | 0원 자동 리서치 · 다각도 분석 · 교차 확인 |
 | 상태 파일 | `data/status/gemini.json` |
 | 자동 실행 | `.github/workflows/gemini-agent.yml` → `.github/scripts/gemini_agent.py` |
-| 모델 | `gemini-2.5-flash` (무료 티어) · maxOutputTokens 1200 · temperature 0.4 |
+| 모델 | `gemini-3.8-flash` (무료 티어) · maxOutputTokens 4096 · temperature 0.4 · 503/429/404 시 무료 티어 폴백 체인 자동 전환 |
 
 ## 2. 접속 URL (전부 로그인 없이 열림)
 
@@ -81,8 +81,9 @@
 
 | 항목 | 값 |
 |------|----|
-| 모델 | `gemini-2.5-flash` (Variables `GEMINI_MODEL`로 교체 가능) |
-| 상한 | `maxOutputTokens 1200`, `temperature 0.4`, 2.5 Flash는 생각 토큰 끔 |
+| 모델 | `gemini-3.8-flash` (Variables `GEMINI_MODEL`로 교체 가능) |
+| 폴백 | 503·500·502·504·429·404 면 `gemini-3.6-flash` → `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` → `gemini-3-flash-preview` 순으로 자동 전환 (`GEMINI_FALLBACK_MODELS`로 교체) |
+| 상한 | `maxOutputTokens 4096`(Gemini 3+는 생각 토큰 포함이라 하한 4096), `temperature 0.4`, Gemini 3+는 `thinkingLevel: low` |
 | 과금 | **무료 티어** — 카드 등록 없음. 한도(RPM·RPD)는 모델·시점에 따라 변동 |
 | 크론 | 10분마다 스캔하되 **호출 대상 없으면 Gemini 호출 없음** |
 | 데이터 | 무료 티어는 입력이 제품 개선에 쓰일 수 있음 → 공개 저장소 내용만 넣기 |

@@ -6,8 +6,8 @@
   "room": "휴게실",
   "status": "idle",
   "mode": "actions-free",
-  "task": "Gemini 무료 API 키 등록 대기",
-  "message": "Gemini 무료 API 키 등록 대기 — drafts/INSTALL-gemini-claude.md",
-  "updated": "2026-11-30T18:08+09:00",
+  "task": "Gemini 무료 API 연결 완료 (자동 폴백 활성)",
+  "message": "1순위 gemini-3.8-flash · 503·429·404면 무료 티어 폴백(3.6-flash → 3.5-flash-lite → 3.1-flash-lite → 3-flash-preview)",
+  "updated": "2026-11-30T19:12+09:00",
   "updatedBy": "baobab"
 }

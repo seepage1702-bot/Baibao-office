@@ -16,13 +16,22 @@
   GITHUB_REPOSITORY            owner/repo
   GEMINI_API_KEY               **필수. 이 변수에서만 읽고 절대 출력하지 않는다**
   ISSUE_NUMBER                 workflow_dispatch 입력값
-  GEMINI_MODEL (기본 gemini-2.5-flash) GEMINI_MAX_OUTPUT_TOKENS (1200)
-  GEMINI_TEMPERATURE (0.4) GEMINI_MAX_ROUNDS (3) GEMINI_OWNER_LOGIN
+  GEMINI_MODEL (기본 gemini-3.8-flash) GEMINI_FALLBACK_MODELS (쉼표 구분)
+  GEMINI_MAX_OUTPUT_TOKENS (4096) GEMINI_TEMPERATURE (0.4)
+  GEMINI_MAX_ROUNDS (3) GEMINI_OWNER_LOGIN
   GEMINI_DRY_RUN=1, GEMINI_SKIP_PUSH=1
 
 엔드포인트
   POST https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent
   키는 URL 쿼리가 아니라 `x-goog-api-key` 헤더로 보낸다 (로그·프록시에 남지 않게).
+
+모델 폴백 (2026-11-30 패치)
+  1순위 GEMINI_MODEL 이 503·500·502·504(과부하) · 429(쿼터) · 404(모델 없음)로 막히면
+  무료 티어 폴백 목록을 순서대로 시도하고, 실제로 응답한 모델명을 로그·댓글·상태에 남긴다.
+  · Gemini 3+ 는 생각 토큰도 maxOutputTokens 에서 함께 나가므로 thinkingLevel=low +
+    예산 하한(THINKING_TOKEN_FLOOR)으로 보내고, 빈 응답(MAX_TOKENS)이면 예산을 늘려 1회 재시도.
+  · Gemini 3+ 는 thinkingBudget 이 deprecated — thinkingLevel 을 쓴다(400 이면 설정 없이 재시도).
+  · 401·403(키·권한)은 폴백해도 같으므로 즉시 실패한다.
 
 안전 규칙
   · 결제·예약 확정·개인정보 기재는 하지 않는다 (시스템 프롬프트 + 후처리 마스킹).
@@ -49,9 +58,24 @@ API = "https://api.github.com"
 GEMINI_URL_TMPL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
 OWNER_LOGIN = os.environ.get("GEMINI_OWNER_LOGIN") or os.environ.get("OWNER_LOGIN") or "seepage1702-bot"
-MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
-MAX_OUTPUT_TOKENS = int(os.environ.get("GEMINI_MAX_OUTPUT_TOKENS", "1200"))
+# 2.5-flash 는 deprecated + 신규 프로젝트에 닫혀 있다 → 기본값을 무료 티어 현행 모델로.
+MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
+MAX_OUTPUT_TOKENS = int(os.environ.get("GEMINI_MAX_OUTPUT_TOKENS", "4096"))
+MAX_OUTPUT_RETRY_TOKENS = 16384   # MAX_TOKENS 빈 응답 시 증량 상한
+THINKING_TOKEN_FLOOR = 4096       # Gemini 3+ 는 생각 토큰도 이 예산에서 나간다
 TEMPERATURE = float(os.environ.get("GEMINI_TEMPERATURE", "0.4"))
+
+# 무료 티어 폴백 목록 (Google AI Studio 문서 2026-11-30 확인).
+# 3.8 Flash → 3.6 Flash → 3.5 Flash-Lite → 3.1 Flash-Lite → 3 Flash Preview 순.
+# 2.5/2.0 계열은 deprecated·기존 사용자 한정이라 넣지 않는다.
+FALLBACK_MODELS_DEFAULT = (
+    "gemini-3.6-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-3-flash-preview",
+)
+# 폴백으로 넘어가야 하는 응답 코드 (0 = 네트워크 오류)
+FALLBACK_STATUS = (0, 404, 429, 500, 502, 503, 504)
 DEFAULT_MAX_ROUNDS = int(os.environ.get("GEMINI_MAX_ROUNDS", "3"))
 STATUS_PATH = "data/status/gemini.json"
 CONTEXT_FILES = ("DISCUSSION.md", "synapse.md", "data/synapse.json")
@@ -99,6 +123,24 @@ class Skip(Exception):
 
 class Fatal(Exception):
     """설정·API 오류(실패 종료)."""
+
+
+class GeminiHTTPError(Fatal):
+    """Gemini HTTP 오류 — 상태 코드를 남겨 폴백 판단에 쓴다."""
+
+    def __init__(self, status: int, detail: str):
+        super().__init__(f"Gemini {status or '네트워크'}: {detail}")
+        self.status = status
+        self.detail = detail
+
+
+class EmptyResponse(Fatal):
+    """후보는 왔는데 본문이 비었다 (대개 thinking 이 토큰을 다 먹은 MAX_TOKENS)."""
+
+    def __init__(self, finish_reason: str, budget: int):
+        super().__init__(f"Gemini 응답이 비었습니다 (finishReason={finish_reason}, maxOutputTokens={budget})")
+        self.finish_reason = finish_reason
+        self.budget = budget
 
 
 def repo() -> str:
@@ -381,16 +423,55 @@ def load_context_docs() -> dict[str, str]:
 
 # ────────────────────────────── Gemini REST ──────────────────────────────
 
-def gemini_payload(prompt: str, model: str | None = None) -> dict:
+def is_thinking_model(model: str) -> bool:
+    """Gemini 3 이상(생각 토큰을 maxOutputTokens 에서 함께 쓰는 모델)인지."""
+    m = (model or "").strip().lower()
+    match = re.match(r"gemini-(\d+)(?:\.\d+)?", m)
+    return bool(match) and int(match.group(1)) >= 3
+
+
+def output_token_budget(model: str, requested: int | None = None) -> int:
+    """이 모델에 보낼 maxOutputTokens.
+
+    Gemini 3+ 는 생각 토큰도 이 예산에서 나가므로 하한을 걸어 두지 않으면
+    본문이 통째로 잘려 빈 응답(MAX_TOKENS)이 된다.
+    """
+    budget = int(requested if requested is not None else MAX_OUTPUT_TOKENS)
+    if is_thinking_model(model):
+        budget = max(budget, THINKING_TOKEN_FLOOR)
+    return max(256, min(budget, MAX_OUTPUT_RETRY_TOKENS))
+
+
+def thinking_config(model: str) -> dict | None:
+    """모델 계열에 맞는 thinking 설정.
+
+    · Gemini 3+ : thinkingLevel(low|medium|high). thinkingBudget 은 deprecated.
+    · 2.5 flash : 생각 토큰이 예산을 먹지 않도록 0 (lite 는 최소 512라 제외).
+    · 그 외(*-pro 포함) : 건드리지 않는다 (끌 수 없는 모델이 있다).
+    """
+    m = (model or "").strip().lower()
+    if is_thinking_model(m):
+        return {"thinkingLevel": "low"}
+    if m.startswith("gemini-2.5-flash") and "lite" not in m and "pro" not in m:
+        return {"thinkingBudget": 0}
+    return None
+
+
+def gemini_payload(
+    prompt: str,
+    model: str | None = None,
+    max_tokens: int | None = None,
+    thinking: bool = True,
+) -> dict:
     """generateContent 요청 본문. 모델·토큰·온도 상한을 여기서 고정한다."""
     model = model or MODEL
     config = {
         "temperature": TEMPERATURE,
-        "maxOutputTokens": MAX_OUTPUT_TOKENS,
+        "maxOutputTokens": output_token_budget(model, max_tokens),
     }
-    # 2.5 Flash는 생각 토큰이 maxOutputTokens를 잡아먹어 JSON이 잘릴 수 있다 → 이 자리에서는 끈다.
-    if "2.5-flash" in model:
-        config["thinkingConfig"] = {"thinkingBudget": 0}
+    tc = thinking_config(model) if thinking else None
+    if tc:
+        config["thinkingConfig"] = tc
     return {
         "system_instruction": {"parts": [{"text": SYSTEM_PROMPT}]},
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
@@ -398,11 +479,17 @@ def gemini_payload(prompt: str, model: str | None = None) -> dict:
     }
 
 
-def build_request(prompt: str, key: str, model: str | None = None) -> tuple[str, bytes, dict]:
+def build_request(
+    prompt: str,
+    key: str,
+    model: str | None = None,
+    max_tokens: int | None = None,
+    thinking: bool = True,
+) -> tuple[str, bytes, dict]:
     """(url, body, headers). 키는 헤더로만 나가고 URL·본문에는 넣지 않는다."""
     model = model or MODEL
     url = GEMINI_URL_TMPL.format(model=model)
-    body = json.dumps(gemini_payload(prompt, model)).encode("utf-8")
+    body = json.dumps(gemini_payload(prompt, model, max_tokens, thinking)).encode("utf-8")
     headers = {
         "Content-Type": "application/json",
         "x-goog-api-key": key,
@@ -411,7 +498,7 @@ def build_request(prompt: str, key: str, model: str | None = None) -> tuple[str,
     return url, body, headers
 
 
-def extract_text(payload: Any) -> str:
+def extract_text(payload: Any, budget: int | None = None) -> str:
     """generateContent 응답에서 본문 텍스트를 꺼낸다. 실패는 Fatal."""
     if not isinstance(payload, dict):
         raise Fatal("Gemini 응답이 JSON 객체가 아닙니다")
@@ -426,29 +513,96 @@ def extract_text(payload: Any) -> str:
     text = "".join(p.get("text", "") for p in parts if isinstance(p, dict))
     if not text.strip():
         reason = cand.get("finishReason") or "?"
-        raise Fatal(f"Gemini 응답이 비었습니다 (finishReason={reason}, maxOutputTokens={MAX_OUTPUT_TOKENS})")
+        raise EmptyResponse(str(reason), budget if budget is not None else MAX_OUTPUT_TOKENS)
     return text
 
 
-def call_gemini(prompt: str) -> str:
-    key = os.environ.get("GEMINI_API_KEY")
-    if not key:
-        raise Fatal("GEMINI_API_KEY 가 없습니다 (저장소 시크릿에 등록 필요)")
-    url, body, headers = build_request(prompt, key)
+def model_chain(configured: str | None = None) -> list[str]:
+    """1순위 모델 + 무료 티어 폴백 목록 (중복 제거, 순서 유지).
+
+    GEMINI_FALLBACK_MODELS(쉼표 구분)로 폴백 목록을 덮어쓸 수 있다.
+    """
+    raw = os.environ.get("GEMINI_FALLBACK_MODELS")
+    fallbacks = [m for m in (raw or "").split(",")] if raw and raw.strip() else list(FALLBACK_MODELS_DEFAULT)
+    chain: list[str] = []
+    for name in [configured or MODEL, *fallbacks]:
+        name = (name or "").strip()
+        if name and name not in chain:
+            chain.append(name)
+    return chain
+
+
+def generate_once(
+    prompt: str,
+    model: str,
+    key: str,
+    max_tokens: int | None = None,
+    thinking: bool = True,
+) -> str:
+    """모델 1개에 요청 1회. HTTP 오류는 GeminiHTTPError 로 올린다."""
+    url, body, headers = build_request(prompt, key, model, max_tokens, thinking)
     req = urllib.request.Request(url, data=body, method="POST", headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=120) as res:
             payload = json.loads(res.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         detail = mask(exc.read().decode("utf-8", "replace")[:300])
-        if exc.code == 429:
-            raise Fatal(f"Gemini 429 (무료 한도·쿼터): {detail}") from exc
-        if exc.code in (401, 403):
-            raise Fatal(f"Gemini {exc.code} (키·권한 문제): {detail}") from exc
-        raise Fatal(f"Gemini {exc.code}: {detail}") from exc
+        raise GeminiHTTPError(exc.code, detail) from exc
     except urllib.error.URLError as exc:
-        raise Fatal(f"Gemini 네트워크 오류: {exc.reason}") from exc
-    return extract_text(payload)
+        raise GeminiHTTPError(0, f"네트워크 오류: {exc.reason}") from exc
+    return extract_text(payload, output_token_budget(model, max_tokens))
+
+
+def call_gemini(prompt: str, chain: list[str] | None = None) -> tuple[str, str]:
+    """모델 체인을 순서대로 시도한다. 반환: (응답 텍스트, 실제 응답 모델).
+
+    폴백 조건은 FALLBACK_STATUS(404/429/500/502/503/504·네트워크).
+    401·403 은 폴백해도 같으므로 바로 실패한다.
+    """
+    key = os.environ.get("GEMINI_API_KEY")
+    if not key:
+        raise Fatal("GEMINI_API_KEY 가 없습니다 (저장소 시크릿에 등록 필요)")
+    models = list(chain or model_chain())
+    attempts: list[str] = []
+
+    for model in models:
+        budget = output_token_budget(model)
+        thinking = True
+        for _ in range(4):
+            try:
+                text = generate_once(prompt, model, key, budget, thinking)
+                if model != models[0]:
+                    log(f"폴백 성공 — 1순위 {models[0]} 대신 {model} 이 응답")
+                return text, model
+            except GeminiHTTPError as exc:
+                # thinkingConfig 를 모르는 모델·계정: 설정을 뺀 요청으로 한 번 더
+                if exc.status == 400 and thinking:
+                    log(f"{model} 400 — thinkingConfig 를 빼고 재시도 ({exc.detail[:120]})")
+                    thinking = False
+                    continue
+                attempts.append(f"{model}→{exc.status or 'network'}")
+                if exc.status in (401, 403):
+                    raise Fatal(
+                        f"Gemini {exc.status} (키·권한 문제) — 폴백해도 해결되지 않습니다: {exc.detail}"
+                    ) from exc
+                if exc.status in FALLBACK_STATUS:
+                    log(f"{model} 실패({exc.status or 'network'}) — 다음 후보 모델로 폴백")
+                    break
+                raise
+            except EmptyResponse as exc:
+                attempts.append(f"{model}→빈응답({exc.finish_reason})")
+                if exc.finish_reason == "MAX_TOKENS" and budget < MAX_OUTPUT_RETRY_TOKENS:
+                    budget = min(budget * 2, MAX_OUTPUT_RETRY_TOKENS)
+                    log(f"{model} MAX_TOKENS — maxOutputTokens {budget} 로 늘려 재시도")
+                    continue
+                log(f"{model} 빈 응답 — 다음 후보 모델로 폴백")
+                break
+
+    raise Fatal(
+        "Gemini 모든 후보 모델 실패 — "
+        + (", ".join(attempts) or "시도 없음")
+        + f" (체인: {', '.join(models)})"
+    )
 
 
 # ────────────────────────────── 댓글 조립 ──────────────────────────────
@@ -516,7 +670,13 @@ def finalize_json(payload: dict, decision: Decision) -> dict:
     }
 
 
-def compose_comment(answer: str, decision: Decision, block: dict, comment_id: int | None) -> str:
+def compose_comment(
+    answer: str,
+    decision: Decision,
+    block: dict,
+    comment_id: int | None,
+    model: str | None = None,
+) -> str:
     body, _ = split_body_and_json(answer)
     head = f"✨ 제미나이 · {block['status']}"
     lines = [
@@ -528,6 +688,9 @@ def compose_comment(answer: str, decision: Decision, block: dict, comment_id: in
         json.dumps(block, ensure_ascii=False),
         "```",
     ]
+    if model:
+        # 실제 응답한 모델을 남긴다 (1순위가 아니면 폴백이었다는 뜻)
+        lines += ["", f"<sub>모델: `{model}`</sub>"]
     if comment_id is not None:
         lines.append(MARKER.format(cid=comment_id))
     return scrub("\n".join(lines))
@@ -708,7 +871,11 @@ def handle(number: int, mode: str) -> bool:
     )
 
     prompt = build_prompt(decision, load_context_docs())
-    log(f"프롬프트 {len(prompt)}자 · 모델 {MODEL} · maxOutputTokens {MAX_OUTPUT_TOKENS}")
+    chain = model_chain()
+    log(
+        f"프롬프트 {len(prompt)}자 · 모델 체인 {', '.join(chain)} · "
+        f"maxOutputTokens {output_token_budget(chain[0])}"
+    )
 
     if mode == "dry-run" or os.environ.get("GEMINI_DRY_RUN") == "1":
         log("dry-run — Gemini 호출·댓글 게시·커밋 모두 생략")
@@ -717,27 +884,30 @@ def handle(number: int, mode: str) -> bool:
         write_status(
             {
                 "status": "idle",
-                "task": "Gemini 무료 API 키 등록 대기",
+                "task": "Gemini 무료 API 연결 완료 (자동 폴백 활성)",
                 "message": f"#{number} 호출 감지(dry-run) · 다음 실행에서 응답",
                 "lastIssue": number,
             }
         )
         return False
 
+    model_used = ""
     try:
-        answer = call_gemini(prompt)
+        answer, model_used = call_gemini(prompt, chain)
         if not (answer or "").strip():
             raise Fatal("Gemini 응답이 비었습니다")
+        log(f"응답 모델: {model_used}")
         block = finalize_json(parse_last_json(answer) or {}, decision)
-        comment_body = compose_comment(answer, decision, block, decision.comment_id)
+        comment_body = compose_comment(answer, decision, block, decision.comment_id, model=model_used)
         posted = gh("POST", f"/repos/{repo()}/issues/{number}/comments", {"body": comment_body})
     except Exception as exc:
         write_status(
             {
                 "status": "idle",
-                "task": "Gemini 무료 API 키 등록 대기",
+                "task": "Gemini 자동 응답 실패 — 다음 실행에서 재시도",
                 "message": f"#{number} 처리 실패 — {mask(str(exc))[:120]}",
                 "lastIssue": number,
+                "lastModel": model_used or None,
             }
         )
         raise
@@ -752,6 +922,7 @@ def handle(number: int, mode: str) -> bool:
             "task": f"#{number} 라운드 {block['round']} 완료 · 다음 {block['next_actor']}",
             "message": (block.get("next") or "")[:120] or f"#{number} 라운드 {block['round']} 댓글 게시",
             "lastIssue": number,
+            "lastModel": model_used,
             "lastCommentUrl": url,
             "lastBlock": block,
             "lastHandledCommentId": decision.comment_id,
@@ -801,7 +972,7 @@ def main(argv: Iterable[str] | None = None) -> int:
             write_status(
                 {
                     "status": "idle",
-                    "task": "Gemini 무료 API 키 등록 대기",
+                    "task": "Gemini 자동 응답 실패 — Actions 로그 확인 필요",
                     "message": "마지막 실행 실패 — Actions 로그 확인 필요",
                 }
             )
