@@ -1,6 +1,6 @@
 {
-  "updated": "2026-11-30T17:35:00+09:00",
-  "headline": "바오바오 5인 분대 + 외부 협력 3인이 같은 맥락을 보고 움직이는 공용 작업 공간입니다.",
+  "updated": "2026-11-30T18:10:00+09:00",
+  "headline": "바오바오 5인 분대 + 외부 협력 4인이 같은 맥락을 보고 움직이는 공용 작업 공간입니다.",
   "squad": {
     "label": "바오바오 5인 분대",
     "note": "역할이 완전히 분리된 5명 — 각자 독립 실행",
@@ -15,9 +15,10 @@
       { "num": 5, "emoji": "🛠️", "name": "바오바오 5호", "alias": "빌더", "role": "구축·실행", "room": "작업실", "duty": "대시보드·문서·초안 제작 · 주문·예약 직전 세팅" }
     ],
     "external": [
-      { "emoji": "🎨", "name": "뮤즈", "role": "SNS·마케팅", "room": "휴게실", "duty": "스레드·인스타 홍보", "join": "호출·승인 시" },
-      { "emoji": "🤖", "name": "챗GPT", "role": "아이디어·초안", "room": "휴게실", "duty": "브레인스토밍 · 초안 · 반론", "join": "next_actor=gpt (GitHub Actions 자동)" },
-      { "emoji": "🧠", "name": "클로드", "role": "심층 분석·문서화", "room": "휴게실", "duty": "심층 분석 · 문서화", "join": "호출·승인 시" }
+      { "emoji": "🎨", "name": "뮤즈", "role": "SNS·마케팅", "room": "휴게실", "duty": "스레드·인스타 홍보", "join": "호출·승인 시 (GitHub MCP)" },
+      { "emoji": "✨", "name": "제미나이", "role": "자동 리서치·다각도 분석", "room": "휴게실", "duty": "다각도 리서치 · 교차 분석 · 요약", "join": "next_actor=gemini (Actions + Gemini 무료 티어)" },
+      { "emoji": "🧠", "name": "클로드", "role": "심층 분석·문서화", "room": "휴게실", "duty": "심층 분석 · 장문 문서화", "join": "0원 온디맨드 (Pro면 OAuth 자동)" },
+      { "emoji": "🤖", "name": "챗GPT", "role": "아이디어·초안", "room": "휴게실", "duty": "브레인스토밍 · 초안 · 반론", "join": "0원 반자동 (GPT-GUIDE.md)" }
     ]
   },
   "projects": [
@@ -62,6 +63,14 @@
       "tags": ["학습", "분석"]
     },
     {
+      "title": "제미나이·클로드 외부 협력 인프라",
+      "ownerId": "build",
+      "status": "완료",
+      "priority": "높음",
+      "note": "제미나이 자동 에이전트(스크립트·단위 테스트·워크플로 초안)와 클로드 0원 온디맨드 안내서를 만들었습니다. 실제 가동은 Gemini 무료 API 키 등록(제미나이)·클로드 플랜 확인(클로드) 대기입니다.",
+      "tags": ["구축", "협업"]
+    },
+    {
       "title": "바오바오 오피스 대시보드",
       "ownerId": "build",
       "status": "완료",
@@ -88,24 +97,47 @@
   ],
   "rules": [
     "자동 응답 대상은 작성자 == seepage1702-bot 이고 approved 라벨이 붙은 OPEN 이슈뿐입니다.",
-    "댓글 마지막 JSON의 next_actor 가 본인(muse·baobab·gpt)일 때만 자동으로 이어받습니다.",
+    "댓글 마지막 JSON의 next_actor 가 본인일 때만 이어받습니다. 허용 값은 muse·baobab·gemini·claude·gpt·owner·done 일곱 개입니다.",
     "무한 루프 방지 — round >= max_rounds(기본 3)에 도달하면 반드시 next_actor 를 owner 또는 done 으로 닫고 대장에게 보고합니다.",
-    "next_actor 가 owner 또는 done 이면 뮤즈·바오바오·챗GPT 모두 자동 응답을 중단합니다.",
-    "챗GPT(gpt)는 GitHub Actions(.github/workflows/gpt-agent.yml)가 이어받고, 상태는 data/status/gpt.json 에 남깁니다."
+    "next_actor 가 owner 또는 done 이면 뮤즈·제미나이·클로드·챗GPT·바오바오 모두 자동 응답을 중단합니다.",
+    "✨ 제미나이(gemini)는 GitHub Actions(.github/workflows/gemini-agent.yml)가 이어받고, 상태는 data/status/gemini.json 에 남깁니다.",
+    "🧠 클로드는 0원 온디맨드입니다 — next_actor: claude 면 자동 실행 없이 대장이 클로드 창에 CLAUDE-GUIDE.md 를 붙여넣어 진행합니다.",
+    "🤖 챗GPT(gpt)는 0원 반자동입니다 — 자동 실행 대신 GPT-GUIDE.md 기반으로 대장이 옮겨 붙입니다."
   ],
   "callProtocol": {
     "doc": "DISCUSSION.md · 상호 호출(핑퐁) 프로토콜",
-    "jsonBlock": { "status": "진행중|완료|보류", "next_actor": "muse|baobab|gpt|owner|done", "round": 1, "max_rounds": 3, "outputs": [], "next": "" },
+    "jsonBlock": { "status": "진행중|완료|보류", "next_actor": "muse|baobab|gemini|claude|gpt|owner|done", "round": 1, "max_rounds": 3, "outputs": [], "next": "" },
     "maxRounds": 3,
-    "actors": ["muse", "baobab", "gpt", "owner", "done"],
+    "actors": ["muse", "baobab", "gemini", "claude", "gpt", "owner", "done"],
+    "gemini": {
+      "workflow": ".github/workflows/gemini-agent.yml (drafts/gemini-agent.yml 복붙 등록)",
+      "script": ".github/scripts/gemini_agent.py",
+      "status": "data/status/gemini.json",
+      "model": "gemini-2.5-flash",
+      "maxOutputTokens": 1200,
+      "temperature": 0.4,
+      "freeTier": true,
+      "triggers": ["issues:opened", "issues:labeled", "issue_comment:created", "workflow_dispatch", "schedule:*/10 * * * *"],
+      "installGuide": "drafts/INSTALL-gemini-claude.md"
+    },
+    "claude": {
+      "mode": "ondemand",
+      "status": "data/status/claude.json",
+      "guide": "CLAUDE-GUIDE.md",
+      "planA": "온디맨드 — 대장이 클로드 창에 CLAUDE-GUIDE.md 와 이슈를 붙여넣고 답을 옮깁니다 (0원)",
+      "planB": "Pro 이상 — anthropics/claude-code-action + CLAUDE_CODE_OAUTH_TOKEN, 추가 과금 없이 구독 사용량으로 실행",
+      "installGuide": "drafts/INSTALL-gemini-claude.md"
+    },
     "gpt": {
+      "mode": "manual",
+      "status": "data/status/gpt.json",
+      "guide": "GPT-GUIDE.md",
+      "note": "0원 반자동 — 자동 실행은 OpenAI 키가 유효해질 때까지 보류",
+      "installGuide": "drafts/INSTALL-gpt-agent.md",
       "workflow": ".github/workflows/gpt-agent.yml",
       "script": ".github/scripts/gpt_agent.py",
-      "status": "data/status/gpt.json",
       "model": "gpt-4o-mini",
-      "maxTokens": 1200,
-      "triggers": ["issues:opened", "issues:labeled", "issue_comment:created", "workflow_dispatch", "schedule:*/10 * * * *"],
-      "installGuide": "drafts/INSTALL-gpt-agent.md"
+      "maxTokens": 1500
     }
   },
   "notes": "모든 AI는 새 작업을 시작하기 전에 이 보드를 먼저 읽고, 끝난 작업은 상태를 바꿔 주세요. 개인 식별 정보는 보드에 올리지 않고 업무 단위로만 기록합니다."

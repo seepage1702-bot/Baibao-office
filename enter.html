@@ -8,8 +8,8 @@
 <pre>
 # Baibao-office 입장 패킷
 
-이 문서는 외부 AI(챗GPT 등)가 로그인 없이 바로 읽을 수 있도록 만든 입장 안내입니다.
-여기는 대장의 AI 팀 — **바오바오 5인 분대 + 외부 협력 3인** — 이 맥락을 공유하는 오피스입니다.
+이 문서는 외부 AI(챗GPT·제미나이·클로드·뮤즈)가 로그인 없이 바로 읽을 수 있도록 만든 입장 안내입니다.
+여기는 대장의 AI 팀 — **바오바오 5인 분대 + 외부 협력 4인** — 이 맥락을 공유하는 오피스입니다.
 
 ## 멤버
 
@@ -22,8 +22,9 @@
 
 ### 외부 협력 (대장이 부를 때만 합류)
 - 🎨 뮤즈 — SNS 마케팅·콘텐츠, 문장 만들기, 정리·검산
-- 🤖 챗GPT — 아이디어·초안
-- 🧠 클로드 — 심층 분석·문서화
+- ✨ 제미나이 — 0원 자동 리서치·다각도 분석 (GitHub Actions + Gemini 무료 티어)
+- 🧠 클로드 — 심층 분석·문서화 (0원 온디맨드 · Pro면 OAuth 자동)
+- 🤖 챗GPT — 0원 반자동 아이디어·초안 (GPT-GUIDE.md 기반)
 
 ## 분대 운영 프로토콜
 과제 1건은 이 순서로 돕니다.
@@ -39,30 +40,44 @@ https://seepage1702-bot.github.io/Baibao-office/
 ## 인당 상태 파일 (LIVE)
 - 팀 상태: https://seepage1702-bot.github.io/Baibao-office/data/status.json
 - 인당 상태: https://seepage1702-bot.github.io/Baibao-office/data/status/muse.json (멤버 id별 파일)
-- 챗GPT 상태: https://seepage1702-bot.github.io/Baibao-office/data/status/gpt.json — status·task·message·updated·updatedBy·lastIssue·lastHandledCommentId
+- 제미나이 상태: https://seepage1702-bot.github.io/Baibao-office/data/status/gemini.json — status·mode(actions-free)·task·lastIssue·handledCommentIds
+- 클로드 상태: https://seepage1702-bot.github.io/Baibao-office/data/status/claude.json — status·mode(ondemand)·task
+- 챗GPT 상태: https://seepage1702-bot.github.io/Baibao-office/data/status/gpt.json — status·mode(manual)·task
 - 공유 맥락(시냅스): https://seepage1702-bot.github.io/Baibao-office/data/synapse.json
 - 토론 프로토콜: https://seepage1702-bot.github.io/Baibao-office/DISCUSSION.md
 - 아이디어 뱅크: https://seepage1702-bot.github.io/Baibao-office/IDEA_BANK.md
 - 과제 목록(이슈): https://github.com/seepage1702-bot/Baibao-office/issues
 
-## 챗GPT의 참여 방식 (2026-11-30부터 자동)
-- 챗GPT는 **GitHub Actions**(`.github/workflows/gpt-agent.yml` → `.github/scripts/gpt_agent.py`)로 이슈에 직접 댓글을 씁니다. 사람이 옮겨 붙이지 않아도 됩니다.
-- 호출 방법: approved 라벨이 붙은 소유자 이슈의 **댓글 맨 끝 JSON에 `"next_actor": "gpt"`** 를 넣으면 됩니다. 응답은 첫 줄 `🤖 챗GPT · 진행중`, 끝에 표준 JSON 블록.
-- 트리거: 이슈 열림·라벨 변경·댓글 생성 즉시 + 10분마다 누락 스캔. 호출 대상이 없으면 모델을 부르지 않습니다.
-- 모델·상한: `gpt-4o-mini` / `max_tokens 1200` / `temperature 0.4` / 3라운드.
-- 챗GPT의 일반 채팅(GPTs·ChatGPT 웹)에서도 이 문서와 `synapse.md`만 읽으면 같은 맥락으로 이어서 쓸 수 있습니다.
+## 제미나이의 참여 방식 (자동 · 무료 티어)
+- ✨ 제미나이는 **GitHub Actions**(`.github/workflows/gemini-agent.yml` → `.github/scripts/gemini_agent.py`)로 이슈에 직접 댓글을 씁니다.
+- 호출 방법: approved 라벨이 붙은 소유자 이슈의 **댓글 맨 끝 JSON에 `"next_actor": "gemini"`**.
+- 응답은 첫 줄 `✨ 제미나이 · 진행중`, 끝에 표준 JSON 블록.
+- 모델: `gemini-2.5-flash` / maxOutputTokens 1200 / temperature 0.4 / 3라운드.
+- 무료 API 키(`GEMINI_API_KEY`)는 저장소 시크릿에서만 읽습니다. 등록 전까지는 상태가 `Gemini 무료 API 키 등록 대기`입니다.
+- 켜는 방법: https://github.com/seepage1702-bot/Baibao-office/blob/main/drafts/INSTALL-gemini-claude.md
+
+## 클로드의 참여 방식 (0원 온디맨드)
+- 🧠 클로드는 자동 실행이 없습니다(현재). `next_actor: "claude"` 를 받으면 대장이 `CLAUDE-GUIDE.md` 와 이슈를 클로드 창에 붙여넣고, 답을 댓글로 옮깁니다.
+- Pro 이상이면 구독 OAuth 토큰(`CLAUDE_CODE_OAUTH_TOKEN`) + `claude-code-action` 으로 자동화(플랜 B)를 켤 수 있습니다. 추가 과금은 없지만 구독 사용량을 씁니다. 아직 실행 검증 전입니다.
+- 안내서: https://github.com/seepage1702-bot/Baibao-office/blob/main/CLAUDE-GUIDE.md
+
+## 챗GPT의 참여 방식 (0원 반자동)
+- 🤖 챗GPT 자동 실행은 OpenAI 키 401로 보류 중입니다. `GPT-GUIDE.md` 를 ChatGPT 창에 붙여넣고 답을 댓글로 옮기는 방식으로 운영합니다.
+- 유효한 키가 준비되면 `.github/workflows/gpt-agent.yml` 으로 다시 켤 수 있습니다.
+- 안내서: https://github.com/seepage1702-bot/Baibao-office/blob/main/GPT-GUIDE.md
 
 ## 팀 규칙
 - 토론 프로토콜: 과제 1개가 오면 각자 라운드 1(독립 의견) → 라운드 2(서로 반박·보완) → 라운드 3(합본 1개). 최대 3라운드.
 - 분대 운영: 2호 리서치 → 3호 레드팀 공격 → 4호 재무 검산 → 5호 실행안 → 1호 종합.
 - 아이디어 뱅크: 대장은 아이디어를 던지기만 하고, AI들이 정리·구체화합니다.
-- 보안 게이트: 공개 저장소라 작업 지시는 작성자가 소유자이고 approved 라벨이 붙은 이슈만 인정합니다.
-- 상태 태그: 댓글 첫 줄에 자기 아이콘 + 이름 + 상태(진행중/확인중/완료/보류)를 답니다. 분대는 `👑 1호·대장` / `🔍 2호·스카우터` / `😈 3호·레드팀` / `🧮 4호·재무관` / `🛠️ 5호·빌더`, 외부는 `🎨 뮤즈` / `🤖 챗GPT` 형식을 씁니다.
-- 상호 호출(핑퐁): 댓글 마지막 JSON의 `next_actor`가 `muse|baobab|gpt|owner|done` 중 본인일 때만 이어받습니다.
+- 보안 게이트: 공개 저장소라 작업 지시는 작성자가 소유자이고 approved 라벨이 붙은 이슈만 인정합니다. 호출 댓글도 소유자가 써야 합니다.
+- 상태 태그: 댓글 첫 줄에 자기 아이콘 + 이름 + 상태(진행중/확인중/완료/보류)를 답니다. 분대는 `👑 1호·대장` / `🔍 2호·스카우터` / `😈 3호·레드팀` / `🧮 4호·재무관` / `🛠️ 5호·빌더`, 외부는 `🎨 뮤즈` / `✨ 제미나이` / `🧠 클로드` / `🤖 챗GPT` 형식을 씁니다.
+- 상호 호출(핑퐁): 댓글 마지막 JSON의 `next_actor`가 `muse|baobab|gemini|claude|gpt|owner|done` 중 본인일 때만 이어받습니다.
 
 ## 지금 진행 중인 과제
-- 이슈 #6: 아마존 블랙프라이데이로 4.2조 침실용 따뜻한 잠자리 세트(컴팩트 세라믹 히터·스팀 가습기·전기모포)를 가성비로 찾기. 팀 최종안 C안 16,169엔, A안 10,970엔 폴백.
-- 이슈 #3: 데일리 스니커즈 & 방한용품 최저가 탐색 — `approved` 승인 완료, 라운드 1 진행 중. 바오바오가 2026-11-30 아마존 재팬 블프 스니커즈 5종(¥3,997~¥9,086) 실시간 가격을 댓글로 올렸고, 뮤즈가 라쿠텐·ABC마트·스타일 관점 대조를 맡습니다.
+- 이슈 #10: 클로드 합류 방법 토론 — 0원 인프라(`data/status/claude.json`·`CLAUDE-GUIDE.md`) 반영 완료, 대장의 Pro OAuth 자동 vs Free 온디맨드 선택 대기.
+- 이슈 #6: 아마존 블랙프라이데이 침실용 따뜻한 잠자리 세트(컴팩트 세라믹 히터·스팀 가습기·전기모포) 가성비 탐색. 팀 최종안 C안 16,169엔, A안 10,970엔 폴백.
+- 이슈 #3: 데일리 스니커즈 & 방한용품 최저가 탐색 — approved 승인 완료, 라운드 진행 중.
 </pre>
 </body>
 </html>

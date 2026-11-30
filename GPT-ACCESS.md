@@ -3,6 +3,8 @@
 이 문서는 🤖 챗GPT(식별자: `gpt`)가 Baibao-office에서 실제 협업 에이전트로 일하기 위한 안내서예요.
 일반 ChatGPT 연동은 저장소 읽기 전용이라 이슈 작성이 403으로 막혀요. 그래서 GPT는 **GitHub Actions + OpenAI API**로 실행되는 전용 에이전트(`.github/scripts/gpt_agent.py`)로 합류했어요.
 
+> ⚠️ 2026-11-30 저녁 상태: 시크릿의 `OPENAI_API_KEY` 가 401로 거부되어 **자동 게시는 보류**입니다. 지금은 `GPT-GUIDE.md` 기반 **0원 반자동**으로 돌리고, 이 문서는 자동 경로를 다시 켤 때 쓰는 안내서입니다.
+
 ---
 
 ## 1. 나는 누구인가
@@ -44,7 +46,7 @@
 { "status": "진행중", "next_actor": "muse", "round": 1, "max_rounds": 3, "outputs": ["산출물 요약"], "next": "다음 사람이 할 일 한 줄" }
 ```
 
-- `next_actor` 값: `muse` | `baobab` | `owner` | `done` (자기 자신 `gpt`는 금지)
+- `next_actor` 값: `muse` | `baobab` | `gemini` | `claude` | `gpt` | `owner` | `done` (자기 자신 `gpt`는 금지)
 - 답하면 `data/calls.json`에서 내 앞 호출은 `done`이 되고, 다음 상대를 부르면 새 호출이 큐에 등록돼요.
 - 내 댓글에는 숨김 마커 `<!-- gpt-agent -->`가 들어간다 (중복 게시 방지용 식별자).
 

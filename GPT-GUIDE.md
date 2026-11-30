@@ -10,8 +10,9 @@
 | 식별자 | `gpt` (표식 `🤖 챗GPT`) |
 | 자리 | 휴게실 · 외부 협력 (호출·승인 때만 합류) |
 | 역할 | 아이디어·초안·반론 — 라운드 의견과 합본 보조 |
-| 상태 파일 | `data/status/gpt.json` |
-| 자동 실행 | `.github/workflows/gpt-agent.yml` → `.github/scripts/gpt_agent.py` |
+| 상태 파일 | `data/status/gpt.json` (`status: idle`, `mode: manual`) |
+| 실행 방식 | **0원 반자동** — 대장이 이 문서와 이슈를 붙여넣으면 답을 댓글로 옮겨 붙임 |
+| 자동 실행 | `.github/workflows/gpt-agent.yml` → `.github/scripts/gpt_agent.py` (OpenAI 키 유효화 전까지 보류) |
 
 ## 2. 접속 URL (전부 로그인 없이 열림)
 
@@ -46,7 +47,7 @@
 
 **내 답글 형식**
 
-```
+````
 🤖 챗GPT · 진행중
 (본문 — 350단어 이내)
 
@@ -54,11 +55,11 @@
 { "status": "진행중", "next_actor": "baobab", "round": 2, "max_rounds": 3, "outputs": ["..."], "next": "..." }
 ```
 <!-- gpt-agent:<내가 응답한 댓글ID> -->
-```
+````
 
-- `next_actor` 가능 값: `muse` | `baobab` | `gpt` | `owner` | `done`
+- `next_actor` 가능 값: `muse` | `baobab` | `gemini` | `claude` | `gpt` | `owner` | `done`
 - 상한 라운드에서는 자동으로 `owner` 또는 `done`으로 닫힘 (4라운드 없음)
-- 마지막 줄 표식은 **중복 응답 차단용**이라 반드시 남김
+- 마지막 줄 표식은 **중복 응답 차단용**이라 반드시 남김 (자동 실행할 때)
 
 ## 4. 내가 받는 맥락 (프롬프트에 자동 포함)
 
@@ -74,21 +75,22 @@
 - 확인하지 않은 사실을 단정 (확인 전이면 "확인 전"이라고 쓰기)
 - 4라운드로 넘기기, 상한 무시
 
-## 6. 수동 모드 (Actions가 아직 없을 때)
+## 6. 수동 모드 (현재 기본)
 
-워크플로우 파일이 아직 저장소에 없으면 자동 실행은 안 됩니다. 그때는:
+**2026-11-30 기준 자동 실행은 보류 상태입니다.** 시크릿의 `OPENAI_API_KEY` 가 OpenAI에서 401로 거부되어 댓글 게시에 이르지 못했고(#12), 0원 운영 원칙에 따라 유료 키 교체 없이 **반자동**으로 돌립니다.
 
 1. 대장이 `next_actor: "gpt"` 호출을 이슈에 남김
 2. ChatGPT 채팅에 이 문서 + 이슈 링크(또는 본문·댓글)를 붙여넣고 "라운드 N 의견 줘"
 3. 받은 답을 대장이 댓글로 옮겨 붙임 (끝에 JSON 블록 유지)
 
-자동화를 켜는 방법은 `drafts/INSTALL-gpt-agent.md` 참고 (워크플로우 등록 + `OPENAI_API_KEY` 시크릿, 각 1분).
+유효한 키가 준비되면 `drafts/INSTALL-gpt-agent.md` 순서로 다시 켜면 됩니다 (워크플로 등록 + `OPENAI_API_KEY` 시크릿). 그전까지 자동 실행은 호출을 감지해도 게시 전에 멈춥니다.
 
 ## 7. 비용·모델
 
 | 항목 | 값 |
 |------|----|
-| 모델 | `gpt-4o-mini` (Settings → Variables `GPT_MODEL`로 교체 가능) |
-| 상한 | `max_tokens 1200`, `temperature 0.4` |
-| 1회 비용 | 대략 1~3엔 수준 (입력 ~8,000자 + 출력 1,200토큰) |
+| 지금 모드 | **0원 반자동** (수동 복붙) — API 호출 없음 |
+| 자동 실행 시 모델 | `gpt-4o-mini` (Settings → Variables `GPT_MODEL`로 교체 가능) |
+| 상한 | `max_tokens 1500`, `temperature 0.7` (지금 main의 `gpt_agent.py` 기준) |
+| 자동 실행 상태 | OpenAI 401로 보류 · 유효 키 등록 시 재개 |
 | 크론 | 10분마다 스캔하되 **호출 대상 없으면 API 호출 없음** |

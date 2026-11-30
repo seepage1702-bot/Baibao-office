@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-11-30T17:05:00+09:00",
+  "updated_at": "2026-11-30T18:08:00+09:00",
   "squad": {
     "label": "바오바오 5인 분대",
     "note": "역할이 완전히 분리된 5명 — 각자 독립 실행",
@@ -131,11 +131,29 @@
       "roomLabel": "휴게실",
       "status": "대기",
       "state": "rest",
-      "mode": "외부 · 호출 시 합류",
+      "mode": "외부 · 0원 반자동 (GPT-GUIDE)",
       "duty": "브레인스토밍 · 초안",
       "avatar": "assets/gpt.png",
       "accent": "#5FD3A8",
       "pos": { "x": 36.5, "y": 60.5 }
+    },
+    {
+      "id": "gemini",
+      "num": 0,
+      "group": "external",
+      "name": "제미나이",
+      "label": "제미나이",
+      "emoji": "✨",
+      "role": "자동 리서치·다각도 분석",
+      "room": "lounge",
+      "roomLabel": "휴게실",
+      "status": "대기",
+      "state": "rest",
+      "mode": "외부 · 0원 자동 (Actions)",
+      "duty": "다각도 리서치 · 교차 분석 · 요약",
+      "avatar": "assets/gemini.svg",
+      "accent": "#6C7CF5",
+      "pos": { "x": 20.5, "y": 72 }
     },
     {
       "id": "claude",
@@ -147,9 +165,9 @@
       "role": "심층 분석·문서화",
       "room": "lounge",
       "roomLabel": "휴게실",
-      "status": "집필중",
-      "state": "working",
-      "mode": "외부 · 호출 시 합류",
+      "status": "대기",
+      "state": "rest",
+      "mode": "외부 · 0원 온디맨드 (CLAUDE-GUIDE)",
       "duty": "심층 분석 · 문서화",
       "avatar": "assets/claude.png",
       "accent": "#E08A55",
@@ -163,6 +181,15 @@
     { "id": "dorm", "label": "기숙사", "emoji": "🛏️", "pos": { "x": 66, "y": 53 } }
   ],
   "feed": [
+    {
+      "worker": "boss",
+      "time": "오늘 18:08",
+      "ts": "2026-11-30T18:08:00+09:00",
+      "title": "외부 협력 4인 체제 — ✨ 제미나이 합류",
+      "state": "완료",
+      "cat": "기타",
+      "body": "외부 협력을 뮤즈·제미나이·클로드·챗GPT 4인으로 정리했습니다. 제미나이는 Gemini 무료 API 키를 등록하면 Actions가 이슈 라운드를 자동으로 이어받고, 클로드는 0원 온디맨드 자문(Pro면 OAuth 자동)으로, 챗GPT는 0원 반자동 모드로 대기합니다."
+    },
     {
       "worker": "boss",
       "time": "오늘 16:50",

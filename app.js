@@ -72,8 +72,20 @@ const LIVE_ONLY = {
   gpt: {
     id: 'gpt', num: 0, group: 'external', name: '챗GPT', label: '챗GPT', emoji: '🤖',
     role: '아이디어·초안', room: 'lounge', roomLabel: '휴게실', status: '대기', state: 'rest',
-    mode: '외부 · 호출 시 합류 (Actions)', duty: '브레인스토밍 · 초안',
+    mode: '외부 · 0원 반자동 (GPT-GUIDE)', duty: '브레인스토밍 · 초안',
     avatar: 'assets/gpt.png', accent: '#5FD3A8', pos: { x: 36.5, y: 60.5 }
+  },
+  gemini: {
+    id: 'gemini', num: 0, group: 'external', name: '제미나이', label: '제미나이', emoji: '✨',
+    role: '자동 리서치·다각도 분석', room: 'lounge', roomLabel: '휴게실', status: '대기', state: 'rest',
+    mode: '외부 · 0원 자동 (Actions)', duty: '다각도 리서치 · 교차 분석 · 요약',
+    avatar: 'assets/gemini.svg', accent: '#6C7CF5', pos: { x: 20.5, y: 72 }
+  },
+  claude: {
+    id: 'claude', num: 0, group: 'external', name: '클로드', label: '클로드', emoji: '🧠',
+    role: '심층 분석·문서화', room: 'lounge', roomLabel: '휴게실', status: '대기', state: 'rest',
+    mode: '외부 · 0원 온디맨드 (CLAUDE-GUIDE)', duty: '심층 분석 · 문서화',
+    avatar: 'assets/claude.png', accent: '#E08A55', pos: { x: 35, y: 72 }
   }
 };
 
@@ -188,7 +200,7 @@ function renderOffice() {
       const sep = el('li', `roster-sep ${g}`);
       sep.innerHTML = g === 'squad'
         ? '<b>👑 바오바오 5인 분대</b><span>독립 실행 · 서로 토론</span>'
-        : '<b>🎨 외부 협력</b><span>호출 · 승인 시 합류</span>';
+        : '<b>✨ 외부 협력</b><span>호출 · 승인 시 합류</span>';
       roster.appendChild(sep);
     }
     const li = el('li', 'member');
@@ -319,7 +331,9 @@ function showMemberFeed(m) {
 /* ── 팀 문서 뷰어 (DISCUSSION.md · IDEA_BANK.md · enter.html) ── */
 const DOC_LIST = [
   { key: 'discussion', path: 'DISCUSSION.md', emoji: '💬', title: 'DISCUSSION', desc: '토론 프로토콜 · 3라운드', short: '토론 규칙' },
-  { key: 'gpt', path: 'GPT-GUIDE.md', emoji: '🤖', title: 'GPT-GUIDE', desc: '챗GPT 협업 환경 · 호출 규약', short: '챗GPT 가이드' },
+  { key: 'gemini', path: 'GEMINI-GUIDE.md', emoji: '✨', title: 'GEMINI-GUIDE', desc: '제미나이 자동 협업 · 무료 티어', short: '제미나이 가이드' },
+  { key: 'claude', path: 'CLAUDE-GUIDE.md', emoji: '🧠', title: 'CLAUDE-GUIDE', desc: '클로드 0원 온디맨드 · 호출 규약', short: '클로드 가이드' },
+  { key: 'gpt', path: 'GPT-GUIDE.md', emoji: '🤖', title: 'GPT-GUIDE', desc: '챗GPT 0원 반자동 · 호출 규약', short: '챗GPT 가이드' },
   { key: 'ideas', path: 'IDEA_BANK.md', emoji: '💡', title: 'IDEA_BANK', desc: '아이디어 뱅크 · 정리 규칙', short: '아이디어' },
   { key: 'enter', path: 'enter.html', emoji: '🚪', title: 'enter.html', desc: 'AI 입장 패킷 · 로그인 없이', short: '입장 패킷' }
 ];
@@ -415,7 +429,7 @@ function renderSynapse() {
   // 📡 상호 호출(핑퐁) 규칙
   const rules = s.rules || [];
   const proto = s.callProtocol || {};
-  const block = proto.jsonBlock || { status: '진행중|완료|보류', next_actor: 'muse|baobab|owner|done', round: 1, max_rounds: 3, outputs: [], next: '' };
+  const block = proto.jsonBlock || { status: '진행중|완료|보류', next_actor: 'muse|baobab|gemini|claude|gpt|owner|done', round: 1, max_rounds: 3, outputs: [], next: '' };
   const ruleCard = el('div', 'proj');
   ruleCard.innerHTML = `
     <div class="proj-top">
@@ -487,7 +501,8 @@ function synapseText() {
   })();
   const lines = [];
   lines.push(`🧠 바오바오 공유 시냅스 (${stamp} 기준)`);
-  lines.push('바오바오 5인 분대 + 외부 협력 3인 · 개인정보 없는 공용 맥락');
+  const extCount = state.team.filter(m => m.group === 'external').length;
+  lines.push(`바오바오 5인 분대 + 외부 협력 ${extCount}인 · 개인정보 없는 공용 맥락`);
   lines.push('────────────────────────');
   lines.push('[지금 진행 중]');
   (s.projects || []).forEach((p, i) => {
@@ -589,7 +604,7 @@ function issueWorker(it) {
     '3호': 'red', '레드팀': 'red', '바오바오 3호': 'red',
     '4호': 'fin', '재무관': 'fin', '바오바오 4호': 'fin',
     '5호': 'build', '빌더': 'build', '바오바오 5호': 'build',
-    '뮤즈': 'muse', '챗GPT': 'gpt', '클로드': 'claude'
+    '뮤즈': 'muse', '챗GPT': 'gpt', '클로드': 'claude', '제미나이': 'gemini', '제미니': 'gemini'
   };
   for (const [name, id] of Object.entries(map)) if (labels.includes(name)) return id;
   return 'boss';
@@ -719,6 +734,7 @@ const ASSIGNEES = [
   { id: 'fin', name: '재무관', short: '4호', emoji: '🧮' },
   { id: 'build', name: '빌더', short: '5호', emoji: '🛠️' },
   { id: 'muse', name: '뮤즈', short: '뮤즈', emoji: '🎨' },
+  { id: 'gemini', name: '제미나이', short: '제미나이', emoji: '✨' },
   { id: 'gpt', name: '챗GPT', short: '챗GPT', emoji: '🤖' },
   { id: 'claude', name: '클로드', short: '클로드', emoji: '🧠' }
 ];

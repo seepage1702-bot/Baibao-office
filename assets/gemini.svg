@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-label="제미나이">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4C6FFF"/>
+      <stop offset="0.55" stop-color="#7B5BF2"/>
+      <stop offset="1" stop-color="#B44CE0"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.62">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="320" height="320" fill="url(#g)"/>
+  <rect width="320" height="320" fill="url(#glow)"/>
+  <circle cx="160" cy="152" r="118" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="6"/>
+  <path d="M160 62 C168 118 176 126 232 134 C176 142 168 150 160 206 C152 150 144 142 88 134 C144 126 152 118 160 62 Z"
+        fill="#FFFFFF"/>
+  <path d="M238 214 C241 233 244 236 263 239 C244 242 241 245 238 264 C235 245 232 242 213 239 C232 236 235 233 238 214 Z"
+        fill="#FFFFFF" fill-opacity="0.85"/>
+</svg>
