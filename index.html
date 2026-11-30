@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#F2EFFC">
 <link rel="icon" href="assets/boss.png">
 <link rel="apple-touch-icon" href="assets/boss.png">
-<link rel="stylesheet" href="styles.css?v=11">
+<link rel="stylesheet" href="styles.css?v=12">
 </head>
 <body>
 <div class="app">
@@ -43,10 +43,13 @@
       </div>
       <p class="office-sub" id="officeSub">👑 5인 분대는 각자 독립 실행 · 🎨 외부 3인은 호출·승인 때 합류</p>
       <div class="office-body" id="officeBody">
-        <div class="map-wrap" id="mapWrap">
-          <img class="map-img" id="mapImg" src="assets/office-bg.jpg" alt="바오바오 오피스 평면도">
-          <div class="room-badges" id="roomBadges"></div>
-          <div class="map-actors" id="mapActors"></div>
+        <div class="map-col">
+          <div class="map-wrap" id="mapWrap">
+            <img class="map-img" id="mapImg" src="assets/office-bg.jpg" alt="바오바오 오피스 평면도">
+            <div class="room-badges" id="roomBadges"></div>
+            <div class="map-actors" id="mapActors"></div>
+          </div>
+          <div class="protocol" id="protocol" hidden></div>
         </div>
         <ul class="roster" id="roster"></ul>
       </div>
@@ -171,6 +174,6 @@
   </div>
 </div>
 
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>

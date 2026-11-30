@@ -153,6 +153,11 @@ a{color:inherit}
 .member .m-state{font-size:10px;font-weight:700;color:#8C84A6;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 .map-wrap{position:relative;border-radius:16px;overflow:hidden;background:#F6EFE2;box-shadow:inset 0 0 0 1px rgba(214,190,150,.5)}
+.map-col{min-width:0;display:flex;flex-direction:column;gap:8px}
+.protocol{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:0 2px}
+.protocol .plabel{font-size:9.5px;font-weight:900;color:#B0913F;letter-spacing:.02em;margin-right:2px}
+.protocol .pstep{font-size:9.5px;font-weight:800;color:#6B5DA8;background:#F4EFFE;border-radius:999px;padding:3px 7px;white-space:nowrap}
+.protocol .parrow{font-size:9.5px;font-weight:800;color:#BFB2E0}
 .map-img{width:100%;height:auto;display:block}
 .room-badges{position:absolute;inset:0;pointer-events:none}
 .room-badge{
@@ -376,7 +381,7 @@ a{color:inherit}
 .sheet-hint b{color:#5F5878}
 
 @media (min-width:640px){
-  .office-body{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+  .office-body{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
   .roster{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:400px){

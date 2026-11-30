@@ -211,6 +211,16 @@ function renderOffice() {
     a.addEventListener('click', () => openMember(m));
     actors.appendChild(a);
   });
+
+  // 분대 운영 순서 — 평면도 아래에 한 줄로
+  const proto = $('#protocol');
+  const steps = (state.squad && state.squad.protocol) || [];
+  if (proto) {
+    proto.hidden = !steps.length;
+    proto.innerHTML = steps.length
+      ? `<span class="plabel">분대 순서</span>${steps.map((s, i) => `${i ? '<span class="parrow">→</span>' : ''}<span class="pstep">${esc(s)}</span>`).join('')}`
+      : '';
+  }
 }
 
 function memberItems(m) {
