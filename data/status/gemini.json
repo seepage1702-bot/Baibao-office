@@ -8,27 +8,26 @@
   "mode": "actions-free",
   "task": "#18 라운드 3 완료 · 다음 owner",
   "message": "대장 최종 승인 및 합본 확정",
-  "updated": "2026-11-30T22:16+09:00",
+  "updated": "2026-11-30T22:22+09:00",
   "updatedBy": "gemini",
   "lastIssue": 18,
   "handledCommentIds": [
     "7274264615",
     "7278188525",
-    "7279589565"
+    "7279589565",
+    "7279686736"
   ],
   "lastModel": "gemini-3.5-flash-lite",
-  "lastCommentUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/18#issuecomment-7279597937",
+  "lastCommentUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/18#issuecomment-7279742364",
   "lastBlock": {
     "status": "완료",
     "next_actor": "owner",
     "round": 3,
     "max_rounds": 3,
     "outputs": [
-      "유학생 NISA/증권사 개설 조건 리서치",
-      "귀국 후 한국 과세 기준 확인",
-      "17.64% 상환 우선론 최종 동의"
+      "최종 토론 결과 요약 및 상환 우선·적립식 인덱스 합본 동의"
     ],
     "next": "대장 최종 승인 및 합본 확정"
   },
-  "lastHandledCommentId": 7279589565
+  "lastHandledCommentId": 7279686736
 }
