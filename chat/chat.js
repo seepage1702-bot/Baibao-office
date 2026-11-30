@@ -231,7 +231,9 @@
     if (cfg && cfg.url && cfg.anonKey && cfg.roomKey) {
       state.config = cfg;
       if (cfg.title) el.roomTitle.textContent = cfg.title;
-      return true;
+      /* ⚙️에서 「데모 모드로 사용」을 누른 설정은 자동 연결하지 않습니다
+         (값은 남겨 둬서 ⚙️를 열면 그대로 채워 있습니다) */
+      return !cfg.demo;
     }
     return false;
   }
@@ -1281,6 +1283,11 @@
     stopPolling();
     state.client = null;
     state.channel = null;
+    /* 다음에 열 때 자동 연결을 시도하지 않도록 표시만 남깁니다 (입력값은 보존) */
+    if (state.config) {
+      state.config.demo = true;
+      writeJSON(LS_CONFIG, state.config);
+    }
     state.messages = readJSON(LS_DEMO, null) || seedDemo();
     if (!state.messages.length) state.messages = seedDemo();
     renderMessages();
