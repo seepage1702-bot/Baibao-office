@@ -123,7 +123,7 @@ a{color:inherit}
 .roster-sep.external span{color:#A79FC4}
 .member{
   display:flex;align-items:center;gap:8px;
-  background:#fff;border-radius:14px;padding:7px 8px;
+  background:#fff;border-radius:14px;padding:5px 8px;
   box-shadow:0 1px 6px rgba(120,95,40,.07);
   border:1px solid rgba(243,231,206,.9);
   min-width:0;
@@ -147,7 +147,7 @@ a{color:inherit}
 .member .dot.working{background:var(--green)}
 .member .dot.busy{background:var(--orange)}
 .member .dot.rest{background:#B6B2C4}
-.member .m-txt{min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.member .m-txt{min-width:0;display:flex;flex-direction:column;line-height:1.2}
 .member .m-name{font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .member .m-room{font-size:10.5px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .member .m-state{font-size:10px;font-weight:700;color:#8C84A6;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -381,7 +381,7 @@ a{color:inherit}
 .sheet-hint b{color:#5F5878}
 
 @media (min-width:640px){
-  .office-body{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+  .office-body{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
   .roster{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:400px){
