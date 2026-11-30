@@ -389,8 +389,20 @@ def call_openai(context):
         },
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=120) as resp:
-        d = json.loads(resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            d = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        # 키 값 자체는 절대 로그에 남기지 않고, 오류 코드/유형만 남긴다
+        code = etype = "?"
+        try:
+            err = json.loads(e.read().decode("utf-8", "replace")).get("error", {})
+            code = err.get("code") or code
+            etype = err.get("type") or etype
+        except Exception:
+            pass
+        raise RuntimeError(
+            f"OpenAI 호출 실패: HTTP {e.code} code={code} type={etype}")
     return d["choices"][0]["message"]["content"]
 
 
@@ -447,10 +459,14 @@ def process_issue(num):
         log(f"[DRY_RUN] 프롬프트 조립 완료: {len(ctx)}자 (OpenAI 호출·게시 생략)")
         return True
     update_status("working", f"#{num} 토론 라운드 {new_round} 작성 중", num)
-    context = build_context(issue, comments, new_round, need)
-    raw = call_openai(context)
-    body, next_actor, need_text = finalize_reply(raw, new_round, max_rounds)
-    url = post_comment(num, body)
+    try:
+        context = build_context(issue, comments, new_round, need)
+        raw = call_openai(context)
+        body, next_actor, need_text = finalize_reply(raw, new_round, max_rounds)
+        url = post_comment(num, body)
+    except Exception:
+        update_status("rest", f"#{num} 처리 실패 — Actions 로그 확인", num)
+        raise
     log(f"이슈 #{num} 라운드 {new_round} 게시 완료: {url}")
     update_calls(num, next_actor, need_text)
     update_status("done", f"#{num} 라운드 {new_round} 게시 완료", num)
