@@ -28,7 +28,7 @@ body{
   font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Hiragino Sans","Segoe UI",Roboto,sans-serif;
   font-size:15px;
   line-height:1.45;
-  padding-bottom:calc(92px + var(--safe-b));
+  padding-bottom:calc(196px + var(--safe-b));
   -webkit-font-smoothing:antialiased;
 }
 img{display:block;max-width:100%}
@@ -258,9 +258,11 @@ a{color:inherit}
 /* ── 지시 입력 ── */
 .composer-wrap{
   position:sticky;bottom:calc(74px + var(--safe-b));z-index:25;
-  margin:14px -2px 0;padding:10px 8px 8px;
-  background:linear-gradient(180deg,rgba(242,239,252,0) 0%,rgba(242,239,252,.92) 40%,#F2EFFC 100%);
+  margin:20px -2px 0;padding:10px 8px 10px;
+  background:linear-gradient(180deg,rgba(242,239,252,.92) 0%,#F2EFFC 38%,#F2EFFC 100%);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   border-radius:22px 22px 0 0;
+  box-shadow:0 -10px 24px rgba(60,40,130,.06);
 }
 .assignee-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:7px;scrollbar-width:none}
 .assignee-row::-webkit-scrollbar{display:none}
@@ -336,9 +338,9 @@ a{color:inherit}
 
 @media (max-width:400px){
   .office-body{grid-template-columns:1fr}
-  .roster{flex-direction:row;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
-  .roster::-webkit-scrollbar{display:none}
-  .member{flex:0 0 auto;min-width:132px}
+  .roster{display:grid;grid-template-columns:1fr 1fr;gap:6px;overflow:visible;padding-bottom:0}
+  .member{min-width:0}
+  .member:last-child{grid-column:1 / -1}
   .actor{width:30px;height:30px}
   .brand-line h1{font-size:17.5px}
   .icon-btn{width:31px;height:31px}
