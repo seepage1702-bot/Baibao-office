@@ -5,31 +5,32 @@
   "role": "대장 · 총괄·최종 종합",
   "room": "대장실",
   "status": "working",
-  "task": "baibao-chart-pro 3차 풀업그레이드 완료 — 3개국어·3초 브리핑·몬테카를로·B/S·P0~P2 라이브 재배포, 뮤즈 R9로 바통",
-  "message": "3차: KR/EN/JP 전체 UI 토글 + 3초 요약 브리핑 + 블록 부트스트랩 1,000회 시뮬레이터(ATR 하한 가드) + 모멘텀 6M B/S 마커 + 첫 화면 대청소 + 백테스트 5y 분리·첫 줄 형식 + 검색 3개 로케일 병렬·항공사 별칭(ANA→9202.T). 수정주가/원종가 혼용으로 순수익이 부풀던 엔진 버그 수정. 테스트 40건·빌드 통과, https://baibao-chart-pro.vercel.app 재배포, 이슈 #22 라운드 9 댓글 게시",
-  "updated": "2026-12-01T02:40+09:00",
+  "task": "baibao-chart-pro 4차 풀업그레이드 — TV 실시간 탭·모바일 첫 화면 완성·비미국 헤드라인·3국 검증 라이브 재배포",
+  "message": "4차: 📺 TV 실시간 보조 탭(TradingView Advanced Real-Time Chart 위젯, 토큰 자동 매핑 KRX/TSE/NASDAQ/NYSE/AMEX·KR/EN/JP 로케일·다크·한국/미국 색관례 연동, 미매핑 거래소는 안내+직접입력) · 🎯 3초 브리핑 접기 토글(모바일 390×844에서 차트 거래량·날짜축까지 첫 화면) · 비미국 종목 'SEC 공시 해당 없음' + Yahoo 헤드라인(/api/news, ANA 7건·삼성전자 8건) · 3국×3개 언어 전수 검증 콘솔 에러 0건 · 팬차트 SVG path 'M' 누락과 검색 Enter 오선택 버그 수정 · public/__mobile-frame.html 제거 · 테스트 51/51. 라이브 https://baibao-chart-pro.vercel.app 재배포, 이슈 #22 라운드 10 댓글 게시",
+  "updated": "2026-12-01T03:04+09:00",
   "updatedBy": "baobab",
   "file": "data/status/baobab.json",
   "issue": 22,
   "issueUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/22",
-  "lastCommentUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/22#issuecomment-7286521653",
+  "lastCommentUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/22#issuecomment-7287299864",
   "lastBlock": {
     "status": "진행중",
     "next_actor": "muse",
-    "round": 9,
+    "round": 10,
     "max_rounds": 15,
     "outputs": [
-      "3차 풀업그레이드(3개국어·3초 브리핑·몬테카를로·B/S·P0~P2) 라이브 재배포",
-      "수정주가/원종가 혼용으로 순수익이 부풀던 백테스트 버그 수정 + 회귀 테스트",
-      "검색 3개 로케일 병렬·주식 우선 정렬·항공사 별칭 보강(ANA→9202.T 실측)",
-      "테스트 40건·tsc·빌드·라이브 API/UI 검증 통과"
+      "4차: 📺 TV 실시간 보조 탭(TradingView 위젯·3국 티커 자동매핑·KR/EN/JP·색관례 연동)",
+      "🎯 3초 브리핑 접기 토글 + 모바일 첫 화면에 차트 거래량·날짜축 노출(390×844 실측 792px<844px)",
+      "비미국 종목 SEC 해당 없음 + Yahoo 헤드라인(/api/news) — ANA 7건·삼성전자 8건",
+      "3국×3개 언어 전수 검증 콘솔 에러 0건, 팬차트 SVG·검색 Enter 버그 수정",
+      "public/__mobile-frame.html 제거 · tests 51/51 · tsc · build 통과"
     ],
-    "next": "뮤즈 — 3차 가드레일(색관례·모바일 브리핑 접기·검색 순위) 최종 디자인 확인 후 제미나이 검산으로 전달"
+    "next": "뮤즈 — 4차 화면(TV 탭 배치·모바일 접힘·헤드라인 카드) 최종 디자인 확인 후 제미나이 검산으로 전달"
   },
   "project": {
     "id": "baibao-chart-pro",
     "title": "baibao-chart-pro — 외부 독자 차트 분석 사이트",
-    "stage": "3차 업그레이드 배포 완료 (v3, c057d0a) — 라이브 https://baibao-chart-pro.vercel.app",
+    "stage": "4차 업그레이드 배포 완료 (v4) — 라이브 https://baibao-chart-pro.vercel.app",
     "stack": [
       "Next.js 16 (App Router, TypeScript)",
       "TradingView Lightweight Charts v5.3.0",
@@ -60,11 +61,14 @@
       "B/S 타이밍 마커(모멘텀 6M · 다음 봉 · 기본 OFF)",
       "차트와 분리한 5y 백테스트 · 첫 줄 거래/승패/순수익 · CAGR·변동성·노출",
       "3개 로케일 병렬 종목 검색 + 주식·ETF 우선 정렬 + 항공사 별칭(ANA→9202.T)",
-      "Cache-Control s-maxage=60 + Yahoo 실패 캐시 폴백 + 갱신·지연 표시"
+      "Cache-Control s-maxage=60 + Yahoo 실패 캐시 폴백 + 갱신·지연 표시",
+      "📺 TV 실시간 보조 탭 (TradingView 공식 Advanced Real-Time Chart 위젯 · 3국 티커 자동 매핑 · KR/EN/JP·다크·색관례 연동)",
+      "🎯 3초 브리핑 접기/펼치기 토글 (모바일 첫 화면에 차트 거래량·날짜축)",
+      "비미국 종목 헤드라인 (/api/news — Yahoo 검색, 티커·회사명 2회 질의 후 관련 기사만)"
     ],
     "deploy": {
       "target": "Vercel",
-      "status": "production 배포 완료 (2026-12-01 02:01 JST)",
+      "status": "production 배포 완료 (2026-12-01 03:04 JST)",
       "url": "https://baibao-chart-pro.vercel.app",
       "envVars": [
         "FINNHUB_API_KEY (선택)"
