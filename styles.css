@@ -28,7 +28,7 @@ body{
   font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Hiragino Sans","Segoe UI",Roboto,sans-serif;
   font-size:15px;
   line-height:1.45;
-  padding-bottom:calc(196px + var(--safe-b));
+  padding-bottom:calc(232px + var(--safe-b));
   -webkit-font-smoothing:antialiased;
 }
 img{display:block;max-width:100%}
@@ -257,12 +257,12 @@ a{color:inherit}
 
 /* ── 지시 입력 ── */
 .composer-wrap{
-  position:sticky;bottom:calc(74px + var(--safe-b));z-index:25;
-  margin:20px -2px 0;padding:10px 8px 10px;
-  background:linear-gradient(180deg,rgba(242,239,252,.92) 0%,#F2EFFC 38%,#F2EFFC 100%);
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-  border-radius:22px 22px 0 0;
-  box-shadow:0 -10px 24px rgba(60,40,130,.06);
+  position:fixed;left:0;right:0;bottom:calc(68px + var(--safe-b));z-index:26;
+  max-width:760px;margin:0 auto;padding:10px 12px 9px;
+  background:#FBFAFF;
+  border-top:1px solid #EEEAFA;
+  border-radius:20px 20px 0 0;
+  box-shadow:0 -10px 26px rgba(60,40,130,.09);
 }
 .assignee-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:7px;scrollbar-width:none}
 .assignee-row::-webkit-scrollbar{display:none}
