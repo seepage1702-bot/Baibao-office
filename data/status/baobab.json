@@ -6,26 +6,25 @@
   "room": "대장실",
   "status": "idle",
   "task": "baibao-chart-pro 5차 최종 완성판(v5) — 관심종목 원클릭·최근 검색 칩·3개 국어 전수 점검·TV↔퀀트 스크롤 고정 배포 완료 · 이슈 #22 종료 보고(owner)",
-  "message": "5차 최종 마무리: ⭐ 관심종목 원클릭(헤더★·워치리스트★·히트맵×) + localStorage(bcp.watch.v1) 유지 — 사용자가 비운 빈 목록도 존중 · 최근 검색 칩 6개(검색 드롭다운·워치리스트 카드, bcp.recent.v1) · 🌐 3개 국어 전수: TV AST 스캔 도구(tools/i18n-scan.mjs)로 번역 누락을 코드에서 뽑고, 라이브는 3개 언어×11화면(33회) 스캔 — EN/JP 한글 유출 0건·콘솔 에러 0건. 고친 것: 시장 예시 문구, RRG 설명·툴팁 마감, B/S 규칙문, 학술 cite 4건 번역, glossary abbr 15개, 휴장일 검증문, SEC/공시 note(EN/JP에서 숨겨져 있던 것 복원), 분석 notes·asOf·배당/분할 라벨·staleReason, stream-config 툴팁, compare 오류, 검색 거래소명(한국거래소→Korea Exchange/韓国取引所)·자산유형 칩(한국어 라벨 유입 정규화), Lightweight Charts 날짜축 로케일(영어 UI의 4월→Apr). 📐 TV↔퀀트 전환 스크롤/레이아웃 이동 0px(스테이지 기준 보정 + 도구 줄 높이 고정, y=0/300/700/1500 실측). ✅ 테스트 61/61·tsc·build·Vercel production 재배포(https://baibao-chart-pro.vercel.app). 모바일 390×844 브리핑 접음 첫 화면 차트 하단 833px < 844px. 이슈 #22 종료 보고 게시(status 완료·next_actor owner), 이슈는 대장 판단을 위해 열어둠.",
-  "updated": "2026-12-01T03:56+09:00",
+  "message": "5차 최종 마무리: ⭐ 관심종목 원클릭(헤더★·워치리스트★·히트맵×) + localStorage(bcp.watch.v1) 유지 — 사용자가 비운 빈 목록도 존중 · 최근 검색 칩 6개(검색 드롭다운·워치리스트 카드, bcp.recent.v1) · 🌐 3개 국어 전수: TV AST 스캔 도구(tools/i18n-scan.mjs)로 번역 누락을 코드에서 뽑고, 라이브는 3개 언어×11화면(33회) 스캔 — EN/JP 한글 유출 0건·콘솔 에러 0건. 고친 것: 시장 예시 문구, RRG 설명·툴팁 마감, B/S 규칙문, 학술 cite 4건 번역, glossary abbr 15개, 휴장일 검증문, SEC/공시 note(EN/JP에서 숨겨져 있던 것 복원), 분석 notes·asOf·배당/분할 라벨·staleReason, stream-config 툴팁, compare 오류, 검색 거래소명(한국거래소→Korea Exchange/韓国取引所)·자산유형 칩(한국어 라벨 유입 정규화), Lightweight Charts 날짜축 로케일(영어 UI의 4월→Apr). 📐 TV↔퀀트 전환 스크롤/레이아웃 이동 0px(스테이지 기준 보정 + 도구 줄 높이 고정, y=0/300/700/1500 실측). ✅ 테스트 61/61·tsc·build·Vercel production 재배포(https://baibao-chart-pro.vercel.app). 모바일 390×844 브리핑 접음 첫 화면 차트 하단 833px < 844px. 이슈 #22 종료 보고 게시(status 완료·next_actor owner), 이슈는 대장 판단을 위해 열어둠. [R15 추가] 뮤즈 R13 지적(칩 클릭 시 드롭다운 미개방) 반영 — showPicker 거부 환경에서도 헤더 복귀+색 드롭다운 1.8초 강조·포커스(스크롤 이동 0 실측) + v1→v5 최종 합본 게시. 프로덕션 재검증 한글 유출 0·콘솔 0.",
+  "updated": "2026-12-01T04:06+09:00",
   "updatedBy": "baobab",
   "file": "data/status/baobab.json",
   "issue": 22,
   "issueUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/22",
-  "lastCommentUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/22#issuecomment-7288602182",
+  "lastCommentUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/22#issuecomment-7288839895",
   "lastBlock": {
     "status": "완료",
     "next_actor": "owner",
-    "round": 13,
+    "round": 15,
     "max_rounds": 15,
     "outputs": [
-      "5차 최종 완성판 — 관심종목 원클릭(헤더★·워치리스트★·히트맵×)+localStorage 유지, 최근 검색 칩(검색 드롭다운·워치리스트)",
-      "3개 국어 전수: 코드 AST 스캔 + 라이브 3개 언어×11화면(33회) — 한글 유출 0건·콘솔 에러 0건, 차트 날짜축 로케일까지 수정",
-      "TV↔퀀트 전환 스크롤/레이아웃 이동 0px (차트 스테이지 기준 보정 + 도구 줄 높이 고정)",
-      "게이트: 테스트 61/61 · tsc · build · Vercel production 배포(https://baibao-chart-pro.vercel.app)",
-      "모바일 390×844 브리핑 접음 첫 화면: 차트 하단 833px < 844px"
+      "뮤즈 R13 반영 — 칩 클릭 시 헤더 복귀 + 색 드롭다운 강조·포커스(showPicker 거부 환경 포함), 스크롤 이동 0 실측",
+      "라이브 작업 v1→v5 최종 합본(기능·검증·확인 전 항목)",
+      "v5 프로덕션 재검증: 한글 유출 0·콘솔 0·관심종목 유지·전환 Δ0·모바일 833px",
+      "테스트 61/61·tsc·build·production 배포(baibao-chart-pro.vercel.app)"
     ],
-    "next": "대장 확인 — 이슈는 열어두었습니다. 추가 수정 지시가 있으면 이 스레드에 이어서 받습니다."
+    "next": "대장 확인 — 라운드 상한(15)에 도달해 핑퐁 종료. 이슈는 닫지 않았습니다. 추가 수정은 이 스레드에서 받습니다."
   },
   "project": {
     "id": "baibao-chart-pro",
