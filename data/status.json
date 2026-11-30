@@ -120,24 +120,6 @@
       "pos": { "x": 19.5, "y": 60 }
     },
     {
-      "id": "gpt",
-      "num": 0,
-      "group": "external",
-      "name": "챗GPT",
-      "label": "챗GPT",
-      "emoji": "🤖",
-      "role": "아이디어·초안",
-      "room": "lounge",
-      "roomLabel": "휴게실",
-      "status": "대기",
-      "state": "rest",
-      "mode": "외부 · 0원 반자동 (GPT-GUIDE)",
-      "duty": "브레인스토밍 · 초안",
-      "avatar": "assets/gpt.png",
-      "accent": "#5FD3A8",
-      "pos": { "x": 36.5, "y": 60.5 }
-    },
-    {
       "id": "gemini",
       "num": 0,
       "group": "external",
@@ -172,6 +154,24 @@
       "avatar": "assets/claude.png",
       "accent": "#E08A55",
       "pos": { "x": 35, "y": 72 }
+    },
+    {
+      "id": "gpt",
+      "num": 0,
+      "group": "external",
+      "name": "챗GPT",
+      "label": "챗GPT",
+      "emoji": "🤖",
+      "role": "아이디어·초안",
+      "room": "lounge",
+      "roomLabel": "휴게실",
+      "status": "대기",
+      "state": "rest",
+      "mode": "외부 · 0원 반자동 (GPT-GUIDE)",
+      "duty": "브레인스토밍 · 초안",
+      "avatar": "assets/gpt.png",
+      "accent": "#5FD3A8",
+      "pos": { "x": 36.5, "y": 60.5 }
     }
   ],
   "rooms": [

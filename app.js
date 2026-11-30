@@ -739,9 +739,10 @@ const ASSIGNEES = [
   { id: 'claude', name: '클로드', short: '클로드', emoji: '🧠' }
 ];
 
-// 자동 배정 — 지금 쉬는 사람 우선, 없으면 2호 스카우터
+// 자동 배정 — 분대 중 지금 쉬는 사람 우선, 없으면 2호 스카우터
+// (외부 협력은 자동 실행이 없는 멤버가 있어 자동 배정 대상에서 뺐다 — gemini 키 등록 전·claude 온디맨드·gpt 반자동)
 function autoTarget() {
-  return state.team.find(m => m.state === 'rest') || state.team[1] || state.team[0];
+  return state.team.find(m => (m.group || 'squad') === 'squad' && m.state === 'rest') || state.team[1] || state.team[0];
 }
 
 function renderAssignees() {

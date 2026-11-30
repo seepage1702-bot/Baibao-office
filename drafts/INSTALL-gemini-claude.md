@@ -17,6 +17,7 @@
 | `CLAUDE-GUIDE.md` · `GEMINI-GUIDE.md` | ✅ 작성 |
 | **Gemini 무료 API 키 발급 → `GEMINI_API_KEY` 시크릿 등록** | ⬜ 대장 몫 (1분) |
 | **워크플로 `.github/workflows/gemini-agent.yml` 등록** | ⬜ 대장 몫 (1분) |
+| **클로드 워크플로 `claude-agent.yml`** | ⚠️ 이미 main에 등록됨 (뮤즈 커밋 `091b9dc`) — **게이트가 넓어 보완 권장** (3-B 참고) |
 | **클로드 플랜 확인 (Free / Pro 이상)** | ⬜ 대장 몫 (확인만) |
 
 > ⚠️ **워크플로 파일은 바오바오 토큰으로 푸시할 수 없습니다.** GitHub이 `.github/workflows/*` 푸시를 `workflow` 스코프 없는 토큰에 403으로 막습니다. 그래서 초안을 `drafts/`에 두었고, 아래 2번처럼 **웹 UI에서 복붙**하면 됩니다.
@@ -92,14 +93,17 @@
 2. 로컬에서 `claude setup-token` 실행 → 1년짜리 OAuth 토큰 발급
 3. 저장소 → **Settings → Secrets → Actions** 에 `CLAUDE_CODE_OAUTH_TOKEN` 등록
 4. **Claude GitHub App** 을 저장소에 설치 (저장소 관리자만 가능 = 대장 몫)
-5. 워크플로 작성 — 공식 예시 `anthropics/claude-code-action` 을 베이스로 하되, **아래 게이트를 `if:` 에 먼저 박습니다.**
+5. 워크플로 — `.github/workflows/claude-agent.yml` 이 이미 main에 있습니다(뮤즈). 다만 **게이트가 `댓글 본문에 `"claude"` 문자열 포함` 수준이라 넓습니다.** 공개 저장소이므로 외부인이 댓글로 깨울 수 있어, 아래처럼 **소유자 댓글 + 마지막 JSON 검사**로 좁히는 보완을 권장합니다 (워크플로 push 권한은 뮤즈/대장에게 있음).
 
 ```yaml
-# 핵심: 외부인이 댓글로 클로드를 깨우지 못하게 먼저 막는다
+# 권장 게이트 (기존 if: 를 이 조건으로 교체)
 if: >
   github.event.issue.user.login == github.repository_owner &&
-  contains(github.event.issue.labels.*.name, 'approved')
+  contains(github.event.issue.labels.*.name, 'approved') &&
+  (github.event_name != 'issue_comment' || github.event.comment.user.login == github.repository_owner)
 ```
+
+- 본문 문자열 대신 마지막 JSON의 `next_actor`를 파싱해 `"claude"`인지 확인하려면, 스크립트 단계 하나를 두는 게 안전합니다(액션 입력만으로는 JSON 파싱이 어려움).
 
 - 공식 문서: https://code.claude.com/docs/en/github-actions
 - 실행은 구독 사용량(주간 한도)을 깎습니다. **10분 크론 금지**, 이벤트 트리거만 권장.
