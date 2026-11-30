@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#F2EFFC">
 <link rel="icon" href="assets/boss.png">
 <link rel="apple-touch-icon" href="assets/boss.png">
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 <div class="app">
@@ -87,12 +87,15 @@
 
     <!-- 지시 입력 -->
     <div class="composer-wrap">
-      <div class="assignee-row" id="assigneeRow"></div>
+      <div class="assignee-pop" id="assigneePop">
+        <div class="assignee-row" id="assigneeRow"></div>
+        <p class="composer-note" id="composerNote">보내면 GitHub 이슈 작성 화면이 열립니다 · 한 번 더 누르면 등록</p>
+      </div>
       <form class="composer" id="composer" autocomplete="off">
+        <button type="button" class="assignee-toggle" id="assigneeToggle">🤖 자동</button>
         <input id="commandInput" type="text" placeholder="지시를 입력하세요" maxlength="120" aria-label="지시 입력">
         <button type="submit" class="send-btn" aria-label="이슈로 보내기">↑</button>
       </form>
-      <p class="composer-note" id="composerNote">보내면 GitHub 이슈 작성 화면이 열립니다 · 한 번 더 누르면 등록</p>
     </div>
 
   </main>
@@ -122,6 +125,6 @@
   </div>
 </div>
 
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

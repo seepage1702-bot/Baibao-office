@@ -402,12 +402,19 @@ function renderAssignees() {
   ASSIGNEES.forEach(a => {
     const m = a.id === 'auto' ? null : memberOf(a.id);
     const b = el('button', `assignee${state.assignee === a.id ? ' active' : ''}`);
+    b.type = 'button';
     b.innerHTML = a.id === 'auto'
       ? `<span>${a.emoji}</span>${a.name}`
       : `<img src="${m.avatar}" alt="">${a.name}`;
-    b.addEventListener('click', () => { state.assignee = a.id; renderAssignees(); updateComposerNote(); });
+    b.addEventListener('click', () => {
+      state.assignee = a.id;
+      renderAssignees();
+      $('#assigneePop').classList.remove('open');
+    });
     row.appendChild(b);
   });
+  const cur = ASSIGNEES.find(x => x.id === state.assignee) || ASSIGNEES[0];
+  $('#assigneeToggle').textContent = cur.id === 'auto' ? '🤖 자동' : `${cur.emoji} ${cur.name}`;
   updateComposerNote();
 }
 
@@ -441,6 +448,7 @@ function submitCommand(e) {
   const url = `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}&labels=${encodeURIComponent(labels)}`;
   window.open(url, '_blank', 'noopener');
   input.value = '';
+  $('#assigneePop').classList.remove('open');
   toast('GitHub 이슈 작성 화면을 열었어요 — 내용 확인 후 등록하세요');
 }
 
@@ -496,6 +504,15 @@ function wire() {
   $('#btnCopySynapse').addEventListener('click', e => copySynapse(e.currentTarget, $('#copyNote')));
   $('#btnCopySynapse2').addEventListener('click', e => copySynapse(e.currentTarget, $('#copyNote2')));
   $('#composer').addEventListener('submit', submitCommand);
+  $('#assigneeToggle').addEventListener('click', e => {
+    e.stopPropagation();
+    $('#assigneePop').classList.toggle('open');
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#assigneePop') && !e.target.closest('#assigneeToggle')) {
+      $('#assigneePop').classList.remove('open');
+    }
+  });
 }
 
 function openSynapse() {
