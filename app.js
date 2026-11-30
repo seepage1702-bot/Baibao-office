@@ -45,6 +45,23 @@ function fmtTime(iso) {
   return `${d.getMonth() + 1}.${d.getDate()} ${hh}:${mm}`;
 }
 
+/* ── 인당 상태 파일 ──
+   data/status/<id>.json 이 있으면 그 멤버의 최신 상태로 덮어쓴다.
+   (공용 status.json 단일 파일에 다섯 명이 동시에 쓰면 충돌이 나기 때문.
+    없는 파일은 조용히 건너뛰고 공용 파일 값을 그대로 쓴다.) */
+const STATE_LABEL = { working: '작업중', busy: '바쁨', rest: '휴식' };
+async function loadMemberStatus(ids, bust) {
+  const out = {};
+  await Promise.all(ids.map(async id => {
+    try {
+      const r = await fetch(`data/status/${id}.json${bust}`, { cache: 'no-store' });
+      if (!r.ok) return;
+      out[id] = await r.json();
+    } catch (e) { /* 없으면 공용 파일 값을 그대로 쓴다 */ }
+  }));
+  return out;
+}
+
 /* ── 불러오기 ── */
 async function loadLocal() {
   const bust = `?v=${Date.now()}`;
@@ -57,6 +74,23 @@ async function loadLocal() {
   state.rooms = st.rooms || [];
   state.feed = st.feed || [];
   state.synapse = syn;
+  // 인당 상태 파일이 있으면 해당 멤버만 최신 값으로 덮어쓴다
+  const per = await loadMemberStatus(state.team.map(m => m.id), bust);
+  state.team = state.team.map(m => {
+    const p = per[m.id];
+    if (!p) return m;
+    const next = { ...m };
+    if (p.status && STATE_LABEL[p.status]) { next.state = p.status; next.status = STATE_LABEL[p.status]; }
+    if (p.task) next.duty = p.task;
+    if (p.name) next.name = p.name;
+    if (p.emoji) next.emoji = p.emoji;
+    if (p.role) next.role = p.role;
+    if (p.room) {
+      const room = state.rooms.find(r => r.id === p.room || r.label === p.room);
+      if (room) { next.room = room.id; next.roomLabel = room.label; }
+    }
+    return next;
+  });
 }
 
 async function loadIssues() {
