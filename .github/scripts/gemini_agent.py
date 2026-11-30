@@ -191,15 +191,23 @@ JSON_FENCE_RE = re.compile(r"```json\s*(\{.*?\})\s*```", re.S)
 
 
 def parse_last_json(text: str) -> dict | None:
-    """댓글·본문에서 '마지막' JSON 블록을 찾는다.
+    """댓글·본문에서 '마지막 상태' JSON 블록을 찾는다.
 
-    우선순위: ```json 펜스(뒤에서부터) → 펜스 없는 마지막 {...}.
+    우선순위: ```json 펜스 중 next_actor 가 있는 마지막 블록 → 마지막 펜스 블록
+    → 펜스 없는 마지막 {...}.
+
+    왜 next_actor 를 우선하는가: 상호 호출(핑퐁) 관례상 상태 블록 뒤에
+    `{"call": {...}}` 블록을 덧붙이는 댓글이 있다. 예전에는 '마지막 펜스'만
+    보아서 그런 댓글의 next_actor 를 놓쳤다(호출이 와도 건너뜀).
     """
     text = text or ""
-    for match in reversed(JSON_FENCE_RE.findall(text)):
-        obj = _loads(match)
-        if isinstance(obj, dict):
+    fenced = [_loads(m) for m in JSON_FENCE_RE.findall(text)]
+    fenced = [obj for obj in fenced if isinstance(obj, dict)]
+    for obj in reversed(fenced):
+        if "next_actor" in obj:
             return obj
+    if fenced:
+        return fenced[-1]
     # 펜스 없이 붙인 경우: 마지막 '{' 부터 균형 잡힌 블록 시도
     for start in [m.start() for m in re.finditer(r"\{", text)][::-1]:
         depth = 0
