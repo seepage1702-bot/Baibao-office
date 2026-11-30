@@ -342,7 +342,10 @@ a{color:inherit}
   .actor{width:30px;height:30px}
   .brand-line h1{font-size:17.5px}
   .icon-btn{width:31px;height:31px}
-  .boss-btn{padding:0 9px;font-size:12px}
+  #btnSynapseTop{display:none}
+  .boss-btn{padding:0 8px;font-size:11.5px}
+  .boss-btn span{display:none}
+  .brand-text{overflow:hidden}
 }
 @media (min-width:560px){
   .app{padding:0 16px 12px}
