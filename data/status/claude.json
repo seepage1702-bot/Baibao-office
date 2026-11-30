@@ -1,0 +1,12 @@
+{
+  "id": "claude",
+  "name": "클로드",
+  "emoji": "🧠",
+  "role": "심층 분석·문서화",
+  "room": "휴게실",
+  "status": "idle",
+  "mode": "ondemand",
+  "task": "#10 0원 합류 토론 중 — 반자동 자문역",
+  "updated": "2026-11-30T18:05+09:00",
+  "updatedBy": "muse"
+}
