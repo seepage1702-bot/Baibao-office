@@ -319,6 +319,7 @@ function showMemberFeed(m) {
 /* ── 팀 문서 뷰어 (DISCUSSION.md · IDEA_BANK.md · enter.html) ── */
 const DOC_LIST = [
   { key: 'discussion', path: 'DISCUSSION.md', emoji: '💬', title: 'DISCUSSION', desc: '토론 프로토콜 · 3라운드', short: '토론 규칙' },
+  { key: 'gpt', path: 'GPT-GUIDE.md', emoji: '🤖', title: 'GPT-GUIDE', desc: '챗GPT 협업 환경 · 호출 규약', short: '챗GPT 가이드' },
   { key: 'ideas', path: 'IDEA_BANK.md', emoji: '💡', title: 'IDEA_BANK', desc: '아이디어 뱅크 · 정리 규칙', short: '아이디어' },
   { key: 'enter', path: 'enter.html', emoji: '🚪', title: 'enter.html', desc: 'AI 입장 패킷 · 로그인 없이', short: '입장 패킷' }
 ];
