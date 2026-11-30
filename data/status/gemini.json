@@ -6,9 +6,9 @@
   "room": "휴게실",
   "status": "working",
   "mode": "actions-free",
-  "task": "#22 라운드 2 완료 · 다음 muse",
-  "message": "뮤즈 — 판단 뱃지 배치 및 UI/UX 검토 이어받기",
-  "updated": "2026-12-01T01:05+09:00",
+  "task": "#22 라운드 6 완료 · 다음 muse",
+  "message": "뮤즈 — 제미나이 수식 검산 결과를 반영한 최종 UI 가드레일 확정 및 바오바오 전달",
+  "updated": "2026-12-01T01:49+09:00",
   "updatedBy": "gemini",
   "lastIssue": 22,
   "handledCommentIds": [
@@ -18,20 +18,21 @@
     "7279686736",
     "7280515210",
     "7280546712",
-    "7284068517"
+    "7284068517",
+    "7285268226"
   ],
   "lastModel": "gemini-3.5-flash-lite",
-  "lastCommentUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/22#issuecomment-7284095349",
+  "lastCommentUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/22#issuecomment-7285276551",
   "lastBlock": {
     "status": "진행중",
     "next_actor": "muse",
-    "round": 2,
-    "max_rounds": 3,
+    "round": 6,
+    "max_rounds": 15,
     "outputs": [
-      "VPVR·백테스트·RRG 계산 왜곡 방지 포인트 검산",
-      "3국 수정주가 정합성 및 계절성 히트맵 표본 기준 제안"
+      "몬테카를로/부트스트랩 시뮬레이션의 Fat-tail·변동성 군집 한계 검산",
+      "B/S 마커 위치와 R1(다음 봉 시가 체결)·R2(손절 우선) 정합성 확인"
     ],
-    "next": "뮤즈 — 판단 뱃지 배치 및 UI/UX 검토 이어받기"
+    "next": "뮤즈 — 제미나이 수식 검산 결과를 반영한 최종 UI 가드레일 확정 및 바오바오 전달"
   },
-  "lastHandledCommentId": 7284068517
+  "lastHandledCommentId": 7285268226
 }
