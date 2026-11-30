@@ -220,9 +220,36 @@ function renderSynapse() {
     body.appendChild(d);
   });
 
+  const queue = s.contentQueue || [];
+  if (queue.length) {
+    const qWrap = el('div', 'proj');
+    qWrap.innerHTML = `
+      <div class="proj-top">
+        <span class="pt">🎨 SNS 콘텐츠 큐</span>
+        <span class="tag">${queue.length}건</span>
+      </div>
+      <p class="proj-note">채널은 스레드·인스타, 상태는 대기·작성중·완료. 주제와 훅은 여기에만 쌓습니다.</p>`;
+    queue.forEach((q, i) => {
+      const row = el('div', 'proj');
+      row.style.marginTop = '8px';
+      row.innerHTML = `
+        <div class="proj-top">
+          <span class="pt">${i + 1}. ${esc(q.title || '')}</span>
+          <span class="pill ${esc(q.status || '대기')}">${esc(q.status || '대기')}</span>
+        </div>
+        <p class="proj-note">훅 · ${esc(q.hook || '')}</p>
+        <div class="proj-meta">
+          <span class="tag">${esc(q.channel || '스레드')}</span>
+          <span class="tag">${esc(q.id || '')}</span>
+        </div>`;
+      qWrap.appendChild(row);
+    });
+    body.appendChild(qWrap);
+  }
+
   const updated = s.updated ? new Date(s.updated) : new Date();
   const stamp = isNaN(updated) ? s.updated : `${updated.getFullYear()}.${String(updated.getMonth() + 1).padStart(2, '0')}.${String(updated.getDate()).padStart(2, '0')}`;
-  $('#synapseUpdated').textContent = `기준일 ${stamp} · 팀 ${state.team.length}명 · 진행 프로젝트 ${(s.projects || []).length}건`;
+  $('#synapseUpdated').textContent = `기준일 ${stamp} · 팀 ${state.team.length}명 · 진행 프로젝트 ${(s.projects || []).length}건${(s.contentQueue || []).length ? ` · 콘텐츠 큐 ${(s.contentQueue || []).length}건` : ''}`;
 }
 
 function synapseText() {
@@ -241,6 +268,15 @@ function synapseText() {
     lines.push(`${i + 1}. ${p.title} — ${m.name} · ${p.status} · 우선순위 ${p.priority || '보통'}`);
     if (p.note) lines.push(`   · ${p.note}`);
   });
+  const queue = s.contentQueue || [];
+  if (queue.length) {
+    lines.push('');
+    lines.push('[SNS 콘텐츠 큐]');
+    queue.forEach((q, i) => {
+      lines.push(`${i + 1}. [${q.status || '대기'}] ${q.title} · ${q.channel || '스레드'}`);
+      if (q.hook) lines.push(`   · 훅: ${q.hook}`);
+    });
+  }
   lines.push('');
   lines.push('[팀 구성]');
   state.team.forEach(m => lines.push(`• ${m.name} (${m.role}) — ${m.roomLabel} · ${m.status}`));
