@@ -645,13 +645,13 @@
       .from('messages')
       .select('*')
       .eq('room_id', state.config.roomId)
-      .order('created_at', { ascending: true })
+      .order('created_at', { ascending: false })
       .limit(200);
     if (res.error) {
       addSystem('메시지를 불러오지 못했어요 — ' + res.error.message);
       return;
     }
-    state.messages = res.data || [];
+    state.messages = (res.data || []).slice().reverse();
     renderMessages();
     scrollToBottom(true);
   }
