@@ -35,6 +35,15 @@
 
   var MAX_LOCAL_MESSAGES = 120;
 
+  /* ── 사진 첨부 한도 ─────────────────────
+     DB 스키마는 그대로 두고 messages.metadata.image(data URL)로 실어 보냅니다.
+     브라우저 canvas로 긴 변 1280px·80KB 이하까지 줄여서 넣습니다. */
+  var IMAGE_MAX_EDGE = 1280;
+  var IMAGE_MIN_EDGE = 640;
+  var IMAGE_MAX_BYTES = 80 * 1024;
+  var IMAGE_QUALITIES = [0.82, 0.72, 0.62, 0.52, 0.44, 0.36, 0.3];
+  var IMAGE_DATA_URL_RE = /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/i;
+
   /* ── 상태 ─────────────────────────────── */
   var state = {
     mode: 'demo',            // demo | live
@@ -48,6 +57,8 @@
     sending: false,
     typingAgents: [],
     pasteAgent: 'chatgpt',
+    attach: null,            // { dataUrl, bytes, mime, width, height, name }
+    attachBusy: false,
     lastRenderedDay: '',
     issueCache: null
   };
@@ -81,7 +92,7 @@
   }
 
   function writeJSON(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* 저장 공간 부족 시 무시 */ }
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; }
   }
 
   /* ── 시간 표시 ────────────────────────── */
@@ -142,8 +153,29 @@
   }
 
   /* 누가 답할지 결정 — 사용자 메시지에서만 부릅니다(무한 루프 방지).
-     @전체/@다들 → 주요 3명 · 멘션 → 그 멤버들 · 교통정리 OFF + 멘션 없음 → 주요 3명. */
+     chat/parser.js 가 한국어 자연어 호출·화살표 순서를 읽습니다:
+       "뮤즈야 이거 어때" · "클로드한테 물어봐" · "바오바오 → 챗GPT 순서로" · @전체 · 문두 "비서들/출첵"
+     parser.js 를 못 불러오면 예전 @멘션 방식으로만 동작합니다. */
+  var PARSER = (typeof window !== 'undefined' && window.BaobaoParser) || null;
+  var PARSER_INDEX = PARSER ? PARSER.buildIndex(ALIASES) : null;
+
   function resolveTargets(text) {
+    if (PARSER && PARSER_INDEX) {
+      var plan = PARSER.resolveTargets(text, {
+        index: PARSER_INDEX,
+        order: AI_ORDER,
+        coreAgents: CORE_AGENTS,
+        everyoneAliases: EVERYONE_ALIASES,
+        traffic: state.traffic
+      });
+      return {
+        agents: plan.agents,
+        everyone: plan.everyone,
+        ordered: plan.ordered,
+        direct: plan.direct,
+        auto: plan.auto
+      };
+    }
     if (wantsEveryone(text)) return { agents: CORE_AGENTS.slice(), everyone: true };
     var found = detectMentions(text);
     if (found.length) return { agents: byOfficeOrder(found), everyone: false };
@@ -349,9 +381,17 @@
         bubble.appendChild(q);
       }
 
-      var inner = make('span');
-      inner.innerHTML = highlightMentions(m.content);
-      bubble.appendChild(inner);
+      var rawText = String(m.content == null ? '' : m.content);
+      var hasImage = !!(m.metadata && validImageDataUrl(m.metadata.image));
+      var imageOnly = hasImage && /^🖼️?$/u.test(rawText.trim());
+
+      if (hasImage) bubble.appendChild(bubbleImage(m));
+
+      if (!imageOnly) {
+        var inner = make('span');
+        inner.innerHTML = highlightMentions(rawText);
+        bubble.appendChild(inner);
+      }
 
       if (m.metadata && m.metadata.via === 'paste') {
         bubble.appendChild(make('span', 'ai-tag', '옮겨 옴'));
@@ -465,6 +505,178 @@
   }
 
   /* ── 데모 응답 ────────────────────────── */
+  /* ── 사진 첨부 (canvas 자동 압축) ──────── */
+  function validImageDataUrl(s) {
+    return typeof s === 'string' && IMAGE_DATA_URL_RE.test(s);
+  }
+
+  /* data URL 의 실제 바이트 수 (base64 → 8bit) */
+  function dataUrlBytes(dataUrl) {
+    var i = String(dataUrl || '').indexOf(',');
+    if (i === -1) return 0;
+    var b64 = String(dataUrl).slice(i + 1);
+    var pad = b64.slice(-2) === '==' ? 2 : b64.slice(-1) === '=' ? 1 : 0;
+    return Math.max(0, Math.floor(b64.length * 3 / 4) - pad);
+  }
+
+  var webpSupport = null;
+  function supportsWebp() {
+    if (webpSupport !== null) return webpSupport;
+    try {
+      var c = document.createElement('canvas');
+      c.width = 1; c.height = 1;
+      webpSupport = c.toDataURL('image/webp').indexOf('data:image/webp') === 0;
+    } catch (e) { webpSupport = false; }
+    return webpSupport;
+  }
+
+  function loadImageFile(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('사진을 읽지 못했어요 — 다른 파일로 해주세요')); };
+      img.src = url;
+    });
+  }
+
+  function encodeImage(img, edge, mime, quality) {
+    var natW = img.naturalWidth || img.width;
+    var natH = img.naturalHeight || img.height;
+    if (!natW || !natH) return null;
+    var ratio = Math.min(1, edge / Math.max(natW, natH));
+    var w = Math.max(1, Math.round(natW * ratio));
+    var h = Math.max(1, Math.round(natH * ratio));
+    var canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    if (mime === 'image/jpeg') { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h); }
+    try { ctx.imageSmoothingQuality = 'high'; } catch (e) { /* noop */ }
+    ctx.drawImage(img, 0, 0, w, h);
+    try {
+      return { dataUrl: canvas.toDataURL(mime, quality), w: w, h: h };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /* 긴 변 1280px 에서 시작해 품질을 낮췄다가, 그래도 넘치면 크기를 줄여 가며 80KB 이하를 찾습니다. */
+  async function prepareImage(file) {
+    if (!file || !/^image\//i.test(file.type || '')) throw new Error('이미지 파일만 붙일 수 있어요');
+    if (file.size > 12 * 1024 * 1024) throw new Error('12MB가 넘는 사진은 줄이기 전에 너무 무거워요 — 다른 사진을 써 주세요');
+    var img = await loadImageFile(file);
+    var mimes = supportsWebp() ? ['image/webp', 'image/jpeg'] : ['image/jpeg'];
+    var best = null;
+    var edge = IMAGE_MAX_EDGE;
+    for (var round = 0; round < 5 && edge >= IMAGE_MIN_EDGE; round++) {
+      for (var mi = 0; mi < mimes.length; mi++) {
+        for (var qi = 0; qi < IMAGE_QUALITIES.length; qi++) {
+          var out = encodeImage(img, edge, mimes[mi], IMAGE_QUALITIES[qi]);
+          if (!out) continue;
+          var bytes = dataUrlBytes(out.dataUrl);
+          if (!best || bytes < best.bytes) {
+            best = { dataUrl: out.dataUrl, bytes: bytes, mime: mimes[mi], width: out.w, height: out.h };
+          }
+          if (bytes <= IMAGE_MAX_BYTES) return best;
+        }
+      }
+      edge = Math.round(edge * 0.78);
+    }
+    throw new Error('사진을 80KB 아래로 줄이지 못했어요 (' + Math.round((best ? best.bytes : 0) / 1024) +
+      'KB) — 다른 사진을 붙이거나 잘라서 보내주세요');
+  }
+
+  function clearAttach() {
+    state.attach = null;
+    renderAttachPreview();
+    updateSendState();
+  }
+
+  function renderAttachPreview() {
+    var box = el.attachPreview;
+    if (!box) return;
+    box.innerHTML = '';
+    var a = state.attach;
+    if (!a) { box.hidden = true; return; }
+    box.hidden = false;
+    var fig = make('figure', 'attach-item');
+    var thumb = make('img', 'attach-thumb');
+    thumb.alt = '첨부 사진 미리보기';
+    thumb.src = a.dataUrl;
+    thumb.addEventListener('click', function () { openLightbox(a.dataUrl, '첨부 사진'); });
+    var x = make('button', 'attach-x', '✕');
+    x.type = 'button';
+    x.setAttribute('aria-label', '사진 첨부 취소');
+    x.title = '첨부 취소';
+    x.addEventListener('click', clearAttach);
+    var cap = make('figcaption', 'attach-meta',
+      a.width + '×' + a.height + ' · ' + Math.round(a.bytes / 1024) + 'KB');
+    fig.appendChild(thumb);
+    fig.appendChild(x);
+    fig.appendChild(cap);
+    box.appendChild(fig);
+  }
+
+  async function onImagePicked(file) {
+    if (!file) return;
+    if (state.attachBusy) { toast('앞 사진을 정리하는 중이에요 — 잠깐만요'); return; }
+    state.attachBusy = true;
+    if (el.btnImage) el.btnImage.disabled = true;
+    try {
+      var ready = await prepareImage(file);
+      state.attach = {
+        dataUrl: ready.dataUrl,
+        bytes: ready.bytes,
+        mime: ready.mime,
+        width: ready.width,
+        height: ready.height,
+        name: String(file.name || 'photo').slice(0, 40)
+      };
+      renderAttachPreview();
+      toast('사진을 붙였어요 — ' + ready.width + '×' + ready.height + ' · ' + Math.round(ready.bytes / 1024) + 'KB');
+    } catch (e) {
+      state.attach = null;
+      renderAttachPreview();
+      toast(cleanError(e));
+    } finally {
+      state.attachBusy = false;
+      if (el.btnImage) el.btnImage.disabled = false;
+      if (el.imageInput) el.imageInput.value = '';
+      updateSendState();
+    }
+  }
+
+  function openLightbox(src, alt) {
+    if (!validImageDataUrl(src) || !el.lightbox) return;
+    el.lightboxImg.src = src;
+    el.lightboxImg.alt = alt || '첨부 이미지 크게 보기';
+    el.lightbox.hidden = false;
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLightbox() {
+    if (!el.lightbox || el.lightbox.hidden) return;
+    el.lightbox.hidden = true;
+    el.lightboxImg.removeAttribute('src');
+    document.body.style.overflow = '';
+  }
+
+  /* 말풍선 안 사진 — 누르면 라이트박스로 크게 */
+  function bubbleImage(m) {
+    var md = m.metadata || {};
+    var btn = make('button', 'bubble-img-btn');
+    btn.type = 'button';
+    btn.setAttribute('aria-label', '첨부 이미지 크게 보기');
+    var img = make('img', 'bubble-img');
+    img.alt = md.imageName ? '첨부 이미지 · ' + md.imageName : '첨부 이미지';
+    img.loading = 'lazy';
+    img.src = md.image;
+    btn.appendChild(img);
+    btn.addEventListener('click', function () { openLightbox(md.image, img.alt); });
+    return btn;
+  }
+
   var DEMO_LINES = {
     baobab: [
       '👑 (데모) 접수했습니다. 제미나이에게 자료, 뮤즈에게 문장, 클로드에게 검토를 붙이는 순서로 가죠.',
@@ -512,6 +724,8 @@
     }
     if (plan.everyone) {
       setTimeout(function () { addSystem('👑 교통정리 — 다 같이 부름: ' + namesOf(targets) + ' 순서로 답합니다.'); }, 320);
+    } else if (plan.ordered) {
+      setTimeout(function () { addSystem('👑 순서 지정 — ' + namesOf(targets) + ' 순서로 답합니다.'); }, 320);
     } else if (plan.auto) {
       setTimeout(function () { addSystem('👑 교통정리 OFF — ' + namesOf(targets) + ' 가 이어서 답합니다.'); }, 320);
     } else if (targets.length > 1) {
@@ -530,8 +744,9 @@
 
   /* ── 전송 ─────────────────────────────── */
   function updateSendState() {
-    var has = el.input.value.trim().length > 0;
+    var has = el.input.value.trim().length > 0 || !!state.attach;
     el.sendBtn.disabled = !has || state.sending;
+    if (el.btnImage) el.btnImage.classList.toggle('attached', !!state.attach);
   }
 
   function autosize() {
@@ -542,31 +757,44 @@
 
   function sendMessage() {
     var text = el.input.value.replace(/\s+$/, '');
-    if (!text.trim() || state.sending) return;
+    var attach = state.attach;
+    if ((!text.trim() && !attach) || state.sending) return;
     var replyId = state.replyTo ? state.replyTo.id : null;
+    /* content 는 1자 이상이어야 하므로(스키마 check) 사진만 보낼 때는 🖼️ 로 대신합니다 */
+    var content = text.trim() ? text : '🖼️';
+    var metadata = { via: 'chat' };
+    if (attach) {
+      metadata.image = attach.dataUrl;
+      metadata.imageMime = attach.mime;
+      metadata.imageWidth = attach.width;
+      metadata.imageHeight = attach.height;
+      metadata.imageBytes = attach.bytes;
+      if (attach.name) metadata.imageName = attach.name;
+    }
     el.input.value = '';
     autosize();
-    updateSendState();
     clearReplyTo();
+    clearAttach();
+    updateSendState();
 
     if (state.mode === 'demo') {
       addMessage({
         id: uid(),
         sender_name: '대장',
         sender_kind: 'owner',
-        content: text,
+        content: content,
         reply_to_id: replyId,
-        metadata: {},
+        metadata: metadata,
         created_at: new Date().toISOString()
       });
-      respondInDemo(text, 'owner');
+      respondInDemo(content, 'owner');
       el.input.focus();
       return;
     }
-    sendLive(text, replyId);
+    sendLive(content, replyId, metadata, text);
   }
 
-  async function sendLive(text, replyId) {
+  async function sendLive(text, replyId, metadata, restoreText) {
     if (!state.client || !state.config || !state.config.roomId) {
       toast('연결이 끊겼어요 — ⚙️ 연결 설정을 확인해 주세요');
       return;
@@ -579,7 +807,7 @@
       sender_kind: 'owner',
       content: text,
       reply_to_id: replyId,
-      metadata: { via: 'chat' }
+      metadata: metadata || { via: 'chat' }
     };
     try {
       var res = await state.client.from('messages').insert(payload).select().single();
@@ -590,6 +818,8 @@
       if (plan.agents.length) {
         if (plan.everyone) {
           addSystem('👑 교통정리 — 다 같이 부름: ' + namesOf(plan.agents) + ' 순서로 답합니다.');
+        } else if (plan.ordered) {
+          addSystem('👑 순서 지정 — ' + namesOf(plan.agents) + ' 순서로 답합니다.');
         } else if (plan.auto) {
           addSystem('👑 교통정리 OFF — ' + namesOf(plan.agents) + ' 가 이어서 답합니다.');
         } else if (plan.agents.length > 1) {
@@ -601,7 +831,19 @@
       }
     } catch (e) {
       addSystem('전송 실패 — ' + cleanError(e) + ' · ⚙️ 연결 설정에서 URL·Anon Key·방 키를 확인해 주세요.');
-      el.input.value = text;
+      el.input.value = restoreText == null ? text : restoreText;
+      /* 실패한 사진은 다시 붙여 둡니다 (다시 보내기 쉽게) */
+      if (metadata && metadata.image && !state.attach) {
+        state.attach = {
+          dataUrl: metadata.image,
+          bytes: metadata.imageBytes || dataUrlBytes(metadata.image),
+          mime: metadata.imageMime || 'image/webp',
+          width: metadata.imageWidth || 0,
+          height: metadata.imageHeight || 0,
+          name: metadata.imageName || 'photo'
+        };
+        renderAttachPreview();
+      }
       autosize();
     } finally {
       state.sending = false;
@@ -654,7 +896,8 @@
     });
   }
 
-  /* 여러 멤버를 순서대로 — 앞 답이 DB에 들어간 뒤 다음 멤버가 그 답을 보고 말합니다. */
+  /* 여러 멤버를 순서대로 — 앞 답이 DB에 들어간 뒤 다음 멤버가 그 답을 보고 말합니다.
+     화살표로 지정한 순서(plan.agents)를 그대로 지켜 한 명씩 답합니다. */
   var agentQueue = Promise.resolve();
 
   function enqueueAgents(agentKeys, messageId) {
@@ -710,7 +953,7 @@
 
     el.connText.textContent = '실시간 연결됨';
     el.connDot.classList.add('live');
-    el.composerNote.textContent = '실시간 모드 · @이름(5인 전원)을 부르면 1~3초 안에 답해요 · @전체 로 셋이 순서대로';
+    el.composerNote.textContent = '실시간 모드 · @이름·"뮤즈야" 로 부르면 1~3초 안에 답해요 · "A → B 순서로" 는 차례로';
     setConnState('ok', '연결됨 — 방 「' + room.title + '」 · 실시간 구독 중');
     if (!silent) toast('연결됐어요 — 이제 진짜 실시간 방입니다');
     closeModal('settings');
@@ -859,7 +1102,7 @@
     scrollToBottom(true);
     el.connText.textContent = '데모 모드';
     el.connDot.classList.remove('live');
-    el.composerNote.textContent = '데모 모드예요 · ⚙️에서 연결하면 실시간으로 바뀌어요';
+    el.composerNote.textContent = '데모 모드예요 · "뮤즈야" 나 "바오바오 → 챗GPT 순서로" 처럼 불러도 돼요';
     closeModal('settings');
     saveDemo();
     toast('데모 모드로 전환했어요');
@@ -873,7 +1116,9 @@
     }).slice(-14);
     var lines = recent.map(function (m) {
       var t = timeText(m.created_at);
-      return '[' + t + '] ' + m.sender_name + ': ' + m.content.replace(/\n{3,}/g, '\n\n');
+      var body = String(m.content || '').replace(/\n{3,}/g, '\n\n');
+      if (m.metadata && m.metadata.image) body = (body.trim() === '🖼️' ? '' : body + ' ') + '[사진 첨부]';
+      return '[' + t + '] ' + m.sender_name + ': ' + body;
     });
     return [
       '# 바오바오 오피스 · AI 단톡방',
@@ -1144,6 +1389,11 @@
     el.issueList = $('issueList');
     el.issuesMeta = $('issuesMeta');
     el.toast = $('toast');
+    el.btnImage = $('btnImage');
+    el.imageInput = $('imageInput');
+    el.attachPreview = $('attachPreview');
+    el.lightbox = $('lightbox');
+    el.lightboxImg = $('lightboxImg');
   }
 
   function setTraffic(on) {
@@ -1168,6 +1418,16 @@
       }
     });
     $('btnCancelReply').addEventListener('click', clearReplyTo);
+    if (el.btnImage && el.imageInput) {
+      el.btnImage.addEventListener('click', function () { el.imageInput.click(); });
+      el.imageInput.addEventListener('change', function () {
+        var file = el.imageInput.files && el.imageInput.files[0];
+        if (file) onImagePicked(file);
+      });
+    }
+    if (el.lightbox) {
+      el.lightbox.addEventListener('click', closeLightbox);
+    }
     $('btnSettings').addEventListener('click', openSettings);
     $('btnConnect').addEventListener('click', onConnectClick);
     $('btnDemo').addEventListener('click', switchToDemo);
@@ -1188,6 +1448,7 @@
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
+        if (el.lightbox && !el.lightbox.hidden) { closeLightbox(); return; }
         closeModal('settings'); closeModal('paste'); closeModal('issues');
       }
     });

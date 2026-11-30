@@ -377,6 +377,83 @@ a { color: inherit; }
   font-size: 17px;
   cursor: pointer;
 }
+.input-tool:hover { background: #eef2f7; }
+.input-tool:disabled { opacity: .5; cursor: default; }
+.input-tool.attached { border-color: var(--brand); background: var(--brand-soft); }
+
+/* ── 사진 첨부 미리보기 ─────────────────── */
+.attach-preview { margin: 0 0 6px; }
+.attach-preview[hidden] { display: none; }
+.attach-item {
+  position: relative;
+  display: inline-flex; align-items: center; gap: 8px;
+  margin: 0;
+  padding: 5px 8px 5px 5px;
+  border: 1px solid #e3e7ec;
+  border-radius: 12px;
+  background: #f7f9fb;
+}
+.attach-thumb {
+  display: block;
+  width: 56px; height: 56px;
+  object-fit: cover;
+  border-radius: 9px;
+  cursor: zoom-in;
+  background: #fff;
+}
+.attach-x {
+  position: absolute; top: -6px; right: -6px;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  border: 0;
+  background: #4a515b; color: #fff;
+  font-size: 11px; line-height: 1;
+  cursor: pointer;
+}
+.attach-meta { font-size: 11px; color: var(--ink-faint); }
+
+/* ── 말풍선 속 사진 ──────────────────── */
+.bubble-img-btn {
+  display: block;
+  margin: 0 0 4px;
+  padding: 0;
+  border: 0; background: transparent;
+  cursor: zoom-in;
+  max-width: 100%;
+}
+.bubble-img {
+  display: block;
+  max-width: 100%;
+  max-height: 260px;
+  width: auto; height: auto;
+  border-radius: 10px;
+  background: #fff;
+}
+
+/* ── 사진 확대(라이트박스) ───────────── */
+.lightbox {
+  position: fixed; inset: 0; z-index: 90;
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+  background: rgba(12, 15, 19, .88);
+  cursor: zoom-out;
+}
+.lightbox[hidden] { display: none; }
+.lightbox-img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 10px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.5);
+  object-fit: contain;
+}
+.lightbox-x {
+  position: absolute; top: 14px; right: 14px;
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  border: 0; background: rgba(255,255,255,.16); color: #fff;
+  font-size: 16px; cursor: pointer;
+}
+.lightbox-x:hover { background: rgba(255,255,255,.28); }
 #input {
   flex: 1 1 auto;
   min-height: 40px; max-height: 132px;

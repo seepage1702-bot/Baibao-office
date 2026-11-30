@@ -236,7 +236,39 @@ type ChatMessage = {
   sender_kind: string;
   content: string;
   created_at: string;
+  /** 클라이언트가 사진을 붙였으면 data URL(80KB 이하 WebP/JPEG)이 들어옵니다. */
+  metadata?: { image?: string };
 };
+
+type InlineImage = { mimeType: string; data: string };
+
+/* ── 사진(멀티모달) 전달 ──────────────────────────────────────────
+   대장이 붙인 사진은 metadata.image(data URL)로 저장됩니다. 최근 사진만
+   Gemini inlineData 파트로 같이 보내서 멤버들이 사진을 보고 답하게 합니다.
+   형식이 다르거나 너무 크면 조용히 건너뜁니다(기존 텍스트 동작 유지). */
+const MAX_INLINE_IMAGES = 2;
+const MAX_INLINE_IMAGE_BYTES = 90_000;
+
+function parseInlineImage(value: unknown): InlineImage | null {
+  if (typeof value !== "string") return null;
+  const m = /^data:(image\/(?:png|jpe?g|webp));base64,([A-Za-z0-9+/=]+)$/i.exec(value.trim());
+  if (!m) return null;
+  const mimeType = m[1].toLowerCase().replace(/^image\/jpg$/, "image/jpeg");
+  const data = m[2];
+  const bytes = Math.floor((data.length * 3) / 4);
+  if (bytes > MAX_INLINE_IMAGE_BYTES) return null;
+  return { mimeType, data };
+}
+
+function recentImages(history: ChatMessage[]): InlineImage[] {
+  const found: InlineImage[] = [];
+  for (let i = history.length - 1; i >= 0 && found.length < MAX_INLINE_IMAGES; i--) {
+    if (history[i].sender_kind === "system") continue;
+    const image = parseInlineImage(history[i].metadata?.image);
+    if (image) found.push(image);
+  }
+  return found.reverse();
+}
 
 /* ── 공용 보드(시냅스) 요약 ─────────────────────────────────────────
    activeFocus / decisions 만 짧게 뽑습니다. 1.5초 안에 못 오면 포기하고,
@@ -325,7 +357,8 @@ function buildPrompt(
   const persona = AGENTS[agentKey];
   const lines = history.map((m) => {
     const who = m.sender_kind === "owner" && m.sender_name !== "대장" ? `${m.sender_name}(대장)` : m.sender_name;
-    return `${who}: ${maskPII(m.content).slice(0, 800)}`;
+    const photo = typeof m.metadata?.image === "string" ? " [사진 첨부]" : "";
+    return `${who}: ${maskPII(m.content).slice(0, 800)}${photo}`;
   });
 
   const blocks: string[] = [
@@ -381,9 +414,14 @@ async function callGeminiOnce(
   apiKey: string,
   prompt: string,
   temperature: number,
+  images: InlineImage[] = [],
 ): Promise<{ ok: true; text: string } | { ok: false; status: number; detail: string }> {
+  const parts: Record<string, unknown>[] = [{ text: prompt }];
+  for (const image of images) {
+    parts.push({ inlineData: { mimeType: image.mimeType, data: image.data } });
+  }
   const body: Record<string, unknown> = {
-    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    contents: [{ role: "user", parts }],
     generationConfig: {
       temperature,
       maxOutputTokens: MAX_OUTPUT_TOKENS,
@@ -442,10 +480,15 @@ async function callGeminiOnce(
   }
 }
 
-async function generateReply(apiKey: string, prompt: string, temperature: number) {
+async function generateReply(
+  apiKey: string,
+  prompt: string,
+  temperature: number,
+  images: InlineImage[] = [],
+) {
   const attempts: string[] = [];
   for (const model of MODEL_CHAIN) {
-    const result = await callGeminiOnce(model, apiKey, prompt, temperature);
+    const result = await callGeminiOnce(model, apiKey, prompt, temperature, images);
     if (result.ok) {
       return { text: result.text, model, attempts };
     }
@@ -543,7 +586,7 @@ Deno.serve(async (req: Request) => {
   // 3) 최근 대화
   const historyRes = await db
     .from("messages")
-    .select("id,sender_name,sender_kind,content,created_at")
+    .select("id,sender_name,sender_kind,content,created_at,metadata")
     .eq("room_id", roomId)
     .order("created_at", { ascending: false })
     .limit(HISTORY_LIMIT);
@@ -562,14 +605,16 @@ Deno.serve(async (req: Request) => {
     persona.statusFile ? fetchAgentStatus(persona.statusFile) : Promise.resolve(""),
   ]);
 
-  // 5) 제미나이 호출 — 해당 멤버 페르소나로
+  // 5) 제미나이 호출 — 해당 멤버 페르소나로 (대장이 붙인 사진이 있으면 inlineData 로 함께)
+  const images = recentImages(history);
+  const promptText = buildPrompt(room.title, history, agentKey, synapseBrief, statusBrief) +
+    (images.length
+      ? "\n\n※ 대장이 사진을 첨부했다. 사진에서 실제로 보이는 것만 근거로 말하고, 사진 밖 내용은 '확인 전'으로 표시한다."
+      : "");
+
   let reply: { text: string; model: string; attempts: string[] };
   try {
-    reply = await generateReply(
-      apiKey,
-      buildPrompt(room.title, history, agentKey, synapseBrief, statusBrief),
-      persona.temperature,
-    );
+    reply = await generateReply(apiKey, promptText, persona.temperature, images);
   } catch (err) {
     return json({ ok: false, agent: agentKey, error: String((err as Error)?.message ?? err) }, 502);
   }
@@ -607,6 +652,7 @@ Deno.serve(async (req: Request) => {
     attempts: reply.attempts,
     synapse: synapseBrief ? "ok" : "skip",
     status: statusBrief ? "ok" : "skip",
+    images: images.length,
     reply: content,
     message: insertRes.data,
   });

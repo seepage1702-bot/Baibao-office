@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>바오바오 실시간 AI 단톡방 · B안</title>
-<meta name="description" content="바오바오와 AI 5인이 한 방에서 대화하는 실시간 단톡방 — 카톡형 말풍선, @멘션 호출, 5인 전원 1~3초 즉답, 챗GPT·클로드 답 옮겨 오기.">
+<meta name="description" content="바오바오와 AI 5인이 한 방에서 대화하는 실시간 단톡방 — 카톡형 말풍선, @멘션·한국어 호출(뮤즈야·클로드한테), 화살표 순서 지정, 5인 전원 1~3초 즉답, 사진 첨부 자동 압축, 챗GPT·클로드 답 옮겨 오기.">
 <meta name="theme-color" content="#B9CFE0">
 <link rel="icon" href="../assets/boss.png">
 <link rel="apple-touch-icon" href="../assets/boss.png">
-<link rel="stylesheet" href="./chat.css?v=6">
+<link rel="stylesheet" href="./chat.css?v=7">
 </head>
 <body>
 <div class="app" id="app">
@@ -52,15 +52,18 @@
       <button type="button" class="reply-chip-x" id="btnCancelReply" aria-label="답장 취소">✕</button>
     </div>
     <div class="quick-bar" id="quickBar" aria-label="빠른 부르기"></div>
+    <div class="attach-preview" id="attachPreview" hidden></div>
     <form class="input-row" id="composerForm" autocomplete="off">
+      <button type="button" class="input-tool" id="btnImage" title="사진 첨부 (자동 압축)" aria-label="사진 첨부">🖼️</button>
       <button type="button" class="input-tool" id="btnPaste" title="AI 답 옮겨 오기" aria-label="AI 답 옮겨 오기">🤖</button>
+      <input type="file" id="imageInput" accept="image/*" hidden>
       <label class="sr-only" for="input">메시지 입력</label>
-      <textarea id="input" rows="1" maxlength="2000" placeholder="메시지 입력 — @바오바오·@뮤즈·@제미나이·@챗GPT·@클로드 처럼 부르면 그 AI가 1~3초에 답해요 (@전체 = 셋이 순서대로)"></textarea>
+      <textarea id="input" rows="1" maxlength="2000" placeholder="메시지 입력 — @제미나이 처럼 부르거나, &quot;뮤즈야 이거 어때&quot;·&quot;바오바오 → 챗GPT 순서로&quot; 도 됩니다 · 🖼️로 사진 첨부"></textarea>
       <button type="submit" class="send-btn" id="sendBtn" aria-label="보내기">
         <span class="send-icon">↑</span>
       </button>
     </form>
-    <p class="composer-note" id="composerNote">데모 모드예요 · ⚙️에서 연결하면 실시간으로 바뀌어요</p>
+    <p class="composer-note" id="composerNote">데모 모드예요 · "뮤즈야" 나 "바오바오 → 챗GPT 순서로" 처럼 불러도 돼요</p>
   </footer>
 </div>
 
@@ -187,6 +190,13 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="./chat.js?v=6"></script>
+<!-- 사진 확대 -->
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="첨부 이미지 확대">
+  <button class="lightbox-x" type="button" aria-label="닫기">✕</button>
+  <img class="lightbox-img" id="lightboxImg" alt="첨부 이미지 확대">
+</div>
+
+<script src="./parser.js?v=7"></script>
+<script src="./chat.js?v=7"></script>
 </body>
 </html>
