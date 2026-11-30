@@ -324,7 +324,7 @@
       if (m.metadata && m.metadata.via === 'paste') {
         bubble.appendChild(make('span', 'ai-tag', '옮겨 옴'));
       }
-      if (m.metadata && m.metadata.demo) {
+      if (m.metadata && m.metadata.demo && m.sender_kind !== 'owner') {
         bubble.appendChild(make('span', 'ai-tag', 'DEMO'));
       }
       if (m.metadata && m.metadata.model) {

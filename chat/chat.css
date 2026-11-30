@@ -368,7 +368,7 @@ a { color: inherit; }
 }
 #input {
   flex: 1 1 auto;
-  min-height: 38px; max-height: 132px;
+  min-height: 40px; max-height: 132px;
   padding: 9px 12px;
   border: 1px solid #e1e6eb;
   border-radius: 14px;
@@ -377,7 +377,9 @@ a { color: inherit; }
   line-height: 1.4;
   resize: none;
   outline: none;
+  scrollbar-width: none;
 }
+#input::-webkit-scrollbar { display: none; }
 #input:focus { border-color: #c9c0f7; background: #fff; box-shadow: 0 0 0 3px rgba(107,76,246,.1); }
 .send-btn {
   flex: 0 0 auto;
