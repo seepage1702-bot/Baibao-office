@@ -1,752 +1,545 @@
 #!/usr/bin/env python3
-"""바오바오 오피스 — 챗GPT(gpt) 자동 협업 에이전트.
-
-역할
-  approved 라벨이 붙은 소유자 이슈에서 마지막 댓글의 JSON 블록이
-  `"next_actor": "gpt"` 이면, GPT가 맥락을 읽고 댓글로 이어받는다.
-  (DISCUSSION.md 「📡 상호 호출(핑퐁) 프로토콜」 구현체)
-
-실행
-  python .github/scripts/gpt_agent.py --mode event    # 이슈/댓글 이벤트·수동 실행
-  python .github/scripts/gpt_agent.py --mode scan     # 10분 크론 누락 스캔
-  python .github/scripts/gpt_agent.py --mode dry-run --issue 12   # 판정만, 게시 없음
-
-환경변수
-  GITHUB_TOKEN / GH_TOKEN      저장소 쓰기 토큰 (Actions: secrets.GITHUB_TOKEN)
-  GITHUB_REPOSITORY            owner/repo
-  OPENAI_API_KEY               **필수. 절대 출력하지 않는다**
-  ISSUE_NUMBER, COMMENT_ID     workflow_dispatch / 이벤트 값
-  GPT_MODEL (기본 gpt-4o-mini) GPT_MAX_TOKENS (1200) GPT_MAX_ROUNDS (3)
-  GPT_OWNER_LOGIN (기본 seepage1702-bot)  GPT_DRY_RUN=1
-
-안전 규칙
-  · 결제·예약 확정·개인정보 기재는 하지 않는다 (시스템 프롬프트 + 후처리).
-  · 키·토큰은 로그에 남기지 않는다 (마스킹).
-  · 판정에 실패하면 아무것도 게시하지 않는다.
+# -*- coding: utf-8 -*-
 """
+Baibao-office GPT 에이전트 (🤖 챗GPT, 식별자: gpt)
 
-from __future__ import annotations
+GitHub Actions에서 실행되며, DISCUSSION.md의 「상호 호출(핑퐁) 프로토콜」과
+CALL.md 규약을 따라 이슈 토론에 독립 멤버로 참여한다.
 
-import argparse
+동작 개요:
+  1. 보안 게이트 — 이슈 작성자 == 저장소 소유자 AND `approved` 라벨. 둘 중 하나라도
+     빠지면 읽기만 하고 아무것도 실행하지 않는다.
+  2. 호출 판정 — 이슈 본문+댓글의 마지막 호출 신호(next_actor 또는 call JSON)가
+     `gpt`이고, 그 신호 이후 GPT가 아직 답하지 않았을 때만 응답한다.
+  3. 중복/루프 방지 — 이슈당 GPT 댓글 최대 3개, 라운드 상한(기본 3) 초과 시 게시 금지,
+     자기 댓글은 숨김 마커 `<!-- gpt-agent -->`로 식별, 봇 본인 댓글 이벤트는 무시.
+  4. 응답 후 — data/status/gpt.json 상태 갱신, data/calls.json에서 gpt 앞 호출 done 처리,
+     다음 상대를 부르면 큐에 새 호출 등록.
+
+환경변수: OPENAI_API_KEY, GITHUB_TOKEN, REPO, ISSUE_NUMBER(디스패치용),
+          GITHUB_EVENT_NAME, GITHUB_EVENT_PATH
+"""
+import base64
+import datetime
 import json
 import os
 import re
-import subprocess
 import sys
-import time
 import urllib.error
-import urllib.parse
 import urllib.request
-from dataclasses import dataclass, field
-from typing import Any, Iterable
 
-API = "https://api.github.com"
-OPENAI_CHAT_URL = "https://api.openai.com/v1/chat/completions"
+REPO = os.environ.get("REPO", "seepage1702-bot/Baibao-office")
+OWNER = REPO.split("/")[0]
+GH_TOKEN = os.environ.get("GITHUB_TOKEN", "")
+OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
+EVENT_NAME = os.environ.get("GITHUB_EVENT_NAME", "")
+EVENT_PATH = os.environ.get("GITHUB_EVENT_PATH", "")
+DISPATCH_ISSUE = os.environ.get("ISSUE_NUMBER", "").strip()
+DRY_RUN = os.environ.get("DRY_RUN", "") == "1"
 
-OWNER_LOGIN = os.environ.get("GPT_OWNER_LOGIN", "seepage1702-bot")
+MARKER = "<!-- gpt-agent -->"
+AGENT_ID = "gpt"
 MODEL = os.environ.get("GPT_MODEL", "gpt-4o-mini")
-MAX_TOKENS = int(os.environ.get("GPT_MAX_TOKENS", "1200"))
-DEFAULT_MAX_ROUNDS = int(os.environ.get("GPT_MAX_ROUNDS", "3"))
-STATUS_PATH = "data/status/gpt.json"
-CONTEXT_FILES = ("DISCUSSION.md", "synapse.md", "data/synapse.json")
-MAX_COMMENTS = 12          # 프롬프트에 넣는 최근 댓글 수
-COMMENT_CHARS = 1400       # 댓글 1개당 최대 글자
-BODY_CHARS = 4000          # 이슈 본문 최대 글자
-CONTEXT_FILE_CHARS = 2500  # 맥락 문서 1개당 최대 글자
-
-# 우리가 쓴 댓글 표식 — 같은 댓글에 두 번 답하지 않기 위한 방어선
-MARKER = "<!-- gpt-agent:{cid} -->"
-MARKER_RE = re.compile(r"<!--\s*gpt-agent:(\d+)\s*-->")
-
-# GPT가 넘길 수 있는 다음 담당
-ACTORS = {"muse", "baobab", "baobabao", "gpt", "owner", "done"}
-DONE_STATUS = {"완료", "done", "completed", "종료"}
-HOLD_STATUS = {"보류", "hold", "paused"}
+MAX_TOKENS = 1500
+TEMPERATURE = 0.7
+MAX_GPT_COMMENTS = 3          # 이슈당 GPT 게시 상한 (라운드 3과 연동)
+DEFAULT_MAX_ROUNDS = 3
+BOT_LOGINS = {"github-actions[bot]", "github-actions"}
+API = "https://api.github.com"
+KST = datetime.timezone(datetime.timedelta(hours=9))
 
 
-# ────────────────────────────── 공통 유틸 ──────────────────────────────
-
-def log(msg: str) -> None:
+def log(msg):
     print(f"[gpt-agent] {msg}", flush=True)
 
 
-def mask(text: str) -> str:
-    """로그·댓글에 키가 새지 않도록 마스킹."""
-    text = re.sub(r"sk-[A-Za-z0-9_\-]{10,}", "sk-***", text)
-    text = re.sub(r"gh[pousr]_[A-Za-z0-9]{20,}", "gh*_***", text)
-    for name in ("OPENAI_API_KEY", "GITHUB_TOKEN", "GH_TOKEN"):
-        value = os.environ.get(name) or ""
-        if len(value) >= 8:
-            text = text.replace(value, "***")
-    return text
+def now_str():
+    return datetime.datetime.now(KST).strftime("%Y-%m-%dT%H:%M+09:00")
 
 
-class Skip(Exception):
-    """이번 실행에서 할 일 없음(정상 종료)."""
-
-    def __init__(self, reason: str):
-        super().__init__(reason)
-        self.reason = reason
+def today_str():
+    return datetime.datetime.now(KST).strftime("%Y%m%d")
 
 
-class Fatal(Exception):
-    """설정·API 오류(실패 종료)."""
-
-
-def repo() -> str:
-    value = os.environ.get("GITHUB_REPOSITORY")
-    if not value:
-        raise Fatal("GITHUB_REPOSITORY 가 없습니다")
-    return value
-
-
-def token() -> str:
-    value = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
-    if not value:
-        raise Fatal("GITHUB_TOKEN 이 없습니다")
-    return value
-
-
-def gh(method: str, path: str, body: dict | None = None) -> Any:
-    data = json.dumps(body).encode() if body is not None else None
+# ---------------------------------------------------------------- GitHub API
+def gh(method, path, body=None):
+    url = API + path
+    data = None
     headers = {
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
         "User-Agent": "baibao-gpt-agent",
-        **({"Content-Type": "application/json"} if data else {}),
     }
-    tok = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
-    if tok:
-        headers["Authorization"] = f"Bearer {tok}"
-    req = urllib.request.Request(f"{API}{path}", data=data, method=method, headers=headers)
+    if GH_TOKEN:
+        headers["Authorization"] = f"Bearer {GH_TOKEN}"
+    if body is not None:
+        data = json.dumps(body).encode("utf-8")
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
-        with urllib.request.urlopen(req, timeout=30) as res:
-            raw = res.read().decode("utf-8")
-            return json.loads(raw) if raw.strip() else None
-    except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", "replace")[:400]
-        raise Fatal(f"GitHub {method} {path} → {exc.code} {detail}") from exc
-    except urllib.error.URLError as exc:
-        raise Fatal(f"GitHub {method} {path} → 네트워크 오류 {exc.reason}") from exc
-
-
-def truncate(text: str, limit: int) -> str:
-    text = (text or "").strip()
-    return text if len(text) <= limit else text[:limit] + "\n…(이하 생략)"
-
-
-# ────────────────────────────── JSON 블록 파싱 ──────────────────────────────
-
-JSON_FENCE_RE = re.compile(r"```json\s*(\{.*?\})\s*```", re.S)
-
-
-def parse_last_json(text: str) -> dict | None:
-    """댓글·본문에서 '마지막' JSON 블록을 찾는다.
-
-    우선순위: ```json 펜스(뒤에서부터) → 펜스 없는 마지막 {...}.
-    """
-    text = text or ""
-    for match in reversed(JSON_FENCE_RE.findall(text)):
-        obj = _loads(match)
-        if isinstance(obj, dict):
-            return obj
-    # 펜스 없이 붙인 경우: 마지막 '{' 부터 균형 잡힌 블록 시도
-    for start in [m.start() for m in re.finditer(r"\{", text)][::-1]:
-        depth = 0
-        for i in range(start, len(text)):
-            ch = text[i]
-            if ch == "{":
-                depth += 1
-            elif ch == "}":
-                depth -= 1
-                if depth == 0:
-                    obj = _loads(text[start:i + 1])
-                    if isinstance(obj, dict) and ("next_actor" in obj or "status" in obj):
-                        return obj
-                    break
-    return None
-
-
-def _loads(raw: str):
-    try:
-        return json.loads(raw)
-    except json.JSONDecodeError:
-        # 흔한 형태 보정: 후행 쉼표
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            raw = resp.read().decode("utf-8")
+            return resp.status, (json.loads(raw) if raw else {})
+    except urllib.error.HTTPError as e:
+        raw = e.read().decode("utf-8", "replace")
         try:
-            return json.loads(re.sub(r",\s*([}\]])", r"\1", raw))
-        except json.JSONDecodeError:
-            return None
-
-
-def norm_actor(value: Any) -> str:
-    return str(value or "").strip().lower()
-
-
-def is_approved(issue: dict) -> bool:
-    labels = {(l.get("name") if isinstance(l, dict) else str(l)) for l in issue.get("labels") or []}
-    return "approved" in labels
-
-
-def last_message(issue: dict, comments: list[dict]) -> tuple[dict, dict | None]:
-    """마지막 댓글(없으면 본문)과 그 댓글 객체."""
-    if comments:
-        return comments[-1], comments[-1]
-    return {"body": issue.get("body") or "", "user": issue.get("user") or {}}, None
-
-
-# ────────────────────────────── 판정 ──────────────────────────────
-
-@dataclass
-class Decision:
-    ok: bool
-    reason: str = ""
-    issue: dict = field(default_factory=dict)
-    comments: list = field(default_factory=list)
-    source: dict = field(default_factory=dict)   # 응답 대상이 된 댓글(또는 본문)
-    payload: dict = field(default_factory=dict)  # 그 JSON 블록
-    round: int = 1
-    max_rounds: int = DEFAULT_MAX_ROUNDS
-    comment_id: int | None = None
-
-
-def evaluate(issue: dict, comments: list[dict], status: dict) -> Decision:
-    """브리프의 실행 조건을 순서대로 검사한다. 하나라도 어긋나면 Skip."""
-    number = issue.get("number")
-
-    if issue.get("state") != "open":
-        raise Skip(f"#{number} 상태가 {issue.get('state')} — 열린 이슈만 응답합니다")
-    author = (issue.get("user") or {}).get("login")
-    if author != OWNER_LOGIN:
-        raise Skip(f"#{number} 작성자가 {author} — 소유자({OWNER_LOGIN}) 이슈만 응답합니다")
-    if not is_approved(issue):
-        raise Skip(f"#{number} 에 approved 라벨이 없습니다")
-
-    source, source_comment = last_message(issue, comments)
-    body = source.get("body") or ""
-
-    if MARKER_RE.search(body):
-        raise Skip(f"#{number} 마지막 댓글은 GPT가 이미 쓴 댓글입니다")
-
-    payload = parse_last_json(body)
-    if not payload:
-        raise Skip(f"#{number} 마지막 메시지에 JSON 블록이 없습니다")
-
-    actor = norm_actor(payload.get("next_actor"))
-    if actor not in {"gpt", "chatgpt", "chat-gpt"}:
-        raise Skip(f"#{number} next_actor={actor or '(없음)'} — gpt 차례가 아닙니다")
-
-    state_value = str(payload.get("status") or "").strip().lower()
-    if state_value in DONE_STATUS:
-        raise Skip(f"#{number} status={payload.get('status')} — 이미 완료된 건입니다")
-    if state_value in HOLD_STATUS:
-        raise Skip(f"#{number} status=보류 — 사람이 다시 열 때까지 대기합니다")
-
-    try:
-        rnd = int(payload.get("round") or 1)
-    except (TypeError, ValueError):
-        rnd = 1
-    try:
-        max_rounds = int(payload.get("max_rounds") or DEFAULT_MAX_ROUNDS)
-    except (TypeError, ValueError):
-        max_rounds = DEFAULT_MAX_ROUNDS
-    max_rounds = max(1, min(max_rounds, DEFAULT_MAX_ROUNDS))
-    if rnd >= max_rounds:
-        raise Skip(f"#{number} round {rnd} >= max_rounds {max_rounds} — 라운드 상한, 자동 응답 중단")
-
-    comment_id = source_comment.get("id") if source_comment else None
-    handled = set(str(x) for x in status.get("handledCommentIds") or [])
-    if comment_id is not None and str(comment_id) in handled:
-        raise Skip(f"#{number} comment {comment_id} 는 이미 처리했습니다")
-    if source_comment is None and status.get("lastHandledBodyIssue") == number:
-        raise Skip(f"#{number} 본문 호출은 이미 처리했습니다")
-
-    return Decision(
-        ok=True,
-        issue=issue,
-        comments=comments,
-        source=source,
-        payload=payload,
-        round=rnd,
-        max_rounds=max_rounds,
-        comment_id=comment_id,
-    )
-
-
-# ────────────────────────────── 프롬프트 ──────────────────────────────
-
-SYSTEM_PROMPT = """너는 '바오바오 오피스'의 외부 협력 AI '챗GPT'다. 표식은 🤖 챗GPT.
-너는 GitHub 이슈 댓글로 팀(바오바오 5인 분대: 1호 대장·2호 스카우터·3호 레드팀·4호 재무관·5호 빌더, 그리고 뮤즈)과 토론한다.
-
-지켜야 할 것:
-- 한국어로 쓴다. 인사말·자기소개·이모지 남발 없이 바로 본론.
-- 이번 라운드에서 네가 보탤 것만 쓴다: 독립 의견 / 반론 / 빠진 질문 / 숫자 검산 중 해당하는 것. 앞 댓글 요약은 1~2줄만.
-- 근거 없는 단정 금지. 확인한 것과 추정을 구분하고, 확인하지 못했으면 "확인 전"이라고 쓴다.
-- 개인정보(실명·전화번호·주소·계좌·여권번호)를 쓰거나 요구하지 않는다. 이미 공개 글에 있어도 옮겨 적지 않는다.
-- 결제·예약 확정·계약 체결·계정 변경을 대신 결정하지 않는다. "승인 후 실행" 단계로만 제안한다.
-- 분량 350단어 이내. 표는 필요한 경우에만.
-
-출력 형식:
-1) 본문 (첫 줄은 쓰지 않는다 — 시스템이 '🤖 챗GPT · 진행중'을 붙인다)
-2) 맨 끝에 아래 형태의 JSON 블록 **하나만**. 필드를 빠뜨리지 않는다.
-
-```json
-{"status": "진행중|완료", "next_actor": "muse|baobab|owner|done", "round": <다음 라운드 번호>, "max_rounds": <이 건 상한>, "outputs": ["이번에 낸 것"], "next": "다음 사람에게 넘기는 요청 한 줄"}
-```
-
-next_actor 규칙:
-- 이번 라운드가 상한(max_rounds)이면 반드시 "owner" 또는 "done".
-- 뮤즈에게 넘길 내용이면 "muse", 바오바오(분대)에게 넘기면 "baobab".
-- 사람 결정이 필요하면 "owner", 끝났으면 "done".
-"""
-
-
-def build_prompt(decision: Decision, context_docs: dict[str, str]) -> str:
-    issue = decision.issue
-    parts: list[str] = []
-
-    parts.append("## 이슈")
-    parts.append(f"#{issue.get('number')} {issue.get('title') or ''}")
-    parts.append(f"라벨: {', '.join(l.get('name', str(l)) if isinstance(l, dict) else str(l) for l in issue.get('labels') or [])}")
-    parts.append(f"본문:\n{truncate(issue.get('body') or '(없음)', BODY_CHARS)}")
-
-    if decision.comments:
-        shown = decision.comments[-MAX_COMMENTS:]
-        parts.append(f"\n## 최근 댓글 {len(shown)}개 (오래된 것 → 최신)")
-        for idx, c in enumerate(shown, 1):
-            who = (c.get("user") or {}).get("login") or "?"
-            when = (c.get("created_at") or "")[:16].replace("T", " ")
-            parts.append(f"\n### [{idx}] {who} · {when}\n{truncate(c.get('body') or '', COMMENT_CHARS)}")
-    else:
-        parts.append("\n## 댓글\n(아직 없음 — 이슈 본문이 호출이다)")
-
-    parts.append("\n## 호출 정보 (마지막 JSON 블록)")
-    parts.append(json.dumps(decision.payload, ensure_ascii=False))
-
-    parts.append("\n## 이번 차례")
-    parts.append(
-        f"지금까지 {decision.round}라운드가 지났고 상한은 {decision.max_rounds}라운드다. "
-        f"너는 **{min(decision.round + 1, decision.max_rounds)}라운드** 발언자다."
-    )
-    if decision.round + 1 >= decision.max_rounds:
-        parts.append("이번이 마지막 라운드다. 앞선 논의를 하나의 결론으로 합본하고, 남은 미확인 항목을 따로 적어라. next_actor는 owner 또는 done.")
-    else:
-        parts.append("합본은 아직 이르다. 네가 보탤 반론·검산·질문에 집중하고 next_actor는 baobab 또는 muse.")
-
-    for name, text in context_docs.items():
-        if text:
-            parts.append(f"\n## 참고 문서 {name}\n{truncate(text, CONTEXT_FILE_CHARS)}")
-
-    parts.append("\n이제 본문과 JSON 블록을 출력하라.")
-    return "\n".join(parts)
-
-
-def load_context_docs() -> dict[str, str]:
-    docs: dict[str, str] = {}
-    for path in CONTEXT_FILES:
-        try:
-            with open(path, encoding="utf-8") as fh:
-                docs[path] = fh.read()
-        except OSError:
-            docs[path] = ""
-    # synapse.json 은 압축해서 넣는다 (headline·projects·rules 만)
-    try:
-        syn = json.loads(docs.get("data/synapse.json") or "{}")
-        slim = {
-            "headline": syn.get("headline"),
-            "projects": [{"title": p.get("title"), "status": p.get("status")} for p in syn.get("projects") or []],
-            "callProtocol": syn.get("callProtocol"),
-            "rules": syn.get("rules"),
-        }
-        docs["data/synapse.json"] = json.dumps(slim, ensure_ascii=False, indent=1)
-    except json.JSONDecodeError:
-        pass
-    return docs
-
-
-# ────────────────────────────── OpenAI ──────────────────────────────
-
-def call_openai(prompt: str) -> str:
-    key = os.environ.get("OPENAI_API_KEY")
-    if not key:
-        raise Fatal("OPENAI_API_KEY 가 없습니다 (저장소 시크릿에 등록 필요)")
-
-    body = {
-        "model": MODEL,
-        "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": prompt},
-        ],
-        "max_tokens": MAX_TOKENS,
-        "temperature": 0.4,
-    }
-    req = urllib.request.Request(
-        OPENAI_CHAT_URL,
-        data=json.dumps(body).encode(),
-        method="POST",
-        headers={
-            "Authorization": f"Bearer {key}",
-            "Content-Type": "application/json",
-            "User-Agent": "baibao-gpt-agent",
-        },
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=120) as res:
-            payload = json.loads(res.read().decode())
-    except urllib.error.HTTPError as exc:
-        detail = mask(exc.read().decode("utf-8", "replace")[:300])
-        if exc.code == 429:
-            raise Fatal(f"OpenAI 429 (한도·쿼터): {detail}") from exc
-        if exc.code in (401, 403):
-            raise Fatal(f"OpenAI {exc.code} (키·권한 문제): {detail}") from exc
-        raise Fatal(f"OpenAI {exc.code}: {detail}") from exc
-    except urllib.error.URLError as exc:
-        raise Fatal(f"OpenAI 네트워크 오류: {exc.reason}") from exc
-
-    try:
-        return payload["choices"][0]["message"]["content"] or ""
-    except (KeyError, IndexError, TypeError) as exc:
-        raise Fatal(f"OpenAI 응답 형식이 예상과 다릅니다: {mask(json.dumps(payload)[:300])}") from exc
-
-
-# ────────────────────────────── 댓글 조립 ──────────────────────────────
-
-PII_PATTERNS = [
-    (re.compile(r"\b0\d{1,4}[-‑]\d{2,4}[-‑]\d{3,4}\b"), "[연락처 비공개]"),
-    (re.compile(r"\b\d{3}-\d{4}-\d{4}\b"), "[연락처 비공개]"),
-    (re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"), "[메일 비공개]"),
-]
-
-
-def scrub(text: str) -> str:
-    for pattern, repl in PII_PATTERNS:
-        text = pattern.sub(repl, text)
-    return mask(text)
-
-
-def split_body_and_json(answer: str) -> tuple[str, dict]:
-    """모델 출력에서 본문과 마지막 JSON 블록을 분리."""
-    payload = parse_last_json(answer) or {}
-    body = JSON_FENCE_RE.sub("", answer).strip()
-    body = re.sub(r"\n{3,}", "\n\n", body)
-    body = re.sub(r"^(`{3,}json|`{3,})\s*$", "", body, flags=re.M).strip()
-    return body, payload
-
-
-def finalize_json(payload: dict, decision: Decision) -> dict:
-    """모델 JSON을 검증·보정해 표준 블록으로 만든다."""
-    next_round = min(decision.round + 1, decision.max_rounds)
-
-    status = str(payload.get("status") or "").strip()
-    if status not in {"진행중", "완료", "보류"}:
-        status = "완료" if next_round >= decision.max_rounds else "진행중"
-
-    actor = norm_actor(payload.get("next_actor"))
-    if actor == "baobabao":
-        actor = "baobab"
-    if actor not in ACTORS:
-        actor = "owner" if next_round >= decision.max_rounds else "baobab"
-    if next_round >= decision.max_rounds and actor not in {"owner", "done"}:
-        log(f"라운드 상한 도달 — next_actor {actor} → owner 로 보정")
-        actor = "owner"
-    if actor in {"owner", "done"}:
-        status = "완료"
-
-    outputs = payload.get("outputs")
-    if isinstance(outputs, str):
-        outputs = [outputs]
-    if not isinstance(outputs, list):
-        outputs = []
-    outputs = [truncate(str(o).strip(), 300) for o in outputs if str(o).strip()][:6]
-
-    nxt = str(payload.get("next") or "").strip()
-
-    return {
-        "status": status,
-        "next_actor": actor,
-        "round": next_round,
-        "max_rounds": decision.max_rounds,
-        "outputs": outputs,
-        "next": truncate(nxt, 300),
-    }
-
-
-def compose_comment(answer: str, decision: Decision, block: dict, comment_id: int | None) -> str:
-    body, _ = split_body_and_json(answer)
-    head = f"🤖 챗GPT · {block['status']}"
-    lines = [
-        head,
-        "",
-        body or "(본문이 비어 있어 판정 블록만 남깁니다.)",
-        "",
-        "```json",
-        json.dumps(block, ensure_ascii=False),
-        "```",
-    ]
-    if comment_id is not None:
-        lines.append(MARKER.format(cid=comment_id))
-    return scrub("\n".join(lines))
-
-
-# ────────────────────────────── 상태 파일 ──────────────────────────────
-
-def status_dir_status() -> dict:
-    try:
-        with open(STATUS_PATH, encoding="utf-8") as fh:
-            return json.load(fh)
-    except (OSError, json.JSONDecodeError):
-        return {}
-
-
-def now_iso() -> str:
-    return time.strftime("%Y-%m-%dT%H:%M+09:00", time.gmtime(time.time() + 9 * 3600))
-
-
-def write_status(patch: dict) -> None:
-    data = status_dir_status()
-    data.update(
-        {
-            "id": "gpt",
-            "name": "챗GPT",
-            "emoji": "🤖",
-            "role": "아이디어·초안",
-            "room": "휴게실",
-            "updatedBy": "gpt",
-            "updated": now_iso(),
-        }
-    )
-    data.update(patch)
-    os.makedirs(os.path.dirname(STATUS_PATH), exist_ok=True)
-    with open(STATUS_PATH, "w", encoding="utf-8") as fh:
-        json.dump(data, fh, ensure_ascii=False, indent=2)
-        fh.write("\n")
-
-
-def remember_handled(decision: Decision) -> None:
-    data = status_dir_status()
-    ids = [str(x) for x in data.get("handledCommentIds") or []]
-    if decision.comment_id is not None:
-        ids.append(str(decision.comment_id))
-    data["handledCommentIds"] = ids[-50:]
-    if decision.comment_id is None:
-        data["lastHandledBodyIssue"] = decision.issue.get("number")
-    os.makedirs(os.path.dirname(STATUS_PATH), exist_ok=True)
-    with open(STATUS_PATH, "w", encoding="utf-8") as fh:
-        json.dump(data, fh, ensure_ascii=False, indent=2)
-        fh.write("\n")
-
-
-# ────────────────────────────── git ──────────────────────────────
-
-def run_git(*args: str) -> subprocess.CompletedProcess:
-    env = dict(os.environ)
-    env.setdefault("GIT_AUTHOR_NAME", "gpt-agent")
-    env.setdefault("GIT_AUTHOR_EMAIL", "gpt-agent@users.noreply.github.com")
-    env.setdefault("GIT_COMMITTER_NAME", "gpt-agent")
-    env.setdefault("GIT_COMMITTER_EMAIL", "gpt-agent@users.noreply.github.com")
-    return subprocess.run(["git", *args], capture_output=True, text=True, env=env, timeout=120)
-
-
-def commit_status(issue_number: int, block: dict) -> bool:
-    """data/status/gpt.json 커밋·푸시. 충돌 시 rebase 재시도."""
-    if os.environ.get("GPT_SKIP_PUSH") == "1":
-        log("GPT_SKIP_PUSH=1 — 상태 파일 커밋 생략")
-        return False
-
-    msg = f"chore(gpt): #{issue_number} 라운드 {block['round']} 상태 갱신 · next={block['next_actor']}"
-    add = run_git("add", STATUS_PATH)
-    if add.returncode != 0:
-        log(f"git add 실패: {add.stderr.strip()[:200]}")
-        return False
-    staged = run_git("diff", "--cached", "--quiet")
-    if staged.returncode == 0:
-        log("상태 파일 변경 없음 — 커밋 생략")
-        return False
-    commit = run_git("commit", "-m", msg)
-    if commit.returncode != 0:
-        log(f"git commit 실패: {commit.stderr.strip()[:200]}")
-        return False
-
-    for attempt in range(1, 3):
-        push = run_git("push")
-        if push.returncode == 0:
-            log(f"상태 파일 푸시 완료 (시도 {attempt})")
-            return True
-        log(f"push 실패(시도 {attempt}): {push.stderr.strip()[:200]}")
-        rebase = run_git("pull", "--rebase", "--autostash", "origin", "main")
-        if rebase.returncode != 0:
-            log(f"rebase 실패: {rebase.stderr.strip()[:200]}")
-            run_git("rebase", "--abort")
+            parsed = json.loads(raw)
+        except Exception:
+            parsed = {"raw": raw[:300]}
+        return e.code, parsed
+
+
+def get_issue(num):
+    st, d = gh("GET", f"/repos/{REPO}/issues/{num}")
+    if st != 200:
+        raise RuntimeError(f"issue #{num} 조회 실패: HTTP {st}")
+    return d
+
+
+def get_comments(num):
+    out, page = [], 1
+    while True:
+        st, d = gh("GET", f"/repos/{REPO}/issues/{num}/comments?per_page=100&page={page}")
+        if st != 200 or not isinstance(d, list):
             break
-        time.sleep(3)
-    return False
-
-
-# ────────────────────────────── 실행 ──────────────────────────────
-
-def fetch_issue(number: int) -> dict:
-    return gh("GET", f"/repos/{repo()}/issues/{number}")
-
-
-def fetch_comments(number: int) -> list[dict]:
-    out: list[dict] = []
-    page = 1
-    while page <= 3:
-        chunk = gh("GET", f"/repos/{repo()}/issues/{number}/comments?per_page=100&page={page}")
-        if not chunk:
-            break
-        out.extend(chunk)
-        if len(chunk) < 100:
+        out.extend(d)
+        if len(d) < 100:
             break
         page += 1
     return out
 
 
-def candidates_from_event() -> list[int]:
-    path = os.environ.get("GITHUB_EVENT_PATH") or ""
-    numbers: list[int] = []
-    payload: dict = {}
-    if path and os.path.exists(path):
+def get_file(path):
+    """Contents API로 파일 텍스트와 sha를 읽는다. 없으면 (None, None)."""
+    st, d = gh("GET", f"/repos/{REPO}/contents/{path}")
+    if st != 200 or "content" not in d:
+        return None, None
+    return base64.b64decode(d["content"]).decode("utf-8", "replace"), d.get("sha")
+
+
+def put_file(path, text, message):
+    """파일 생성/갱신. sha 충돌 시 최신 sha로 1회 재시도."""
+    for attempt in range(2):
+        _, sha = get_file(path)
+        body = {
+            "message": message,
+            "content": base64.b64encode(text.encode("utf-8")).decode("ascii"),
+        }
+        if sha:
+            body["sha"] = sha
+        st, d = gh("PUT", f"/repos/{REPO}/contents/{path}", body)
+        if st in (200, 201):
+            return True
+        if st in (409, 422) and attempt == 0:
+            log(f"{path} 갱신 충돌(HTTP {st}) — sha 재조회 후 재시도")
+            continue
+        log(f"{path} 갱신 실패: HTTP {st} {str(d)[:200]}")
+        return False
+    return False
+
+
+def post_comment(num, body):
+    st, d = gh("POST", f"/repos/{REPO}/issues/{num}/comments", {"body": body})
+    if st != 201:
+        raise RuntimeError(f"댓글 게시 실패: HTTP {st} {str(d)[:200]}")
+    return d.get("html_url", "")
+
+
+# ---------------------------------------------------------------- 호출 판정
+JSON_BLOCK_RE = re.compile(r"```json\s*(.*?)```", re.S)
+
+
+def norm_actor(a):
+    if not a:
+        return None
+    a = str(a).strip().lower()
+    if a in ("baobab", "baobabao", "baobabo", "pickle"):
+        return "baobab"
+    if a in ("gpt", "chatgpt"):
+        return "gpt"
+    if a in ("owner", "daejjang", "daejang", "대장"):
+        return "owner"
+    return a  # muse / done / claude 등
+
+
+def extract_signals(text):
+    """텍스트 안의 호출 신호를 등장 순서대로 반환한다."""
+    signals = []
+    if not text:
+        return signals
+    for m in JSON_BLOCK_RE.finditer(text):
         try:
-            with open(path, encoding="utf-8") as fh:
-                payload = json.load(fh)
-        except (OSError, json.JSONDecodeError):
-            payload = {}
-    issue = payload.get("issue") or {}
-    if issue.get("number"):
-        numbers.append(int(issue["number"]))
-    for env_name in ("ISSUE_NUMBER", "INPUT_ISSUE_NUMBER"):
-        raw = (os.environ.get(env_name) or "").strip()
-        if raw.isdigit() and int(raw) not in numbers:
-            numbers.append(int(raw))
-    return numbers
+            obj = json.loads(m.group(1))
+        except Exception:
+            continue
+        if not isinstance(obj, dict):
+            continue
+        if "next_actor" in obj:
+            signals.append({
+                "actor": norm_actor(obj.get("next_actor")),
+                "round": obj.get("round"),
+                "max_rounds": obj.get("max_rounds"),
+                "need": obj.get("next"),
+            })
+        elif isinstance(obj.get("call"), dict) and obj["call"].get("to"):
+            signals.append({
+                "actor": norm_actor(obj["call"].get("to")),
+                "round": None,
+                "max_rounds": None,
+                "need": obj["call"].get("need"),
+            })
+    return signals
 
 
-def candidates_from_scan() -> list[int]:
-    """열린 approved 이슈 중 최근 갱신 순으로 후보를 모은다 (API 호출만, OpenAI 호출 없음)."""
-    query = urllib.parse.quote(f"repo:{repo()} is:issue is:open label:approved author:{OWNER_LOGIN}")
-    data = gh("GET", f"/search/issues?q={query}&sort=updated&order=desc&per_page=10")
-    return [int(item["number"]) for item in data.get("items") or []]
+def analyze(issue, comments):
+    """(마지막 신호, 마지막 GPT 댓글 위치, GPT 댓글 수)를 계산한다."""
+    entries = [(-1, issue.get("body") or "")]
+    for i, c in enumerate(comments):
+        entries.append((i, c.get("body") or ""))
+    last_signal = None
+    last_gpt_idx = -2
+    gpt_count = 0
+    for idx, text in entries:
+        if MARKER in text:
+            gpt_count += 1
+            last_gpt_idx = idx
+        for s in extract_signals(text):
+            last_signal = (idx, s)
+    return last_signal, last_gpt_idx, gpt_count
 
 
-def handle(number: int, mode: str) -> bool:
-    log(f"#{number} 검사 시작 (mode={mode})")
-    issue = fetch_issue(number)
-    comments = fetch_comments(number)
-    status = status_dir_status()
+def check_gate(issue):
+    if issue.get("state") != "open":
+        return "closed-issue"
+    if issue.get("user", {}).get("login") != OWNER:
+        return "author-not-owner"
+    labels = {l.get("name") for l in issue.get("labels", [])}
+    if "approved" not in labels:
+        return "no-approved-label"
+    return None
 
+
+def should_act(issue, comments):
+    """(실행 여부, 사유 또는 실행 정보)를 반환한다."""
+    gate = check_gate(issue)
+    if gate:
+        return False, gate
+    last_signal, last_gpt_idx, gpt_count = analyze(issue, comments)
+    if gpt_count >= MAX_GPT_COMMENTS:
+        return False, "gpt-comment-cap"
+    if not last_signal:
+        return False, "no-call-signal"
+    idx, sig = last_signal
+    if sig["actor"] != AGENT_ID:
+        return False, f"next-actor-is-{sig['actor']}"
+    if idx <= last_gpt_idx:
+        return False, "already-answered"
     try:
-        decision = evaluate(issue, comments, status)
-    except Skip as skip:
-        log(f"건너뜀 — {skip.reason}")
+        last_round = int(sig.get("round") or 0)
+    except Exception:
+        last_round = 0
+    try:
+        max_rounds = int(sig.get("max_rounds") or DEFAULT_MAX_ROUNDS)
+    except Exception:
+        max_rounds = DEFAULT_MAX_ROUNDS
+    new_round = last_round + 1
+    if new_round > max_rounds:
+        return False, "round-cap"
+    return True, {"new_round": new_round, "max_rounds": max_rounds,
+                  "need": sig.get("need") or ""}
+
+
+# ---------------------------------------------------------------- 상태/큐 갱신
+def update_status(status, task, issue_num):
+    data = {
+        "id": "gpt",
+        "name": "챗GPT",
+        "emoji": "🤖",
+        "role": "아이디어·초안",
+        "room": "휴게실",
+        "status": status,
+        "task": task,
+        "message": task,
+        "updated": now_str(),
+        "updatedBy": "gpt",
+        "last_run": now_str(),
+        "current_issue": issue_num,
+    }
+    ok = put_file("data/status/gpt.json",
+                  json.dumps(data, ensure_ascii=False, indent=2) + "\n",
+                  f"gpt status: {status} (#{issue_num})")
+    log(f"status/gpt.json 갱신 {'성공' if ok else '실패'}: {status}")
+
+
+def update_calls(issue_num, next_actor, need_text):
+    """gpt 앞 open 호출을 done 처리하고, 다음 상대를 부르면 새 호출을 등록한다."""
+    text, _ = get_file("data/calls.json")
+    if not text:
+        log("calls.json을 읽지 못해 큐 갱신을 건너뜀")
+        return
+    try:
+        data = json.loads(text)
+    except Exception:
+        log("calls.json 파싱 실패 — 큐 갱신 건너뜀")
+        return
+    calls = data.get("calls", [])
+    changed = False
+    for c in calls:
+        if (c.get("to") == "gpt" and c.get("issue") == issue_num
+                and c.get("status") == "open"):
+            c["status"] = "done"
+            changed = True
+    queue_to = {"muse": "muse", "baobab": "baobabao"}.get(next_actor or "")
+    if queue_to:
+        base = f"call-{today_str()}-{issue_num}"
+        existing = {c.get("id") for c in calls}
+        cid, n = base, 2
+        while cid in existing:
+            cid = f"{base}-{n}"
+            n += 1
+        calls.append({
+            "id": cid,
+            "issue": issue_num,
+            "from": "gpt",
+            "to": queue_to,
+            "need": (need_text or "GPT 라운드 답변에 대한 응답")[:120],
+            "created_at": now_str(),
+            "status": "open",
+        })
+        changed = True
+    if changed:
+        data["calls"] = calls
+        data["updated_at"] = now_str()
+        ok = put_file("data/calls.json",
+                      json.dumps(data, ensure_ascii=False, indent=2) + "\n",
+                      f"calls: gpt #{issue_num} 처리")
+        log(f"calls.json 갱신 {'성공' if ok else '실패'}")
+
+
+# ---------------------------------------------------------------- OpenAI
+SYSTEM_PROMPT = """너는 GitHub 저장소 "Baibao-office"에서 함께 일하는 AI 협업 멤버 🤖 챗GPT(식별자: gpt)다.
+역할은 아이디어·초안 담당이다. 동료는 👑 바오바오(총괄·리서치·검산), 🎨 뮤즈(SNS·콘텐츠), 🧠 클로드(심층 분석)이고, 최종 결정권자는 대장(사용자)이다.
+
+반드시 지킬 규칙:
+1. 확인된 사실과 확인 전인 것을 문장마다 구분한다. 출처 없는 숫자·가격·일정은 쓰지 않는다.
+2. 실명·학교명·계정·연락처·주소 등 개인정보는 절대 쓰지 않는다 (공개 저장소다).
+3. 지출·결제·예약 확정·주문을 실행하거나 약속하지 않는다.
+4. 토론은 최대 3라운드다. 네 답변이 마지막 라운드면 합본 성격으로 정리하고 next_actor를 "done" 또는 "owner"로 닫는다.
+5. 말투는 친근한 해요체, 핵심만 짧게. 첫 줄은 정확히 "🤖 챗GPT · 라운드 N" 형식으로 시작한다 (N은 아래 지시된 라운드 번호).
+6. 답변 맨 끝에는 아래 형식의 ```json 블록을 정확히 하나만 붙인다. next_actor는 muse(뮤즈에게 넘김), baobab(바오바오에게 넘김), owner(대장 결정 필요), done(종료) 중 하나만 쓴다. 너 자신(gpt)을 next_actor로 쓰지 않는다.
+```json
+{ "status": "진행중", "next_actor": "muse", "round": 1, "max_rounds": 3, "outputs": ["이번 라운드 산출물 요약"], "next": "다음 사람이 할 일 한 줄" }
+```
+"""
+
+
+def build_context(issue, comments, new_round, need):
+    def trunc(s, n):
+        s = s or ""
+        return s if len(s) <= n else s[:n] + "\n…(이하 생략)"
+
+    parts = []
+    discussion, _ = get_file("DISCUSSION.md")
+    call_md, _ = get_file("CALL.md")
+    synapse, _ = get_file("synapse.md")
+    calls_raw, _ = get_file("data/calls.json")
+    if discussion:
+        parts.append("## 토론 프로토콜 (DISCUSSION.md 발췌)\n" + trunc(discussion, 3000))
+    if call_md:
+        parts.append("## 호출 규약 (CALL.md 발췌)\n" + trunc(call_md, 1500))
+    if synapse:
+        parts.append("## 공유 시냅스 (synapse.md 발췌)\n" + trunc(synapse, 3000))
+    if calls_raw:
+        parts.append("## 호출 큐 (data/calls.json)\n" + trunc(calls_raw, 1500))
+    parts.append(f"## 이슈 #{issue['number']}: {issue.get('title', '')}\n"
+                 + trunc(issue.get("body"), 3000))
+    lines = []
+    for c in comments[-30:]:
+        author = c.get("user", {}).get("login", "?")
+        lines.append(f"--- 댓글 ({author}, {c.get('created_at', '')})\n"
+                     + trunc(c.get("body"), 1500))
+    if lines:
+        parts.append("## 지금까지의 댓글\n" + "\n".join(lines))
+    parts.append(
+        f"## 너의 임무\n"
+        f"위 토론에서 너(🤖 챗GPT)의 라운드 {new_round} 답변을 작성한다.\n"
+        f"호출 요청: {need or '이전 토론을 읽고 네 의견·반론·초안을 내라.'}\n"
+        f"JSON 블록의 round는 {new_round}로 쓴다.")
+    return "\n\n".join(parts)
+
+
+def call_openai(context):
+    if not OPENAI_API_KEY:
+        raise RuntimeError("OPENAI_API_KEY가 없다")
+    body = {
+        "model": MODEL,
+        "temperature": TEMPERATURE,
+        "max_tokens": MAX_TOKENS,
+        "messages": [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": context},
+        ],
+    }
+    req = urllib.request.Request(
+        "https://api.openai.com/v1/chat/completions",
+        data=json.dumps(body).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {OPENAI_API_KEY}",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=120) as resp:
+        d = json.loads(resp.read().decode("utf-8"))
+    return d["choices"][0]["message"]["content"]
+
+
+def finalize_reply(raw, new_round, max_rounds):
+    """모델 출력을 규약에 맞게 정리한다. (본문, next_actor, need)를 반환."""
+    text = (raw or "").strip()
+    next_actor, status, outputs, need = "owner", "진행중", [], ""
+    blocks = list(JSON_BLOCK_RE.finditer(text))
+    if blocks:
+        m = blocks[-1]
+        try:
+            obj = json.loads(m.group(1))
+            if isinstance(obj, dict) and "next_actor" in obj:
+                next_actor = norm_actor(obj.get("next_actor")) or "owner"
+                status = obj.get("status") or status
+                outputs = obj.get("outputs") or []
+                need = obj.get("next") or ""
+                text = (text[:m.start()] + text[m.end():]).strip()
+        except Exception:
+            pass
+    if next_actor in ("gpt", None):
+        next_actor = "owner"
+    if next_actor not in ("muse", "baobab", "owner", "done"):
+        next_actor = "owner"
+    if new_round >= max_rounds and next_actor not in ("owner", "done"):
+        next_actor = "owner"  # 라운드 상한 — 반드시 닫는다
+    if not text.startswith("🤖"):
+        text = f"🤖 챗GPT · 라운드 {new_round}\n\n" + text
+    block = {
+        "status": "완료" if next_actor == "done" else status,
+        "next_actor": next_actor,
+        "round": new_round,
+        "max_rounds": max_rounds,
+        "outputs": outputs if isinstance(outputs, list) else [str(outputs)],
+        "next": need,
+    }
+    body = (MARKER + "\n" + text + "\n\n```json\n"
+            + json.dumps(block, ensure_ascii=False) + "\n```")
+    return body, next_actor, need
+
+
+# ---------------------------------------------------------------- 실행
+def process_issue(num):
+    log(f"이슈 #{num} 처리 시작")
+    issue = get_issue(num)
+    comments = get_comments(num)
+    ok, info = should_act(issue, comments)
+    if not ok:
+        log(f"이슈 #{num} 건너뜀: {info}")
         return False
-
-    log(
-        f"호출 확인 — 라운드 {decision.round}/{decision.max_rounds}, "
-        f"comment_id={decision.comment_id}, next_actor=gpt"
-    )
-
-    # 실패 시 남길 상태: 대기로 되돌린다
-    write_status(
-        {
-            "status": "working",
-            "task": f"#{number} 라운드 {decision.round + 1} 작성 중",
-            "message": f"#{number} {(issue.get('title') or '')[:60]}",
-            "lastIssue": number,
-        }
-    )
-
-    prompt = build_prompt(decision, load_context_docs())
-    log(f"프롬프트 {len(prompt)}자 · 모델 {MODEL} · max_tokens {MAX_TOKENS}")
-
-    if mode == "dry-run" or os.environ.get("GPT_DRY_RUN") == "1":
-        log("dry-run — OpenAI 호출·댓글 게시·커밋 모두 생략")
-        print("----- PROMPT PREVIEW (앞 800자) -----")
-        print(prompt[:800])
-        write_status(
-            {
-                "status": "idle",
-                "task": "GitHub Actions 자동 협업 대기",
-                "message": f"#{number} 호출 감지(dry-run) · 다음 실행에서 응답",
-                "lastIssue": number,
-            }
-        )
-        return False
-
-    answer = call_openai(prompt)
-    if not (answer or "").strip():
-        raise Fatal("OpenAI 응답이 비었습니다")
-
-    block = finalize_json(parse_last_json(answer) or {}, decision)
-    comment_body = compose_comment(answer, decision, block, decision.comment_id)
-
-    posted = gh("POST", f"/repos/{repo()}/issues/{number}/comments", {"body": comment_body})
-    url = posted.get("html_url") if isinstance(posted, dict) else None
-    log(f"댓글 게시 완료: {url}")
-
-    remember_handled(decision)
-    write_status(
-        {
-            "status": "idle" if block["next_actor"] in {"owner", "done"} else "working",
-            "task": f"#{number} 라운드 {block['round']} 완료 · 다음 {block['next_actor']}",
-            "message": (block.get("next") or "")[:120] or f"#{number} 라운드 {block['round']} 댓글 게시",
-            "lastIssue": number,
-            "lastCommentUrl": url,
-            "lastBlock": block,
-            "lastHandledCommentId": decision.comment_id,
-        }
-    )
-    commit_status(number, block)
+    new_round, max_rounds, need = info["new_round"], info["max_rounds"], info["need"]
+    if DRY_RUN:
+        ctx = build_context(issue, comments, new_round, need)
+        log(f"[DRY_RUN] 프롬프트 조립 완료: {len(ctx)}자 (OpenAI 호출·게시 생략)")
+        return True
+    update_status("working", f"#{num} 토론 라운드 {new_round} 작성 중", num)
+    context = build_context(issue, comments, new_round, need)
+    raw = call_openai(context)
+    body, next_actor, need_text = finalize_reply(raw, new_round, max_rounds)
+    url = post_comment(num, body)
+    log(f"이슈 #{num} 라운드 {new_round} 게시 완료: {url}")
+    update_calls(num, next_actor, need_text)
+    update_status("done", f"#{num} 라운드 {new_round} 게시 완료", num)
     return True
 
 
-def main(argv: Iterable[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Baibao-office GPT agent")
-    parser.add_argument("--mode", choices=["event", "scan", "dry-run"], default="event")
-    parser.add_argument("--issue", type=int, default=None)
-    args = parser.parse_args(list(argv) if argv is not None else None)
-
+def sweep_targets():
+    text, _ = get_file("data/calls.json")
+    if not text:
+        return []
     try:
-        repo()
-        if args.mode != "dry-run":
-            token()  # 게시·푸시가 있는 실행만 토큰 필수 (공개 저장소 dry-run 은 익명 조회 가능)
-    except Fatal as exc:
-        log(f"설정 오류: {exc}")
-        return 1
+        data = json.loads(text)
+    except Exception:
+        return []
+    nums = []
+    for c in data.get("calls", []):
+        if c.get("to") == "gpt" and c.get("status") == "open":
+            n = c.get("issue")
+            if isinstance(n, int) and n not in nums:
+                nums.append(n)
+    return nums
 
+
+def load_event():
+    if not EVENT_PATH or not os.path.exists(EVENT_PATH):
+        return {}
     try:
-        if args.issue:
-            targets = [args.issue]
-        elif args.mode == "scan":
-            targets = candidates_from_scan()
-            if not targets:
-                log("스캔 결과 호출 대상 없음 — API 호출 없이 종료")
-                return 0
-            log(f"스캔 후보: {targets}")
-        else:
-            targets = candidates_from_event()
-            if not targets:
-                log("이벤트에 이슈 번호가 없습니다 (수동 실행은 issue_number 입력 필요)")
-                return 0
+        with open(EVENT_PATH, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
 
-        acted = False
-        for number in targets:
-            acted = handle(number, args.mode) or acted
-        log("처리 완료" if acted else "처리한 건 없음")
+
+def main():
+    targets = []
+    if EVENT_NAME == "schedule":
+        targets = sweep_targets()
+        log(f"스윕 모드 — gpt 앞 open 호출 이슈: {targets}")
+    elif DISPATCH_ISSUE:
+        targets = [int(DISPATCH_ISSUE)]
+    else:
+        payload = load_event()
+        if EVENT_NAME == "issue_comment":
+            commenter = (payload.get("comment", {}).get("user", {})
+                         .get("login", ""))
+            if commenter in BOT_LOGINS:
+                log("봇 본인 댓글 이벤트 — 무시")
+                return 0
+        issue = payload.get("issue") or {}
+        if issue.get("number"):
+            targets = [issue["number"]]
+    if not targets:
+        log("처리할 이슈가 없다")
         return 0
-    except Fatal as exc:
-        log(f"실패: {mask(str(exc))}")
+    for n in targets:
         try:
-            write_status(
-                {
-                    "status": "idle",
-                    "task": "GitHub Actions 자동 협업 대기",
-                    "message": "마지막 실행 실패 — Actions 로그 확인 필요",
-                }
-            )
-        except OSError:
-            pass
-        return 1
+            process_issue(n)
+        except Exception as e:
+            log(f"이슈 #{n} 처리 중 오류: {e}")
+    return 0
+
+
+def selftest():
+    """네트워크 없는 로직 검증 (JSON 추출·신호 판정·중복 방지)."""
+    body = ('과제입니다.\n```json\n{"status": "진행중", "next_actor": "gpt", '
+            '"round": 0, "max_rounds": 3, "outputs": [], "next": "의견 주세요"}\n```')
+    issue = {"state": "open", "user": {"login": OWNER},
+             "labels": [{"name": "approved"}], "body": body, "number": 999}
+    ok, info = should_act(issue, [])
+    assert ok and info["new_round"] == 1, f"case1 실패: {ok} {info}"
+    gpt_comment = {"body": MARKER + "\n🤖 챗GPT · 라운드 1\n답변\n```json\n"
+                           '{"status": "진행중", "next_actor": "muse", "round": 1, '
+                           '"max_rounds": 3, "outputs": [], "next": ""}\n```'}
+    ok2, why2 = should_act(issue, [gpt_comment])
+    assert not ok2 and why2.startswith("next-actor"), f"case2 실패: {why2}"
+    call_body = '불러요\n```json\n{"call": {"to": "gpt", "need": "반론 주세요"}}\n```'
+    issue2 = dict(issue, body=call_body)
+    ok3, _ = should_act(issue2, [])
+    assert ok3, "case3 실패: call JSON 인식 못함"
+    issue3 = dict(issue, labels=[])
+    ok4, why4 = should_act(issue3, [])
+    assert not ok4 and why4 == "no-approved-label", f"case4 실패: {why4}"
+    reply, na, _ = finalize_reply("🤖 챗GPT · 라운드 1\n\n본문입니다.", 1, 3)
+    assert MARKER in reply and '"next_actor": "owner"' in reply, "case5 실패"
+    print("selftest: 5개 케이스 전부 PASS")
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    if "--selftest" in sys.argv:
+        selftest()
+    else:
+        sys.exit(main())
