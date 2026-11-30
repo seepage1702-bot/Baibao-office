@@ -466,8 +466,13 @@
     if (kind === 'ai' || kind === 'system') return;
     var targets = detectMentions(text);
     if (!targets.length) {
-      if (state.traffic) return;
-      targets = ['baobab'];
+      if (state.traffic) {
+        setTimeout(function () {
+          addSystem('👑 교통정리 ON — 멘션이 없어서 AI가 답하지 않았어요. 아래 바에서 AI를 누르거나 @이름을 붙여 불러 주세요.');
+        }, 320);
+      } else {
+        targets = ['baobab'];
+      }
     }
     if (state.traffic && targets.length > 1) {
       var order = targets.map(function (k) { return AI[k].emoji + ' ' + AI[k].name; }).join(' → ');
@@ -518,6 +523,7 @@
         created_at: new Date().toISOString()
       });
       respondInDemo(text, 'owner');
+      el.input.focus();
       return;
     }
     sendLive(text, replyId);
@@ -545,8 +551,10 @@
       var mentions = detectMentions(text);
       if (mentions.indexOf('gemini') !== -1) {
         callGemini(res.data.id);
-      } else if (!state.traffic && mentions.length === 0) {
-        addSystem('👑 교통정리 OFF — 이 방에서 자동으로 답하는 AI는 제미나이뿐이에요. 부르려면 @멘션을 붙여 주세요.');
+      } else if (mentions.length === 0) {
+        addSystem(state.traffic
+          ? '👑 교통정리 ON — 멘션이 없어서 AI가 답하지 않았어요. 아래 바에서 AI를 누르거나 @이름을 붙여 불러 주세요.'
+          : '👑 교통정리 OFF — 이 방에서 자동 응답하는 AI는 제미나이뿐이에요. @제미나이 로 불러 주세요.');
       }
     } catch (e) {
       addSystem('전송 실패 — ' + cleanError(e) + ' · ⚙️ 연결 설정에서 URL·Anon Key·방 키를 확인해 주세요.');
@@ -555,6 +563,7 @@
     } finally {
       state.sending = false;
       updateSendState();
+      if (document.activeElement !== el.input) el.input.focus();
     }
   }
 
@@ -633,7 +642,7 @@
 
     el.connText.textContent = '실시간 연결됨';
     el.connDot.classList.add('live');
-    el.composerNote.textContent = '실시간 모드 · 제미나이는 @제미나이 로 부르면 1~3초 안에 답합니다.';
+    el.composerNote.textContent = '실시간 모드 · @제미나이 로 부르면 1~3초 안에 답해요';
     setConnState('ok', '연결됨 — 방 「' + room.title + '」 · 실시간 구독 중');
     if (!silent) toast('연결됐어요 — 이제 진짜 실시간 방입니다');
     closeModal('settings');
@@ -727,7 +736,7 @@
       state.mode = 'demo';
       el.connText.textContent = '데모 모드 (연결 실패)';
       el.connDot.classList.remove('live');
-      el.composerNote.textContent = '데모 모드 · ' + cleanError(e);
+      el.composerNote.textContent = '데모 모드 · 연결 실패 — ⚙️에서 다시 확인해 주세요';
     }
   }
 
@@ -782,7 +791,7 @@
     scrollToBottom(true);
     el.connText.textContent = '데모 모드';
     el.connDot.classList.remove('live');
-    el.composerNote.textContent = '데모 모드 · 화면 시뮬레이션이에요. ⚙️ 연결 설정에서 Supabase를 넣으면 진짜 실시간이 됩니다.';
+    el.composerNote.textContent = '데모 모드예요 · ⚙️에서 연결하면 실시간으로 바뀌어요';
     closeModal('settings');
     saveDemo();
     toast('데모 모드로 전환했어요');
@@ -1075,7 +1084,7 @@
     el.btnTraffic.setAttribute('aria-pressed', String(state.traffic));
     el.trafficLabel.textContent = state.traffic
       ? '교통정리 ON · 멘션된 AI만 답변'
-      : '교통정리 OFF · 부른 AI 전원 답변';
+      : '교통정리 OFF · 부른 AI 모두 답변';
   }
 
   function bindEvents() {

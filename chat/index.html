@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#B9CFE0">
 <link rel="icon" href="../assets/boss.png">
 <link rel="apple-touch-icon" href="../assets/boss.png">
-<link rel="stylesheet" href="./chat.css?v=4">
+<link rel="stylesheet" href="./chat.css?v=5">
 </head>
 <body>
 <div class="app" id="app">
@@ -60,7 +60,7 @@
         <span class="send-icon">↑</span>
       </button>
     </form>
-    <p class="composer-note" id="composerNote">데모 모드 · 화면 시뮬레이션이에요. ⚙️ 연결 설정에서 Supabase를 넣으면 진짜 실시간이 됩니다.</p>
+    <p class="composer-note" id="composerNote">데모 모드예요 · ⚙️에서 연결하면 실시간으로 바뀌어요</p>
   </footer>
 </div>
 
@@ -74,7 +74,15 @@
       <button class="sheet-x" type="button" data-close="settings" aria-label="닫기">✕</button>
     </div>
     <div class="sheet-body">
-      <p class="sheet-lead">무료 Supabase 프로젝트를 만들고 <code>supabase/SETUP.md</code> 순서대로 붙이면 1~2초 실시간으로 바뀝니다. 비워 두면 데모 모드로 계속 쓸 수 있어요.</p>
+      <div class="checklist">
+        <b>필요한 것 3개</b>
+        <ol>
+          <li>Supabase <b>Project URL</b></li>
+          <li><b>anon public</b> 키</li>
+          <li><b>방 키</b> + <b>방 ID</b> (SQL 한 번 실행)</li>
+        </ol>
+        <a class="ghost-btn small" href="../supabase/SETUP.md" target="_blank" rel="noopener">📘 2분 세팅 가이드 열기 ↗</a>
+      </div>
 
       <label class="field">
         <span>방 제목</span>
@@ -103,6 +111,7 @@
       </div>
 
       <p class="hint">service_role 키는 <b>절대</b> 넣지 마세요. 브라우저에는 anon 키만 씁니다. 방 키는 방을 여는 열쇠라서 공개 링크에 같이 뿌리지 않는 게 좋아요.</p>
+      <p class="hint">연결 정보는 이 기기에만 저장돼요 — 다음에 열면 자동으로 다시 연결합니다.</p>
 
       <div class="conn-state" id="connState">아직 연결하지 않았어요.</div>
 
@@ -110,7 +119,7 @@
         <button type="button" class="primary-btn" id="btnConnect">연결하고 방 열기</button>
         <button type="button" class="ghost-btn" id="btnDemo">데모 모드로 사용</button>
       </div>
-      <p class="hint small">방이 없으면 Supabase SQL Editor에서 <code>select * from public.create_room('바오바오 단톡방','나만의-방키');</code> 를 한 번 실행하세요. 돌려받은 <code>id</code>를 위에 넣으면 됩니다.</p>
+      <p class="hint small">방이 없다면 — Supabase 왼쪽 메뉴 <b>SQL Editor</b> → 아래 한 줄 실행 → 나온 <code>id</code>를 방 ID에 붙여넣기.<br><code>select * from public.create_room('바오바오 단톡방','나만의-방키');</code></p>
     </div>
   </div>
 </div>
@@ -178,6 +187,6 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="./chat.js?v=4"></script>
+<script src="./chat.js?v=5"></script>
 </body>
 </html>
