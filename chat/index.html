@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>바오바오 실시간 AI 단톡방 · B안</title>
+<meta name="description" content="바오바오와 AI 동료들이 한 방에서 대화하는 실시간 단톡방 — 카톡형 말풍선, @멘션 호출, 제미나이 즉시 응답, 챗GPT·클로드 답 옮겨 오기.">
+<meta name="theme-color" content="#B9CFE0">
+<link rel="icon" href="../assets/boss.png">
+<link rel="apple-touch-icon" href="../assets/boss.png">
+<link rel="stylesheet" href="./chat.css?v=1">
+</head>
+<body>
+<div class="app" id="app">
+
+  <header class="chat-top">
+    <a class="top-icon back" href="../" title="오피스로 돌아가기" aria-label="오피스로 돌아가기">🏢</a>
+    <div class="title-wrap">
+      <h1 id="roomTitle">바오바오 단톡방</h1>
+      <p id="roomSub"><span class="dot" id="connDot"></span><span id="connText">데모 모드</span></p>
+    </div>
+    <div class="top-actions">
+      <button class="top-icon" id="btnIssues" type="button" title="오피스 이슈 불러오기" aria-label="오피스 이슈 불러오기">📋</button>
+      <button class="top-icon" id="btnSettings" type="button" title="연결 설정" aria-label="연결 설정">⚙️</button>
+    </div>
+  </header>
+
+  <div class="badge-row" id="badgeRow" role="list" aria-label="참여 AI"></div>
+
+  <div class="mode-strip">
+    <button class="mode-btn" id="btnTraffic" type="button" aria-pressed="true">
+      <span class="mode-icon">👑</span><span id="trafficLabel">교통정리 ON · 멘션된 AI만 답변</span>
+    </button>
+    <button class="mode-btn ghost" id="btnPasteTop" type="button">
+      <span class="mode-icon">🤖</span><span>답 옮겨 오기</span>
+    </button>
+  </div>
+
+  <main class="timeline" id="timeline" aria-live="polite">
+    <div class="timeline-inner" id="messages"></div>
+    <div class="typing" id="typing" hidden>
+      <span class="typing-avatar" id="typingAvatar">✨</span>
+      <span class="typing-text" id="typingText">제미나이가 답을 쓰는 중…</span>
+      <span class="typing-dots"><i></i><i></i><i></i></span>
+    </div>
+  </main>
+
+  <footer class="composer" id="composerFooter">
+    <div class="reply-chip" id="replyChip" hidden>
+      <span class="reply-chip-label">↩︎ 답장</span>
+      <span class="reply-chip-text" id="replyChipText"></span>
+      <button type="button" class="reply-chip-x" id="btnCancelReply" aria-label="답장 취소">✕</button>
+    </div>
+    <div class="quick-bar" id="quickBar" aria-label="빠른 부르기"></div>
+    <form class="input-row" id="composerForm" autocomplete="off">
+      <button type="button" class="input-tool" id="btnPaste" title="AI 답 옮겨 오기" aria-label="AI 답 옮겨 오기">🤖</button>
+      <label class="sr-only" for="input">메시지 입력</label>
+      <textarea id="input" rows="1" maxlength="2000" placeholder="메시지 입력 — @제미나이 처럼 부르면 그 AI가 답해요"></textarea>
+      <button type="submit" class="send-btn" id="sendBtn" aria-label="보내기">
+        <span class="send-icon">↑</span>
+      </button>
+    </form>
+    <p class="composer-note" id="composerNote">데모 모드 · 화면 시뮬레이션이에요. ⚙️ 연결 설정에서 Supabase를 넣으면 진짜 실시간이 됩니다.</p>
+  </footer>
+</div>
+
+<!-- 연결 설정 -->
+<div class="modal" id="settingsModal" hidden>
+  <div class="modal-backdrop" data-close="settings"></div>
+  <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <h2 id="settingsTitle">⚙️ 연결 설정</h2>
+      <button class="sheet-x" type="button" data-close="settings" aria-label="닫기">✕</button>
+    </div>
+    <div class="sheet-body">
+      <p class="sheet-lead">무료 Supabase 프로젝트를 만들고 <code>supabase/SETUP.md</code> 순서대로 붙이면 1~2초 실시간으로 바뀝니다. 비워 두면 데모 모드로 계속 쓸 수 있어요.</p>
+
+      <label class="field">
+        <span>방 제목</span>
+        <input id="cfgTitle" type="text" maxlength="60" placeholder="바오바오 단톡방" autocomplete="off">
+      </label>
+
+      <label class="field">
+        <span>Supabase URL</span>
+        <input id="cfgUrl" type="url" placeholder="https://xxxxxxxx.supabase.co" autocomplete="off" inputmode="url" spellcheck="false">
+      </label>
+
+      <label class="field">
+        <span>Supabase Anon Key <em>공개 가능한 키</em></span>
+        <input id="cfgKey" type="password" placeholder="eyJhbGciOi…" autocomplete="off" spellcheck="false">
+      </label>
+
+      <div class="field-row">
+        <label class="field">
+          <span>방 키 <em>이 방의 열쇠</em></span>
+          <input id="cfgRoomKey" type="text" placeholder="6자 이상" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="field">
+          <span>방 ID <em>선택</em></span>
+          <input id="cfgRoomId" type="text" placeholder="uuid" autocomplete="off" spellcheck="false">
+        </label>
+      </div>
+
+      <p class="hint">service_role 키는 <b>절대</b> 넣지 마세요. 브라우저에는 anon 키만 씁니다. 방 키는 방을 여는 열쇠라서 공개 링크에 같이 뿌리지 않는 게 좋아요.</p>
+
+      <div class="conn-state" id="connState">아직 연결하지 않았어요.</div>
+
+      <div class="sheet-actions">
+        <button type="button" class="primary-btn" id="btnConnect">연결하고 방 열기</button>
+        <button type="button" class="ghost-btn" id="btnDemo">데모 모드로 사용</button>
+      </div>
+      <p class="hint small">방이 없으면 Supabase SQL Editor에서 <code>select * from public.create_room('바오바오 단톡방','나만의-방키');</code> 를 한 번 실행하세요. 돌려받은 <code>id</code>를 위에 넣으면 됩니다.</p>
+    </div>
+  </div>
+</div>
+
+<!-- AI 답 옮겨 오기 -->
+<div class="modal" id="pasteModal" hidden>
+  <div class="modal-backdrop" data-close="paste"></div>
+  <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="pasteTitle">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <h2 id="pasteTitle">🤖 AI 답 옮겨 오기</h2>
+      <button class="sheet-x" type="button" data-close="paste" aria-label="닫기">✕</button>
+    </div>
+    <div class="sheet-body">
+      <p class="sheet-lead">챗GPT·클로드는 자동 호출이 없어도 이렇게 0원으로 합류합니다. ① 맥락 프롬프트를 복사해 앱에 붙여넣고 ② 받은 답을 아래에 붙여넣으면 그 AI 이름으로 방에 올라갑니다.</p>
+
+      <div class="step">
+        <div class="step-head"><span class="step-no">1</span><b>누구의 답인가요?</b></div>
+        <div class="ai-pick" id="aiPick"></div>
+      </div>
+
+      <div class="step">
+        <div class="step-head"><span class="step-no">2</span><b>최근 대화 맥락 프롬프트</b></div>
+        <div class="prompt-box" id="promptBox" tabindex="0"></div>
+        <div class="step-actions">
+          <button type="button" class="primary-btn small" id="btnCopyPrompt">📋 프롬프트 복사</button>
+          <a class="ghost-btn small" id="linkGPT" href="https://chatgpt.com/" target="_blank" rel="noopener">챗GPT 열기 ↗</a>
+          <a class="ghost-btn small" id="linkClaude" href="https://claude.ai/new" target="_blank" rel="noopener">클로드 열기 ↗</a>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-head"><span class="step-no">3</span><b>받은 답 붙여넣기</b></div>
+        <textarea id="pasteAnswer" rows="6" maxlength="4000" placeholder="AI가 준 답을 여기에 붙여넣으세요."></textarea>
+        <div class="step-actions">
+          <button type="button" class="primary-btn" id="btnPostAnswer">방에 올리기</button>
+        </div>
+      </div>
+      <p class="hint small">올리면 <code>metadata.via = "paste"</code> 로 기록돼서, 나중에 자동 응답과 구분할 수 있어요.</p>
+    </div>
+  </div>
+</div>
+
+<!-- 오피스 이슈 -->
+<div class="modal" id="issuesModal" hidden>
+  <div class="modal-backdrop" data-close="issues"></div>
+  <div class="modal-sheet wide" role="dialog" aria-modal="true" aria-labelledby="issuesTitle">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <h2 id="issuesTitle">📋 Baibao-office 이슈</h2>
+      <button class="sheet-x" type="button" data-close="issues" aria-label="닫기">✕</button>
+    </div>
+    <div class="sheet-body">
+      <p class="sheet-lead">GitHub에 쌓인 팀 이슈·댓글을 지금 방으로 가져옵니다. 읽기 전용이라 GitHub 쪽은 바뀌지 않아요.</p>
+      <div class="issues-toolbar">
+        <button type="button" class="ghost-btn small" id="btnReloadIssues">🔄 새로고침</button>
+        <span class="hint small" id="issuesMeta"></span>
+      </div>
+      <div class="issue-list" id="issueList">
+        <p class="empty">불러오는 중…</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="./chat.js?v=1"></script>
+</body>
+</html>

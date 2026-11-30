@@ -71,6 +71,7 @@ a{color:inherit}
   width:34px;height:34px;border-radius:12px;background:#F4F1FD;
   display:grid;place-items:center;font-size:15px;line-height:1;
   box-shadow:var(--shadow-soft);transition:transform .12s ease,background .15s ease;
+  text-decoration:none;color:inherit;
 }
 .icon-btn:active{transform:scale(.93);background:#EAE4FA}
 .boss-btn{
@@ -345,7 +346,7 @@ a{color:inherit}
 .nav-btn{
   flex:1;display:flex;align-items:center;justify-content:center;gap:6px;
   padding:12px;border-radius:16px;font-size:13.5px;font-weight:800;color:#6F6790;
-  background:#F7F4FE;
+  background:#F7F4FE;text-decoration:none;
 }
 .nav-btn.active{background:linear-gradient(135deg,#FFF4D6,#FFE7B2);color:#8A5A12;box-shadow:0 5px 14px rgba(214,164,62,.22)}
 .nav-btn.synapse.active{background:linear-gradient(135deg,#EDE7FF,#DCD2FF);color:#4B36B8;box-shadow:0 5px 14px rgba(107,76,246,.2)}
