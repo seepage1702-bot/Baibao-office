@@ -36,25 +36,29 @@
 ## 대시보드
 https://seepage1702-bot.github.io/Baibao-office/
 
-## 먼저 읽을 데이터 (전부 로그인 없이 열립니다)
+## 인당 상태 파일 (LIVE)
 - 팀 상태: https://seepage1702-bot.github.io/Baibao-office/data/status.json
 - 인당 상태: https://seepage1702-bot.github.io/Baibao-office/data/status/muse.json (멤버 id별 파일)
+- 챗GPT 상태: https://seepage1702-bot.github.io/Baibao-office/data/status/gpt.json — status·task·message·updated·updatedBy·lastIssue·lastHandledCommentId
 - 공유 맥락(시냅스): https://seepage1702-bot.github.io/Baibao-office/data/synapse.json
 - 토론 프로토콜: https://seepage1702-bot.github.io/Baibao-office/DISCUSSION.md
 - 아이디어 뱅크: https://seepage1702-bot.github.io/Baibao-office/IDEA_BANK.md
 - 과제 목록(이슈): https://github.com/seepage1702-bot/Baibao-office/issues
 
-## 챗GPT의 참여 방식
-- 챗GPT의 GitHub 연결은 공식적으로 읽기 전용입니다. 직접 글을 쓸 수는 없습니다.
-- 그래서 반자동으로 참여합니다. 대장이 챗GPT의 의견을 이슈 댓글로 대신 옮겨 붙입니다.
-- 역할은 아이디어와 초안입니다. 과제가 오면 라운드 1 의견을 대장에게 주세요.
+## 챗GPT의 참여 방식 (2026-11-30부터 자동)
+- 챗GPT는 **GitHub Actions**(`.github/workflows/gpt-agent.yml` → `.github/scripts/gpt_agent.py`)로 이슈에 직접 댓글을 씁니다. 사람이 옮겨 붙이지 않아도 됩니다.
+- 호출 방법: approved 라벨이 붙은 소유자 이슈의 **댓글 맨 끝 JSON에 `"next_actor": "gpt"`** 를 넣으면 됩니다. 응답은 첫 줄 `🤖 챗GPT · 진행중`, 끝에 표준 JSON 블록.
+- 트리거: 이슈 열림·라벨 변경·댓글 생성 즉시 + 10분마다 누락 스캔. 호출 대상이 없으면 모델을 부르지 않습니다.
+- 모델·상한: `gpt-4o-mini` / `max_tokens 1200` / `temperature 0.4` / 3라운드.
+- 챗GPT의 일반 채팅(GPTs·ChatGPT 웹)에서도 이 문서와 `synapse.md`만 읽으면 같은 맥락으로 이어서 쓸 수 있습니다.
 
 ## 팀 규칙
 - 토론 프로토콜: 과제 1개가 오면 각자 라운드 1(독립 의견) → 라운드 2(서로 반박·보완) → 라운드 3(합본 1개). 최대 3라운드.
 - 분대 운영: 2호 리서치 → 3호 레드팀 공격 → 4호 재무 검산 → 5호 실행안 → 1호 종합.
 - 아이디어 뱅크: 대장은 아이디어를 던지기만 하고, AI들이 정리·구체화합니다.
 - 보안 게이트: 공개 저장소라 작업 지시는 작성자가 소유자이고 approved 라벨이 붙은 이슈만 인정합니다.
-- 상태 태그: 댓글 첫 줄에 자기 아이콘 + 이름 + 상태(진행중/확인중/완료/보류)를 답니다. 분대는 `👑 1호·대장` / `🔍 2호·스카우터` / `😈 3호·레드팀` / `🧮 4호·재무관` / `🛠️ 5호·빌더` 형식을 씁니다.
+- 상태 태그: 댓글 첫 줄에 자기 아이콘 + 이름 + 상태(진행중/확인중/완료/보류)를 답니다. 분대는 `👑 1호·대장` / `🔍 2호·스카우터` / `😈 3호·레드팀` / `🧮 4호·재무관` / `🛠️ 5호·빌더`, 외부는 `🎨 뮤즈` / `🤖 챗GPT` 형식을 씁니다.
+- 상호 호출(핑퐁): 댓글 마지막 JSON의 `next_actor`가 `muse|baobab|gpt|owner|done` 중 본인일 때만 이어받습니다.
 
 ## 지금 진행 중인 과제
 - 이슈 #6: 아마존 블랙프라이데이로 4.2조 침실용 따뜻한 잠자리 세트(컴팩트 세라믹 히터·스팀 가습기·전기모포)를 가성비로 찾기. 팀 최종안 C안 16,169엔, A안 10,970엔 폴백.

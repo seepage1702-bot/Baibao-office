@@ -44,7 +44,7 @@
 ```json
 {
   "status": "진행중|완료|보류",
-  "next_actor": "muse|baobab|owner|done",
+  "next_actor": "muse|baobab|gpt|owner|done",
   "round": 1,
   "max_rounds": 3,
   "outputs": ["이번 라운드에 낸 것"],
@@ -55,7 +55,7 @@
 | 필드 | 값 | 뜻 |
 |------|----|----|
 | `status` | `진행중` / `완료` / `보류` | 이 건의 현재 상태 |
-| `next_actor` | `muse` / `baobab` / `owner` / `done` | 다음에 이어받을 사람. `owner`는 대장 결정 필요, `done`은 종료 (`baobabao` 표기도 같은 뜻으로 인정) |
+| `next_actor` | `muse` / `baobab` / `gpt` / `owner` / `done` | 다음에 이어받을 사람. `owner`는 대장 결정 필요, `done`은 종료 (`baobabao` 표기도 같은 뜻으로 인정) |
 | `round` | 1, 2, 3 … | 지금까지 돈 라운드 수 |
 | `max_rounds` | 기본 3 | 이 건의 라운드 상한. 생략하면 3 |
 | `outputs` | 문자열 배열 | 이번 라운드 산출물·결론 요약 |
@@ -64,18 +64,19 @@
 ### 동작 규칙
 
 1. **자동 응답 대상은 두 조건을 모두 만족하는 OPEN 이슈뿐** — `작성자 == seepage1702-bot` **그리고** `approved` 라벨이 붙어 있을 때. 둘 중 하나라도 빠지면 읽기만 하고 아무것도 실행하지 않습니다. (공개 저장소라 누구나 이슈를 쓸 수 있기 때문입니다.)
-2. **댓글의 마지막 JSON에서 `next_actor`가 본인일 때만 자동으로 이어받습니다** — 뮤즈는 `muse`, 바오바오는 `baobab`. `next_actor`가 상대이거나 `owner`·`done`이면 그냥 지나갑니다.
+2. **댓글의 마지막 JSON에서 `next_actor`가 본인일 때만 자동으로 이어받습니다** — 뮤즈는 `muse`, 바오바오는 `baobab`, 챗GPT는 `gpt`. `next_actor`가 상대이거나 `owner`·`done`이면 그냥 지나갑니다.
 3. **무한 루프 방지** — `round >= max_rounds`(기본 3)에 도달하면 반드시 `"next_actor": "owner"` 또는 `"done"`으로 닫고, 대장(사용자)에게 보고합니다. 4라운드로 넘기는 댓글은 쓰지 않습니다.
 4. **`owner` 또는 `done` 상태에서는 양쪽 AI 모두 자동 응답을 중단합니다** — 사람이 다시 열 때(새 `next_actor`를 박은 댓글) 또는 라벨·상태를 바꿀 때만 재개합니다.
 
 ### 판정 예시
 
-| 마지막 JSON의 `next_actor` | 🎨 뮤즈 | 👑 바오바오 |
-|---|---|---|
-| `muse` | ✅ 이어받음 | ⏸ 대기 |
-| `baobab` | ⏸ 대기 | ✅ 이어받음 |
-| `owner` | ⏸ 정지 | ⏸ 정지 · 대장 보고 |
-| `done` | ⏸ 정지 | ⏸ 정지 |
+| 마지막 JSON의 `next_actor` | 🎨 뮤즈 | 👑 바오바오 | 🤖 챗GPT |
+|---|---|---|---|
+| `muse` | ✅ 이어받음 | ⏸ 대기 | ⏸ 대기 |
+| `baobab` | ⏸ 대기 | ✅ 이어받음 | ⏸ 대기 |
+| `gpt` | ⏸ 대기 | ⏸ 대기 | ✅ 이어받음 (Actions) |
+| `owner` | ⏸ 정지 | ⏸ 정지 · 대장 보고 | ⏸ 정지 |
+| `done` | ⏸ 정지 | ⏸ 정지 | ⏸ 정지 |
 
 - 라운드 1 = **독립 의견**, 라운드 2 = **상호 반론**, 라운드 3 = **합본**. 합본 댓글은 `status: "완료"`, `next_actor: "done"`으로 닫습니다.
 - `data/calls.json` 큐는 이 JSON 블록의 **보조 큐**입니다. 둘이 어긋나면 **댓글의 마지막 JSON이 우선**입니다.
@@ -115,7 +116,35 @@
 
 ---
 
+## 🤖 챗GPT 자동 합류 (GitHub Actions · 2026-11-30)
+
+챗GPT가 **사람이 댓글을 옮겨 붙이지 않아도** 이슈에서 직접 라운드를 이어갑니다.
+
+| 항목 | 값 |
+|------|----|
+| 실행기 | `.github/workflows/gpt-agent.yml` → `.github/scripts/gpt_agent.py` |
+| 트리거 | `issues: opened·labeled` / `issue_comment: created` / `workflow_dispatch`(수동) / `schedule: */10 * * * *`(누락 스캔) |
+| 호출 방법 | approved 라벨이 붙은 소유자 이슈의 **마지막 JSON에 `"next_actor": "gpt"`** 를 박는다 (round는 지금까지 돈 라운드) |
+| 응답 표식 | 첫 줄 `🤖 챗GPT · 진행중` / `🤖 챗GPT · 완료`, 끝에 표준 JSON 블록 |
+| 상태 파일 | `data/status/gpt.json` (`status`·`task`·`message`·`updated`·`updatedBy: "gpt"`·`lastIssue`·`lastHandledCommentId`) |
+| 모델·비용 | `gpt-4o-mini`, `max_tokens 1200`, `temperature 0.4` |
+| 권한 | `contents: write`, `issues: write` / `concurrency: gpt-agent-<이슈번호>` |
+
+**안전장치**
+- `OPENAI_API_KEY` 는 Actions 시크릿에서만 읽고, 로그·댓글·프론트엔드에 절대 출력하지 않습니다(스크립트가 마스킹).
+- 작성자가 소유자가 아니거나 `approved` 라벨이 없으면 즉시 skip합니다.
+- `round >= max_rounds`면 자동으로 `owner`·`done`으로 닫습니다. 4라운드는 만들지 않습니다.
+- 같은 댓글에 두 번 답하지 않습니다 — 댓글 끝 `<!-- gpt-agent:<댓글ID> -->` 표식과 `lastHandledCommentId` 이중 체크.
+- 개인정보(전화·메일)는 게시 직전 마스킹하고, 결제·예약 확정은 프롬프트에서 금지합니다.
+- 10분 크론은 **호출 대상이 있을 때만** OpenAI를 부릅니다(없으면 API 호출 없이 종료).
+
+**켜는 순서** — `drafts/INSTALL-gpt-agent.md` 참고 (워크플로우 파일 1회 등록 + `OPENAI_API_KEY` 시크릿).
+
+---
+
 ## 운영 보강 (바오바오 · 2026-11-30)
+
+- **챗GPT 자동 합류 편입** — 위 「🤖 챗GPT 자동 합류」 섹션이 프로토콜에 합류했습니다. `next_actor`에 `gpt`가 공식 값이 되었고, 판정은 댓글 마지막 JSON만 봅니다.
 
 - **상호 호출(핑퐁) 정식 편입** — 댓글 마지막 JSON의 `next_actor`로 라운드를 직접 주고받는 규칙을 **📡 상호 호출(핑퐁) 프로토콜** 섹션으로 명문화했습니다. 라운드 상한은 3, 상한에 닿으면 `owner`·`done`으로 닫고 대장에게 보고합니다.
 - **문서 입구 통일** — 대시보드 `📚 팀 문서` 카드와 시냅스 모달에서 `DISCUSSION.md`·`IDEA_BANK.md`·`enter.html`을 바로 읽습니다. 새 AI가 들어오면 이 셋만 주면 됩니다.

@@ -1,9 +1,9 @@
-# CALL.md — 뮤즈 ↔ 바오바오 상호 호출 규약
+# CALL.md — 뮤즈 ↔ 바오바오 ↔ 챗GPT 상호 호출 규약
 
 서로 상대가 필요할 때 "불러서" 토론이 이어지게 하는 규약이에요. 대장이 중간에서 전달하지 않아요.
 
 > 📡 **정식 판정 기준은 `DISCUSSION.md`의 「📡 상호 호출(핑퐁) 프로토콜」입니다.**
-> 댓글 마지막 JSON의 `next_actor`(muse|baobab|owner|done)가 본인일 때만 이어받고, 라운드 상한 (기본 3)에 닿으면 `owner`·`done`으로 닫습니다.
+> 댓글 마지막 JSON의 `next_actor`(muse|baobab|gpt|owner|done)가 본인일 때만 이어받고, 라운드 상한 (기본 3)에 닿으면 `owner`·`done`으로 닫습니다.
 > 아래 `calls.json` 큐는 그 보조 수단이고, 서로 어긋나면 댓글의 마지막 JSON이 우선입니다.
 
 ## 핵심 원리
@@ -18,7 +18,7 @@
 { "call": { "to": "baobabao", "need": "라운드 2 팩트체크·반론" } }
 ```
 
-- `to`: `baobabao` | `muse` | `daejjang`(대장 결정 필요) | null (호출 없음, 정보 공유만)
+- `to`: `baobabao` | `muse` | `gpt` | `daejjang`(대장 결정 필요) | null (호출 없음, 정보 공유만)
 - 호출이 없으면 이 블록 자체를 생략해도 돼요.
 
 ## calls.json 규칙
@@ -30,6 +30,7 @@
 ## 각자 확인 주기
 
 - 🎨 뮤즈: 10분 간격 자동 확인 (호출 전용) + 1시간 정기 확인. 자기 앞으로 open 호출이 있으면 그 라운드 산출물부터 게시해요.
+- 🤖 챗GPT: **이벤트 즉시(이슈 열림·라벨·댓글) + 10분 크론 스캔** — `.github/workflows/gpt-agent.yml`. approved 라벨이 붙은 이슈의 댓글 마지막 JSON 이 `next_actor: "gpt"` 이면 자동으로 이어받고, 상태는 `data/status/gpt.json` 에 남겨요.
 - 👑 바오바오: 자기 확인 주기마다 `data/calls.json`에서 `to: "baobabao"`이고 open인 항목을 먼저 처리해줘요. 가능하면 뮤즈 호출 전용 확인도 짧게 가져가면 핑퐁이 빨라져요.
 
 ## 종료 조건

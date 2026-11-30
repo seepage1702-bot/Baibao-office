@@ -63,7 +63,44 @@ function fmtAgo(iso) {
    data/status/<id>.json 이 있으면 그 멤버의 최신 상태로 덮어쓴다.
    (공용 status.json 단일 파일에 다섯 명이 동시에 쓰면 충돌이 나기 때문.
     없는 파일은 조용히 건너뛰고 공용 파일 값을 그대로 쓴다.) */
-const STATE_LABEL = { working: '작업중', busy: '바쁨', rest: '휴식' };
+const STATE_LABEL = { working: '작업중', busy: '바쁨', rest: '휴식', idle: '대기', done: '완료', error: '오류' };
+const STATE_CLASS = { working: 'working', busy: 'busy', rest: 'rest', idle: 'rest', done: 'rest', error: 'rest' };
+
+/* 공용 status.json 명단에 아직 없더라도, 인당 상태 파일(data/status/<id>.json)이 있으면
+   대시보드에 자동으로 세운다. 챗GPT(gpt)처럼 나중에 합류한 외부 멤버용 기본값. */
+const LIVE_ONLY = {
+  gpt: {
+    id: 'gpt', num: 0, group: 'external', name: '챗GPT', label: '챗GPT', emoji: '🤖',
+    role: '아이디어·초안', room: 'lounge', roomLabel: '휴게실', status: '대기', state: 'rest',
+    mode: '외부 · 호출 시 합류 (Actions)', duty: '브레인스토밍 · 초안',
+    avatar: 'assets/gpt.png', accent: '#5FD3A8', pos: { x: 36.5, y: 60.5 }
+  }
+};
+
+// 인당 상태 파일 한 건을 멤버 카드에 덮어쓴다
+function applyPerStatus(m, p) {
+  if (!p) return m;
+  const next = { ...m };
+  if (p.status && STATE_LABEL[p.status]) {
+    next.state = STATE_CLASS[p.status] || p.status;
+    next.status = STATE_LABEL[p.status];
+    next.rawStatus = p.status;
+  }
+  if (p.task) next.duty = p.task;
+  // 인당 파일에 남긴 '지금 하는 일' 메시지 — 데스크/상태 카드에 그대로 띄운다
+  if (p.message || p.task) next.liveMessage = p.message || p.task;
+  if (p.updated) next.updatedAt = p.updated;
+  if (p.updatedBy) next.updatedBy = p.updatedBy;
+  next.hasLive = true;
+  if (p.name) next.name = p.name;
+  if (p.emoji) next.emoji = p.emoji;
+  if (p.role) next.role = p.role;
+  if (p.room) {
+    const room = state.rooms.find(r => r.id === p.room || r.label === p.room);
+    if (room) { next.room = room.id; next.roomLabel = room.label; }
+  }
+  return next;
+}
 async function loadMemberStatus(ids, bust) {
   const out = {};
   await Promise.all(ids.map(async id => {
@@ -89,27 +126,19 @@ async function loadLocal() {
   state.rooms = st.rooms || [];
   state.feed = st.feed || [];
   state.synapse = syn;
-  // 인당 상태 파일이 있으면 해당 멤버만 최신 값으로 덮어쓴다
-  const per = await loadMemberStatus(state.team.map(m => m.id), bust);
-  state.team = state.team.map(m => {
-    const p = per[m.id];
-    if (!p) return m;
-    const next = { ...m };
-    if (p.status && STATE_LABEL[p.status]) { next.state = p.status; next.status = STATE_LABEL[p.status]; }
-    if (p.task) next.duty = p.task;
-    // 인당 파일에 남긴 '지금 하는 일' 메시지 — 데스크/상태 카드에 그대로 띄운다
-    if (p.message || p.task) next.liveMessage = p.message || p.task;
-    if (p.updated) next.updatedAt = p.updated;
-    if (p.updatedBy) next.updatedBy = p.updatedBy;
-    next.hasLive = true;
-    if (p.name) next.name = p.name;
-    if (p.emoji) next.emoji = p.emoji;
-    if (p.role) next.role = p.role;
-    if (p.room) {
-      const room = state.rooms.find(r => r.id === p.room || r.label === p.room);
-      if (room) { next.room = room.id; next.roomLabel = room.label; }
-    }
-    return next;
+  // 인당 상태 파일이 있으면 해당 멤버만 최신 값으로 덮어쓴다 (명단에 없는 id도 파일이 있으면 합류)
+  const ids = [...new Set([...state.team.map(m => m.id), ...Object.keys(LIVE_ONLY)])];
+  const per = await loadMemberStatus(ids, bust);
+  state.team = state.team.map(m => applyPerStatus(m, per[m.id]));
+  Object.keys(per).forEach(id => {
+    if (state.team.some(m => m.id === id)) return;
+    const base = LIVE_ONLY[id] || {
+      id, num: 0, group: 'external', name: id, label: id, emoji: '🤖', role: '외부 협력',
+      room: 'lounge', roomLabel: '휴게실', status: '대기', state: 'rest',
+      mode: '외부 · 호출 시 합류', duty: '', avatar: `assets/${id}.png`,
+      accent: '#8C84A6', pos: { x: 52, y: 66 }
+    };
+    state.team.push(applyPerStatus(base, per[id]));
   });
 }
 

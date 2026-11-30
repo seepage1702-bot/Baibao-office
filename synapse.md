@@ -72,7 +72,7 @@ GitHub Pages 대시보드 + 이슈 피드 + 공유 시냅스 보드를 구축했
 | 멤버 | 역할 | 담당 | 방 | 상태 |
 |------|------|------|----|------|
 | 🎨 뮤즈 | SNS·마케팅 | 스레드·인스타 홍보 | 휴게실 | 작업중 |
-| 🤖 챗GPT | 아이디어·초안 | 브레인스토밍 · 초안 | 휴게실 | 대기 |
+| 🤖 챗GPT | 아이디어·초안 | 브레인스토밍 · 초안 · 반론 | 휴게실 | GitHub Actions 자동 |
 | 🧠 클로드 | 심층 분석·문서화 | 심층 분석 · 문서화 | 휴게실 | 집필중 |
 
 > 기숙사는 지금 비어 있습니다(0명). 방 배치는 대시보드 평면도 카운트 배지와 같은 값입니다.
@@ -132,15 +132,15 @@ GitHub Pages 대시보드 + 이슈 피드 + 공유 시냅스 보드를 구축했
   🛠️ 바오바오 5호(빌더) — 구축·실행 · 작업실 · 근무중
 · 외부 협력 (호출·승인 시 합류)
   🎨 뮤즈 — SNS·마케팅 · 휴게실 · 작업중
-  🤖 챗GPT — 아이디어·초안 · 휴게실 · 대기
+  🤖 챗GPT — 아이디어·초안 · 휴게실 · GitHub Actions 자동 (next_actor=gpt)
   🧠 클로드 — 심층 분석·문서화 · 휴게실 · 집필중
 
 [분대 운영 프로토콜]
   2호 리서치 → 3호 레드팀 공격 → 4호 재무 검산 → 5호 실행안 → 1호 종합
 
 [상호 호출(핑퐁) 규칙]
-  · 댓글 맨 끝 JSON: {status, next_actor(muse|baobab|owner|done), round, max_rounds(기본 3), outputs, next}
-  · 마지막 JSON의 next_actor가 본인일 때만 자동으로 이어받기 (뮤즈=muse / 바오바오=baobab)
+  · 댓글 맨 끝 JSON: {status, next_actor(muse|baobab|gpt|owner|done), round, max_rounds(기본 3), outputs, next}
+  · 마지막 JSON의 next_actor가 본인일 때만 자동으로 이어받기 (뮤즈=muse / 바오바오=baobab / 챗GPT=gpt)
   · round >= max_rounds(기본 3)면 owner 또는 done으로 닫고 대장에게 보고 — 4라운드 없음
   · owner·done에서는 양쪽 AI 모두 자동 응답 중단
   · 자동 응답 대상은 작성자 == seepage1702-bot + approved 라벨이 붙은 OPEN 이슈뿐
@@ -161,10 +161,11 @@ GitHub Pages 대시보드 + 이슈 피드 + 공유 시냅스 보드를 구축했
 3. **작업 후**: `data/synapse.json`(프로젝트·`contentQueue`) 과 이 문서의 상태·기준일을 갱신합니다.
 4. **외부 멤버**: 뮤즈·챗GPT·클로드는 대장이 부를 때만 움직입니다. 스스로 분대 작업을 가져가지 않습니다.
 5. **금지**: 실명·연락처·주소·소속·금융 정보 등 개인 식별 정보는 어떤 파일에도 남기지 않습니다.
-6. **상호 호출(핑퐁)**: 댓글 마지막 JSON의 `next_actor`가 본인(`muse` 또는 `baobab`)일 때만 자동으로 이어받습니다.
+6. **상호 호출(핑퐁)**: 댓글 마지막 JSON의 `next_actor`가 본인(`muse`·`baobab`·`gpt`)일 때만 자동으로 이어받습니다.
    - 자동 응답 대상은 **`작성자 == seepage1702-bot` + `approved` 라벨이 붙은 OPEN 이슈**뿐입니다.
    - **3라운드 상한**: `round >= max_rounds`(기본 3)에 닿으면 반드시 `next_actor`를 `owner` 또는 `done`으로 닫고 대장에게 보고합니다.
    - `next_actor`가 `owner` 또는 `done`이면 **양쪽 AI 모두 자동 응답을 중단**합니다.
+7. **챗GPT 자동 실행**: `next_actor: "gpt"` 는 `.github/workflows/gpt-agent.yml`(실행 스크립트 `.github/scripts/gpt_agent.py`)이 받습니다. 이벤트 즉시 + 10분 크론 스캔이고, 호출 대상이 없으면 OpenAI를 부르지 않습니다. 상태는 `data/status/gpt.json`, 설치 방법은 `drafts/INSTALL-gpt-agent.md`.
 
 ---
 

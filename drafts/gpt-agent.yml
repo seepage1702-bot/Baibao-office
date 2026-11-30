@@ -1,0 +1,85 @@
+name: gpt-agent
+
+# 🤖 챗GPT(gpt) 자동 협업 — DISCUSSION.md 「📡 상호 호출(핑퐁) 프로토콜」 구현체
+#
+# approved 라벨이 붙은 소유자 이슈에서, 마지막 댓글의 JSON 블록이
+#   { "status": "진행중", "next_actor": "gpt", "round": 1, "max_rounds": 3 }
+# 이면 GPT가 맥락을 읽고 댓글로 이어받습니다.
+#
+# 준비물(저장소 설정):
+#   1) Settings → Secrets and variables → Actions → New repository secret
+#        이름: OPENAI_API_KEY   값: sk-... (로그·댓글에 절대 출력되지 않음)
+#   2) (선택) Variables → GPT_MODEL / GPT_MAX_TOKENS 를 바꾸면 모델·상한 조정
+
+on:
+  issues:
+    types: [opened, labeled]
+  issue_comment:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: '테스트할 이슈 번호 (approved 라벨 + next_actor=gpt 필요)'
+        required: true
+        type: string
+  schedule:
+    # 누락 방지 스캔 — 실제 호출 대상이 있을 때만 OpenAI를 부릅니다
+    - cron: '*/10 * * * *'
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  # 같은 이슈(또는 크론)는 겹쳐 돌지 않게 — 상태 파일 동시 수정 충돌 방지
+  group: gpt-agent-${{ github.event.issue.number || 'cron' }}
+  cancel-in-progress: false
+
+jobs:
+  gpt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Syntax check
+        run: python -m py_compile .github/scripts/gpt_agent.py
+
+      - name: Run GPT agent
+        env:
+          # 시크릿은 여기서만 읽습니다. 스크립트는 값을 출력하지 않습니다.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+          ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue_number || '' }}
+          COMMENT_ID: ${{ github.event.comment.id || '' }}
+          EVENT_NAME: ${{ github.event_name }}
+          GPT_MODEL: ${{ vars.GPT_MODEL || 'gpt-4o-mini' }}
+          GPT_MAX_TOKENS: ${{ vars.GPT_MAX_TOKENS || '1200' }}
+          GPT_MAX_ROUNDS: '3'
+          GPT_OWNER_LOGIN: ${{ github.repository_owner }}
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            python .github/scripts/gpt_agent.py --mode scan
+          else
+            python .github/scripts/gpt_agent.py --mode event
+          fi
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "### 🤖 gpt-agent" >> "$GITHUB_STEP_SUMMARY"
+          echo "- event: ${{ github.event_name }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- issue: ${{ github.event.issue.number || inputs.issue_number || '-' }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- status: ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "OPENAI_API_KEY 값은 어떤 단계에서도 출력되지 않습니다." >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,15 @@
+{
+  "id": "gpt",
+  "name": "챗GPT",
+  "emoji": "🤖",
+  "role": "아이디어·초안",
+  "room": "휴게실",
+  "status": "idle",
+  "task": "GitHub Actions 자동 협업 대기",
+  "message": "approved 이슈에서 next_actor=gpt 신호를 기다리는 중",
+  "updated": "2026-11-30T17:58:00+09:00",
+  "updatedBy": "gpt",
+  "lastIssue": null,
+  "lastHandledCommentId": null,
+  "handledCommentIds": []
+}
