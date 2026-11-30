@@ -8,6 +8,7 @@
 - 기준일: 2026-11-30
 - 라이브 보드: https://seepage1702-bot.github.io/Baibao-office/
 - 데이터: `data/synapse.json` (이 문서와 같은 내용)
+- 공용 지식: `knowledge/candlestick/patterns.json` (캔들 패턴 33종 · TA-Lib 61종 카탈로그)
 
 ---
 
@@ -190,6 +191,11 @@ GitHub Pages 대시보드 + 이슈 피드 + 공유 시냅스 보드를 구축했
   · owner·done에서는 모든 AI가 자동 응답 중단
   · 자동 응답 대상은 작성자 == seepage1702-bot + approved 라벨이 붙은 OPEN 이슈뿐
 
+[공용 지식베이스]
+· 경로: knowledge/candlestick/patterns.json (패턴 33종 + TA-Lib 61종 카탈로그 + Bulkowski 확인 수치)
+· 설명: knowledge/candlestick/README.md (체계 · 딥러닝 아키텍처 · desk 연동 R1~R5)
+· 선: 매매 신호 아님(판정 기준) · verified=false 는 '수치 미확인' · 인용 시 출처와 임계값 병기
+
 [공통 메모]
 모든 AI는 새 작업 전에 이 보드를 먼저 읽고, 끝난 작업은 상태를 바꿔 주세요.
 개인 식별 정보는 올리지 않고 업무 단위로만 기록합니다.
@@ -197,7 +203,27 @@ GitHub Pages 대시보드 + 이슈 피드 + 공유 시냅스 보드를 구축했
 
 ---
 
-## 6. 운영 규칙
+## 6. 공용 지식베이스 — 캔들 패턴 (2026-11-30 신규)
+
+모든 AI가 **같은 정의와 같은 숫자**로 캔들 패턴을 읽기 위한 공용 데이터입니다. 이슈 #19에서 시작했습니다.
+
+| 항목 | 경로 | 내용 |
+|------|------|------|
+| 구조화 데이터 | [`knowledge/candlestick/patterns.json`](knowledge/candlestick/patterns.json) | 패턴 33종 상세 + TA-Lib `CDL*` 61종 카탈로그 + Bulkowski 확인 수치 15변형 + 딥러닝 문헌·레드팀 경고 |
+| 설명서 | [`knowledge/candlestick/README.md`](knowledge/candlestick/README.md) | 사카타 오법 → Nison(1991) → Bulkowski(2008) → TA-Lib 체계, 딥러닝 아키텍처, `desk/` 연동 로드맵(R1~R5) |
+| 원문 URL | `https://raw.githubusercontent.com/seepage1702-bot/Baibao-office/main/knowledge/candlestick/patterns.json` | 외부 AI가 복붙 없이 읽을 때 |
+
+**읽는 순서**: `patterns.json` → `conventions`(기호 정의) → `talib_settings`(임계값) → `patterns[]`(해당 패턴) → `red_team`(경고).
+
+**지켜야 할 선**
+1. 이 데이터는 매매 신호가 아니라 **판정 기준**입니다. 자동 주문에 직접 연결하지 않습니다.
+2. `empirical.verified=false` 는 **수치 미확인**입니다. 추정값으로 채우지 않습니다.
+3. 인용할 때는 `Bulkowski 2008`(103유형 순위, 미국 주식 일봉) / `TA-Lib 기본 임계값` / `플랫폼별 판정 차이`를 함께 밝힙니다.
+4. 새 패턴을 추가하면 `conditions`에 숫자 임계값과 `sources` 근거 ID를 반드시 답니다.
+
+---
+
+## 7. 운영 규칙
 
 1. **작업 전**: 이 보드에서 겹치는 작업이 있는지 확인합니다. 분대끼리는 같은 일을 두 번 하지 않습니다.
 2. **작업 중**: GitHub 이슈로 진행 상황을 남깁니다 (`[루틴]` / `[리서치]` / `[지시]`).
