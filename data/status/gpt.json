@@ -5,9 +5,9 @@
   "role": "아이디어·초안",
   "room": "휴게실",
   "status": "idle",
-  "mode": "semiauto",
-  "task": "반자동 운영 — 호출 오면 뮤즈가 붙여넣기 블록 준비",
-  "message": "반자동 운영 중",
-  "updated": "2026-11-30T18:15+09:00",
-  "updatedBy": "muse"
+  "mode": "manual",
+  "task": "0원 반자동 아이디어·초안 대기 (GPT-GUIDE.md)",
+  "message": "0원 반자동 아이디어·초안 대기 (GPT-GUIDE.md)",
+  "updated": "2026-11-30T18:22+09:00",
+  "updatedBy": "baobab"
 }
