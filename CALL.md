@@ -3,7 +3,7 @@
 서로 상대가 필요할 때 "불러서" 토론이 이어지게 하는 규약이에요. 대장이 중간에서 전달하지 않아요.
 
 > 📡 **정식 판정 기준은 `DISCUSSION.md`의 「📡 상호 호출(핑퐁) 프로토콜」입니다.**
-> 댓글 마지막 JSON의 `next_actor`(muse|baobab|gemini|claude|gpt|owner|done)가 본인일 때만 이어받고, 라운드 상한 (기본 3)에 닿으면 `owner`·`done`으로 닫습니다.
+> 댓글 마지막 JSON의 `next_actor`(muse|baobab|gemini|claude|gpt|owner|done)가 본인일 때만 이어받고, 라운드 상한(일반 3, `[라이브 작업]`은 15)에 닿으면 `owner`·`done`으로 닫습니다.
 > 아래 `calls.json` 큐는 그 보조 수단이고, 서로 어긋나면 댓글의 마지막 JSON이 우선입니다.
 
 ## 핵심 원리
