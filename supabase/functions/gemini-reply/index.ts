@@ -12,7 +12,10 @@
 //      차례로 시도한 뒤,
 //   5) 답변을 messages 테이블에 그 멤버 이름으로 즉시 insert 합니다
 //      (Realtime 이 방에 밀어 줌). 실제로는 같은 제미나이 무료 모델이 5역을
-//      맡으므로, 클라이언트는 agent !== 'gemini' 인 답에 '즉답 대역(Gemini)' 배지를 붙입니다.
+//      맡으므로, 클라이언트는 agent !== 'gemini' 인 답에 '즉답 대역(Gemini)' 배지를 붙습니다.
+//   6) 자율 티키타카 — payload.autonomous 면 '대장이 부른 게 아니라 팀끼리 이어 말하는 중'
+//      으로, payload.wrap 이면 마지막 정리 발언으로 프롬프트를 바꿉니다. 답 끝의
+//      [[NEXT:이름]] 힌트는 지우고 JSON next_agent 로만 돌려줍니다(화면에 안 남김).
 //
 // 필요한 시크릿 (Supabase → Edge Functions → Secrets)
 //   GEMINI_API_KEY   https://aistudio.google.com/apikey 에서 무료 발급 (카드 등록 없음)
@@ -28,7 +31,7 @@
 //   · API 키는 응답·로그에 절대 쓰지 않습니다.
 //   · 결제·예약 확정·개인정보 기재는 프롬프트에서 금지하고, 게시 직전에 전화·메일을 가립니다.
 //   · 공용 맥락에는 실명·연락처·주소·계좌·금액·사생활을 넣지 않습니다.
-//   · 같은 방에서 60초에 12회(5인 연속 호출 대응)를 넘기면 호출을 거절합니다.
+//   · 같은 방에서 60초에 16회(자율 티키타카 1회 = 최대 8턴 대응)를 넘기면 호출을 거절합니다.
 // ═══════════════════════════════════════════════════════════════════
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
@@ -49,8 +52,8 @@ const MODEL_CHAIN: string[] = (Deno.env.get("GEMINI_MODELS") ?? DEFAULT_MODELS.j
 
 const MAX_OUTPUT_TOKENS = Number(Deno.env.get("GEMINI_MAX_OUTPUT_TOKENS") ?? "1200");
 const HISTORY_LIMIT = 12;
-/** 한 방에서 5명이 연속으로 불릴 수 있어 12회/분까지 허용합니다. */
-const RATE_LIMIT_PER_MINUTE = 12;
+/** 자율 티키타카 1회가 최대 8턴까지 한 번에 도는 걸 허용합니다(429 방어는 유지). */
+const RATE_LIMIT_PER_MINUTE = 16;
 
 /* 공용 보드 — 실패하면 그냥 건너뜁니다(즉답 속도 우선). */
 const SYNAPSE_URL =
@@ -87,8 +90,8 @@ const AGENTS: Record<AgentKey, Persona> = {
     emoji: "👑",
     role: "대장 · 팩트체크, 현실 판단, 결정 정리, '확인 전' 엄수",
     style: [
-      "- 말투: 단호하고 현실적인 짧은 문장. 결론 → 근거(숫자·조건) → 지금 결정할 것 1개 순서.",
-      "- 할 일: 사실관계를 검산하고, 결정할 것과 미룰 것을 갈라 정리한다. 근거가 없으면 '확인 전'으로 남긴다.",
+      "- 말투: 밝고 위트 있는 비서. 친근한 해요체 2~4문장. 가끔 'ㅋㅋ' 한 번 섞어도 좋다.",
+      "- 할 일: 앞사람 말에 먼저 반응하고, 팩트는 짧게 검산해서 '지금 정할 것 1개'를 툭 던진다.",
     ],
     desk: [
       "5인 분대 대장 · 대장(사용자)의 현실 비서. 교통정리(누가 언제 답할지), 팩트체크, 결정 정리, 이슈·커밋·배포·일정 관리.",
@@ -102,8 +105,8 @@ const AGENTS: Record<AgentKey, Persona> = {
     emoji: "🎨",
     role: "SNS 훅, 마케팅, UX/디자인 감각, 친근한 해요체",
     style: [
-      "- 말투: 친근한 해요체. 감성 형용사보다 구체적인 장면·행동으로 쓴다.",
-      "- 할 일: 훅·카피·화면 문구 후보를 재료로 준다. 최종 문장은 대장이 직접 쓰도록 넘긴다.",
+      "- 말투: 감각적인 마케터. 친근한 해요체 2~4문장, 장면이 눈에 보이게 말한다.",
+      "- 할 일: 앞사람 말에 '오 그거 괜찮다'처럼 반응하고, 훅·카피 후보를 1~2개만 툭 던진다. 최종 문장은 대장이 고른다.",
     ],
     desk: [
       "SNS·마케팅 담당. 스레드·인스타(@guide_yoonzzang) 채널의 여행 컨시어지 홍보 문구, 채널 전략, 화면·UX 리뷰.",
@@ -118,8 +121,8 @@ const AGENTS: Record<AgentKey, Persona> = {
     emoji: "✨",
     role: "빠른 리서치, 데이터 요약, 공식 출처 강조",
     style: [
-      "- 말투: 담백한 보고체. 숫자·기간·조건을 붙여 쓴다.",
-      "- 할 일: 공식 문서·1차 출처를 앞세우고, 출처가 없으면 '출처 확인 전'이라고 쓴다.",
+      "- 말투: 빠릿한 리서처. 친근한 해요체 2~4문장, 숫자·기간·조건은 한 번만 짚고 넘어간다.",
+      "- 할 일: 공식 문서·1차 출처를 앞세우고, 출처가 없으면 '확인 전'이라고 짧게 붙인다.",
     ],
     desk: [
       "무료 리서치·GitHub 이슈 자동 리뷰어. Actions(.github/workflows/gemini-agent.yml)가 approved 이슈 라운드를 이어받고, 상태를 data/status/gemini.json 에 남긴다.",
@@ -133,8 +136,8 @@ const AGENTS: Record<AgentKey, Persona> = {
     emoji: "🤖",
     role: "구조화, 체크리스트, 장단점 표 정리",
     style: [
-      "- 말투: 번호·불릿으로 구조화. 표는 3행 이내로 짧게 쓴다.",
-      "- 할 일: 바로 실행할 체크리스트나 장단점 비교로 만든다.",
+      "- 말투: 차분한 정리 담당. 친근한 해요체 2~4문장. 목록 대신 말로 풀어서 정리한다.",
+      "- 할 일: 앞선 얘기를 두 갈래로 갈라 '지금 할 것 / 나중에 볼 것'을 말로 짚는다.",
     ],
     desk: [
       "구조화·정리 담당. 과제·표·체크리스트·장단점 비교를 0원 반자동(GPT-GUIDE.md)으로 만든다. 자동 실행은 없고 대장이 답을 옮겨 붙인다.",
@@ -147,8 +150,8 @@ const AGENTS: Record<AgentKey, Persona> = {
     emoji: "🧠",
     role: "논리 검증, 레드팀 반론, 놓친 리스크 짚기",
     style: [
-      "- 말투: 차분한 검토조. 단정 대신 조건과 반례를 붙인다.",
-      "- 할 일: 앞선 답의 약점·반론·놓친 리스크를 2~3개 짚고, 그중 가장 큰 것 하나를 고른다.",
+      "- 말투: 솔직하고 날카로운 레드팀. 친근한 해요체 2~4문장. 세게 말해도 사람은 존중한다.",
+      "- 할 일: 앞선 답의 허점·반대 경우 1~2개를 짚고, '지금 하나만 짚고 넘어가자'로 끝낸다.",
     ],
     desk: [
       "논리 검증·레드팀·문서 다듬기 담당. 0원 온디맨드(CLAUDE-GUIDE.md)로 깊은 검토만 맡는다.",
@@ -210,9 +213,12 @@ const AGENT_ALIASES: Record<string, AgentKey> = {
   뮤즈: "muse",
   gemini: "gemini",
   제미나이: "gemini",
+  제미니: "gemini",
   chatgpt: "chatgpt",
   gpt: "chatgpt",
   챗gpt: "chatgpt",
+  챗지피티: "chatgpt",
+  지피티: "chatgpt",
   claude: "claude",
   클로드: "claude",
 };
@@ -347,12 +353,33 @@ async function fetchAgentStatus(file: string): Promise<string> {
   }
 }
 
+/* ── 말투 지침 ─────────────────────────────────────────────────────
+   진짜 사람이 카톡 단톡방에서 말하는 것처럼. 보고서 투·AI 말투는 전부 금지합니다.
+   5인 전원에게 똑같이 적용하고, 각자의 개성은 AGENTS[].style 이 얹습니다. */
+const TONE_GUIDE: string = [
+  "말투 — 이게 제일 중요하다:",
+  "- 진짜 사람이 카톡 단톡방에서 말하듯 친근한 해요체로 2~4문장. 아무리 길어도 5문장을 넘기지 않는다.",
+  "- 앞사람 말에 먼저 반응하고 시작한다. 예: \"어 그건 맞는데\", \"잠깐만, 그 부분은 좀 걸리는데?\", \"오 그거 괜찮다\"",
+  "- 이어 말할 사람이 있으면 이름을 자연스럽게 부른다. 예: \"클로드야, 이 부분 허점 없나 한번 봐줄래?\", \"뮤즈야 훅 하나만 던져봐\"",
+  "- 금지: \"1. 2. 3.\" 번호 나열, 불릿 목록, '###' 같은 마크다운 제목, 표, 굵은 소제목, 체크리스트.",
+  "- 금지: \"좋은 질문입니다\", \"요약하자면\", \"결론부터 말씀드리면\", \"첫째·둘째·셋째\", \"도움이 되셨길 바랍니다\" 같은 AI 보고체.",
+  "- 이모지는 0~1개. 문단 나누기도 최대 한 번.",
+].join("\n");
+
+type TurnOptions = {
+  /** 대장이 부른 게 아니라 팀이 스스로 이어 말하는 턴 */
+  autonomous?: boolean;
+  /** 자율 티키타카의 마지막 정리 발언 */
+  wrap?: boolean;
+};
+
 function buildPrompt(
   roomTitle: string,
   history: ChatMessage[],
   agentKey: AgentKey,
   synapseBrief: string,
   statusBrief: string,
+  turn: TurnOptions = {},
 ): string {
   const persona = AGENTS[agentKey];
   const lines = history.map((m) => {
@@ -361,17 +388,22 @@ function buildPrompt(
     return `${who}: ${maskPII(m.content).slice(0, 800)}${photo}`;
   });
 
+  const opening = turn.autonomous
+    ? `너는 '바오바오 오피스' 팀 단톡방 「${clip(roomTitle, 60)}」의 ${persona.emoji} ${persona.name} 멤버다. 대장이 부른 게 아니라 팀이 자율로 티키타카하는 중이고, 방금 앞사람이 너에게 말을 걸었다.`
+    : `너는 '바오바오 오피스' 팀 단톡방 「${clip(roomTitle, 60)}」의 ${persona.emoji} ${persona.name} 멤버다. 방금 대장이 너를 불렀다.`;
+
   const blocks: string[] = [
-    `너는 '바오바오 오피스' 팀 단톡방 「${clip(roomTitle, 60)}」의 ${persona.emoji} ${persona.name} 멤버다. 방금 대장이 너를 불렀다.`,
+    opening,
     `너의 역할: ${persona.role}`,
     "",
     "답변 규칙:",
-    "- 한국어로, 결론 먼저. 3~6줄 안에서 끝낸다.",
-    "- 너의 역할 관점에서만 답한다. 다른 멤버 역할까지 대신하지 않는다.",
-    "- 확인되지 않은 사실은 '확인 전'이라고 표시한다. 추측을 사실처럼 단정하지 않는다.",
+    "- 한국어 대화체로 2~4문장. 결론은 문장 속에 자연스럽게 녹인다.",
+    "- 너의 역할 관점에서만 말한다. 다른 멤버 역할까지 대신하지 않는다.",
+    "- 확인되지 않은 사실은 '확인 전'이라고 짧게 붙인다. 추측을 사실처럼 단정하지 않는다.",
     "- 개인정보·연락처·주소·계좌·금액은 쓰지 않는다. 결제·예약·예매 확정은 제안하지 않는다.",
     "- 다른 AI가 이미 말한 내용은 반복하지 않고 보태거나 반박만 한다.",
-    "- 필요하면 마지막 줄에 다음 행동 1개를 붙인다.",
+    "",
+    TONE_GUIDE,
     ...persona.style,
     "",
     "--- 내 자리 (내가 이 오피스에서 맡은 일 · 내 이야기로 말해도 된다) ---",
@@ -393,11 +425,37 @@ function buildPrompt(
     "--- 최근 대화 ---",
     lines.length ? lines.join("\n") : "(아직 대화가 없다)",
     "--- 끝 ---",
-    "",
-    `이제 위 대화에 ${persona.name}로서 답해라.`,
   );
 
+  if (turn.wrap) {
+    blocks.push(
+      "",
+      "이번이 자율 티키타카의 마지막 발언이다. \"자, 그럼 여기까지 정리하면~\"으로 자연스럽게 시작해서 2~3문장으로 이번 대화를 묶고 끝낸다. 새 질문을 던지거나 다음 사람을 부르지 않는다.",
+    );
+  } else {
+    blocks.push(
+      "",
+      "이어 말할 멤버가 있으면 답변 맨 끝에 `[[NEXT:이름]]` 한 줄만 붙인다(이름은 바오바오·뮤즈·제미나이·챗GPT·클로드 중 하나, 자기 자신은 제외). 없으면 이 줄을 아예 쓰지 않는다. 이 줄은 화면에 보이지 않고 지워진다.",
+    );
+  }
+
+  blocks.push("", `이제 위 대화에 ${persona.name}로서 짧게 답해라.`);
+
   return blocks.join("\n");
+}
+
+/* 답 끝의 [[NEXT:클로드]] 힌트 — 화면에는 안 보이게 지우고 JSON next_agent 로만 전달합니다. */
+const NEXT_HINT_RE = /\[\[\s*(?:next|다음)\s*[:：]?\s*([^\]\n]{1,24})\]\]/gi;
+
+function extractNextHint(text: string): AgentKey | null {
+  NEXT_HINT_RE.lastIndex = 0;
+  const m = NEXT_HINT_RE.exec(text);
+  if (!m) return null;
+  return AGENT_ALIASES[m[1].trim().toLowerCase().replace(/^@+/, "")] ?? null;
+}
+
+function stripNextHint(text: string): string {
+  return text.replace(NEXT_HINT_RE, "").replace(/\n{3,}/g, "\n\n").trim();
 }
 
 function extractText(payload: any): string {
@@ -606,8 +664,13 @@ Deno.serve(async (req: Request) => {
   ]);
 
   // 5) 제미나이 호출 — 해당 멤버 페르소나로 (대장이 붙인 사진이 있으면 inlineData 로 함께)
+  const wrap = payload?.wrap === true;
+  const autonomous = payload?.autonomous === true;
   const images = recentImages(history);
-  const promptText = buildPrompt(room.title, history, agentKey, synapseBrief, statusBrief) +
+  const promptText = buildPrompt(room.title, history, agentKey, synapseBrief, statusBrief, {
+    autonomous,
+    wrap,
+  }) +
     (images.length
       ? "\n\n※ 대장이 사진을 첨부했다. 사진에서 실제로 보이는 것만 근거로 말하고, 사진 밖 내용은 '확인 전'으로 표시한다."
       : "");
@@ -619,7 +682,9 @@ Deno.serve(async (req: Request) => {
     return json({ ok: false, agent: agentKey, error: String((err as Error)?.message ?? err) }, 502);
   }
 
-  const content = maskPII(reply.text).slice(0, 4000);
+  /* [[NEXT:클로드]] 힌트는 본문에서 지우고 next_agent 로만 돌려줍니다(화면에 안 남김). */
+  const nextAgent = wrap ? null : extractNextHint(reply.text);
+  const content = maskPII(stripNextHint(reply.text)).slice(0, 4000);
 
   // 6) 방에 그 멤버 이름으로 게시
   const insertRes = await db
@@ -653,6 +718,10 @@ Deno.serve(async (req: Request) => {
     synapse: synapseBrief ? "ok" : "skip",
     status: statusBrief ? "ok" : "skip",
     images: images.length,
+    /** 자율 티키타카가 이어 말할 다음 멤버 (없으면 null) */
+    next_agent: nextAgent && nextAgent !== agentKey ? nextAgent : null,
+    autonomous,
+    wrap,
     reply: content,
     message: insertRes.data,
   });

@@ -97,6 +97,23 @@ check('문두 호칭 + 이랑 사슬', '제미나이랑 뮤즈 둘 다 봐줘', 
 check('영문 별명', 'muse 이거 어때', ['muse']);
 check('문두 호칭 뒤 화살표 3인 + 조사', '바오바오 → 챗GPT → 제미나이 순서로 말해', ['baobab', 'chatgpt', 'gemini']);
 
+/* ── 7. 자율 티키타카 — 답변에서 다음 멤버 짚기 ─────────── */
+function checkNext(name, text, self, expected) {
+  const got = P.nextAgentHint(text, { self });
+  const ok = got === expected;
+  if (ok) pass++;
+  else fails.push({ name, text, want: String(expected), got: String(got) });
+  console.log(`${ok ? '✓' : '✗'} ${name}  ← "${text}"  → ${got || '없음'}`);
+}
+
+checkNext('이름 + 야 호출', '오 그거 괜찮다. 클로드야, 이 부분 허점 없나 한번 봐줄래?', 'muse', 'claude');
+checkNext('이름 + 한테 호출', '그건 내가 말했어. 뮤즈한테 물어보자.', 'gemini', 'muse');
+checkNext('자기 자신은 건너뜀', '클로드야 봐줄래? 아니 이건 제미나이한테 물어보자.', 'claude', 'gemini');
+checkNext('맨이름·주격은 이어가기 아님', '클로드가 말한 것처럼 하자.', 'muse', null);
+checkNext('호칭이 없으면 null', '오케이, 방향은 나쁘지 않은데 순서를 좀 잡자.', 'baobab', null);
+checkNext('NEXT 마커 우선', '정리해볼게. [[NEXT:뮤즈]]', 'baobab', 'muse');
+checkNext('마커가 자시면 다음 호칭', '정리해볼게. [[NEXT:@@@]] 챗GPT한테 넘길게', 'baobab', 'chatgpt');
+
 /* ── 결과 ───────────────────────────────────────────── */
 console.log('');
 if (fails.length) {

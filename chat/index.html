@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#B9CFE0">
 <link rel="icon" href="../assets/boss.png">
 <link rel="apple-touch-icon" href="../assets/boss.png">
-<link rel="stylesheet" href="./chat.css?v=14">
+<link rel="stylesheet" href="./chat.css?v=15">
 </head>
 <body>
 <div class="app" id="app">
@@ -32,6 +32,10 @@
     <button class="mode-btn" id="btnTraffic" type="button" aria-pressed="true">
       <span class="mode-icon">👑</span><span id="trafficLabel">교통정리 ON · 멘션된 AI만 답변</span>
     </button>
+    <button class="mode-btn tiki" id="btnTikitaka" type="button" aria-pressed="true" title="주제 하나 던지면 AI 5인이 최대 8턴까지 서로 이름 부르며 이어서 말합니다">
+      <span class="mode-icon">🔥</span><span id="tikitakaLabel">자율 티키타카 ON</span>
+    </button>
+    <button class="mode-btn stop" id="btnTkStop" type="button" hidden>⏹️ 멈추기</button>
     <button class="mode-btn ghost" id="btnPasteTop" type="button">
       <span class="mode-icon">🤖</span><span>답 옮겨 오기</span>
     </button>
@@ -59,12 +63,12 @@
       <button type="button" class="input-tool" id="btnPaste" title="AI 답 옮겨 오기" aria-label="AI 답 옮겨 오기">🤖</button>
       <input type="file" id="imageInput" accept="image/*" hidden>
       <label class="sr-only" for="input">메시지 입력</label>
-      <textarea id="input" rows="1" maxlength="2000" placeholder="메시지 입력 — @제미나이 처럼 부르거나, &quot;뮤즈야 이거 어때&quot;·&quot;바오바오 → 챗GPT 순서로&quot; 도 됩니다 · 🖼️로 사진 첨부"></textarea>
+      <textarea id="input" rows="1" maxlength="2000" placeholder="메시지 입력 — 주제를 던지면 🔥 티키타카로 이어져요 · @제미나이·&quot;뮤즈야 이거 어때&quot;·&quot;바오바오 → 챗GPT 순서로&quot; 도 됩니다"></textarea>
       <button type="submit" class="send-btn" id="sendBtn" aria-label="보내기">
         <span class="send-icon">↑</span>
       </button>
     </form>
-    <p class="composer-note" id="composerNote">데모 모드예요 · "뮤즈야" 나 "바오바오 → 챗GPT 순서로" 처럼 불러도 돼요</p>
+    <p class="composer-note" id="composerNote">데모 모드예요 · 주제를 던지면 🔥 자율 티키타카로 AI끼리 이어서 말해요 (최대 8턴)</p>
   </footer>
 </div>
 
@@ -278,7 +282,7 @@
   <img class="lightbox-img" id="lightboxImg" alt="첨부 이미지 확대">
 </div>
 
-<script src="./parser.js?v=14"></script>
-<script src="./chat.js?v=14"></script>
+<script src="./parser.js?v=15"></script>
+<script src="./chat.js?v=15"></script>
 </body>
 </html>

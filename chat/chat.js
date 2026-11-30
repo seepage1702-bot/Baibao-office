@@ -32,6 +32,15 @@
   var LS_CONFIG = 'baibao.chat.config.v1';
   var LS_DEMO = 'baibao.chat.demo.v1';
   var LS_TRAFFIC = 'baibao.chat.traffic.v1';
+  var LS_TIKI = 'baibao.chat.tikitaka.v1';
+
+  /* ── 자율 티키타카 ─────────────────────
+     대장이 한마디 던지면 AI들이 앞사람 말에 반응하며 최대 8턴까지 스스로 이어 말합니다.
+     마지막 턴은 바오바오가 "자, 그럼 여기까지 정리하면~"으로 묶고 끝납니다.
+     턴 사이 간격은 무료 RPM 한도(gemini-reply 는 분당 16회)를 피하려고 2.5초입니다. */
+  var TK_MAX_TURNS = 8;
+  var TK_GAP_LIVE = 2500;
+  var TK_GAP_DEMO = 1300;
 
   var MAX_LOCAL_MESSAGES = 120;
 
@@ -51,6 +60,7 @@
     messages: [],            // 공통 메시지 배열
     replyTo: null,
     traffic: true,
+    tikitaka: true,          // 🔥 자율 티키타카 (기본 ON)
     client: null,
     channel: null,
     user: null,
@@ -449,6 +459,161 @@
     }
   }
 
+  /* ── 자율 티키타카 실행기 ─────────────────
+     한 번에 한 흐름만 돕니다. 새 메시지 · ⏹️ 멈추기 · 토글 OFF 는 token 을 올려
+     진행 중인 큐를 즉시 버립니다(이미 올라간 메시지는 그대로 남습니다). */
+  var tk = { token: 0, timer: null, running: false, turns: 0, total: 0 };
+
+  function beginTk(total) {
+    if (tk.timer) { clearTimeout(tk.timer); tk.timer = null; }
+    tk.token++;
+    tk.running = true;
+    tk.turns = 0;
+    tk.total = total;
+    renderTkButtons();
+    return tk.token;
+  }
+
+  function stopTikitaka(opts) {
+    var wasRunning = tk.running;
+    var turns = tk.turns;
+    tk.token++;
+    if (tk.timer) { clearTimeout(tk.timer); tk.timer = null; }
+    tk.running = false;
+    tk.turns = 0;
+    /* 멈출 때 입력 중 표시가 남지 않게 정리 */
+    state.typingAgents = [];
+    if (el.typing) el.typing.hidden = true;
+    renderTkButtons();
+    if (wasRunning && opts && opts.notice) {
+      addSystem(String(opts.notice).replace('{n}', String(turns)));
+    }
+    return wasRunning;
+  }
+
+  function finishTk(ticket) {
+    if (ticket !== tk.token) return;
+    tk.running = false;
+    tk.turns = 0;
+    renderTkButtons();
+  }
+
+  function tkGap(ms) {
+    return new Promise(function (resolve) {
+      tk.timer = setTimeout(function () { tk.timer = null; resolve(); }, ms);
+    });
+  }
+
+  /* 다음에 말 걸 멤버 — 오피스 순서로 한 칸씩 돌립니다 */
+  function nextInRing(fromKey) {
+    var i = AI_ORDER.indexOf(fromKey);
+    for (var n = 1; n <= AI_ORDER.length; n++) {
+      var k = AI_ORDER[(i + n) % AI_ORDER.length];
+      if (k && k !== fromKey) return k;
+    }
+    return AI_ORDER[0];
+  }
+
+  function renderTkButtons() {
+    if (!el.btnTikitaka) return;
+    el.btnTikitaka.setAttribute('aria-pressed', String(!!state.tikitaka));
+    if (el.tikitakaLabel) {
+      el.tikitakaLabel.textContent = state.tikitaka ? '자율 티키타카 ON' : '자율 티키타카 OFF';
+    }
+    if (!el.btnTkStop) return;
+    el.btnTkStop.hidden = !tk.running;
+    if (tk.running) {
+      el.btnTkStop.textContent = '⏹️ 멈추기 · ' + tk.turns + '/' + tk.total;
+    }
+  }
+
+  function setTikitaka(on, opts) {
+    var next = !!on;
+    var changed = state.tikitaka !== next;
+    state.tikitaka = next;
+    writeJSON(LS_TIKI, state.tikitaka);
+    if (!state.tikitaka && tk.running) {
+      stopTikitaka({ notice: '⏹️ 자율 티키타카를 껐어요 — 이어가던 대화도 여기서 멈췄어요 ({n}턴 진행)' });
+    }
+    renderTkButtons();
+    if (changed && !(opts && opts.silent)) {
+      toast(state.tikitaka
+        ? '자율 티키타카 ON — 최대 ' + TK_MAX_TURNS + '턴까지 AI끼리 이어서 말해요'
+        : '자율 티키타카 OFF — 부른 AI만 답하고 끝나요');
+    }
+  }
+
+  /* 답변 본문에서 다음에 말 걸 멤버를 짚습니다 (서버 next_agent 가 없을 때의 폴백) */
+  function guessNextAgent(text, selfKey) {
+    if (PARSER && typeof PARSER.nextAgentHint === 'function' && PARSER_INDEX) {
+      try {
+        return PARSER.nextAgentHint(text, { index: PARSER_INDEX, order: AI_ORDER, self: selfKey });
+      } catch (e) { /* noop */ }
+    }
+    return null;
+  }
+
+  /* 한 번의 대화 흐름 — 대장 메시지 1건에 대한 답 전체(시드 + 자율 이어가기).
+     demo 면 화면 시뮬레이션으로, live 면 Edge Function 으로 한 명씩 답합니다. */
+  async function runChain(seedKeys, messageId, topic) {
+    var demo = state.mode === 'demo';
+    var queue = (seedKeys || []).slice();
+    var max = state.tikitaka ? TK_MAX_TURNS : Math.max(queue.length, 1);
+    var ticket = beginTk(max);
+    var last = null;
+
+    for (var turn = 0; turn < max; turn++) {
+      if (ticket !== tk.token) return;
+      var key = queue.shift();
+      var autonomous = false;
+      if (!key) {
+        if (!state.tikitaka || !last) break;
+        key = nextInRing(last);
+        autonomous = true;
+      }
+      /* 마지막 턴은 바오바오가 "자, 그럼 여기까지 정리하면~"으로 묶고 끝냅니다 */
+      var wrap = state.tikitaka && turn === max - 1;
+      if (wrap) key = 'baobab';
+
+      tk.turns = turn + 1;
+      renderTkButtons();
+
+      var hint = null;
+      if (demo) {
+        await demoSpeak(key, topic, {
+          wrap: wrap,
+          next: queue[0] || (wrap ? null : nextInRing(key))
+        }, ticket);
+        if (ticket !== tk.token) return;
+      } else {
+        var out = await callAgent(key, messageId, { wrap: wrap, autonomous: autonomous });
+        if (ticket !== tk.token) return;
+        if (!out || out.failed) break;
+        hint = out.next_agent || null;
+      }
+
+      last = key;
+      if (wrap) break;
+
+      /* 다음 턴 준비 — 서버 힌트가 있으면 그 사람을, 없으면 오피스 순서로 */
+      if (hint && AI[hint] && hint !== key) queue = [hint];
+      if (!state.tikitaka && !queue.length) break;
+
+      await tkGap(demo ? TK_GAP_DEMO : TK_GAP_LIVE);
+      if (ticket !== tk.token) return;
+    }
+    finishTk(ticket);
+  }
+
+  function demoSpeak(key, topic, opts, ticket) {
+    showTyping(key);
+    return tkGap(560 + Math.min(String(topic || '').length, 40) * 7).then(function () {
+      hideTyping(key);
+      if (ticket !== tk.token) return;
+      addMessage(msg('ai', AI[key].name, demoLine(key, opts), { agent: key, demo: true }));
+    });
+  }
+
   function nearBottom() {
     var t = el.timeline;
     return t.scrollHeight - t.scrollTop - t.clientHeight < 120;
@@ -614,6 +779,7 @@
   }
 
   function clearLocalMessages() {
+    if (tk.running) stopTikitaka();
     if (state.mode === 'live') {
       toast('실시간 방에서는 서버 메시지를 지우지 않아요. 화면만 새로 고칩니다.');
       loadLiveMessages();
@@ -812,39 +978,65 @@
     return btn;
   }
 
-  var DEMO_LINES = {
+  /* ── 데모 대사 ──────────────────────────
+     딱딱한 '(데모) 이 문장은 예시일 뿐' 대신, 진짜 단톡방처럼 앞사람 말에 반응하고
+     다음 사람을 이름으로 부르는 구어체 대사로 바꿨습니다. */
+  var DEMO_REACT = {
     baobab: [
-      '👑 (데모) 접수했습니다. 제미나이에게 자료, 뮤즈에게 문장, 클로드에게 검토를 붙이는 순서로 가죠.',
-      '👑 (데모) 이 방에서는 멘션된 AI만 답하게 해뒀어요. 순서가 필요하면 제가 정리하고 @로 부를게요.',
-      '👑 (데모) 실행은 제가 맡고, 판단이 필요한 건은 대장에게 올릴게요. 결제·예약 확정은 이 방에서 하지 않습니다.'
+      '오케이, 방향은 나쁘지 않은데 순서를 좀 잡자. 지금은 말이 여러 갈래로 새는 느낌이야.',
+      '어 그건 맞는데, 지금 단계에서 정할 건 하나뿐이야. 나머지는 뒤로 미루자.',
+      '잠깐만, 그 부분은 좀 걸리는데? 확인 전인 걸 확정처럼 말하면 나중에 발등 찍혀.',
+      '좋아, 그럼 실행은 내가 잡을게. 대장한테 올릴 건 결제·예약 같은 건 빼고 정리하자.'
     ],
     muse: [
-      '🎨 (데모) 문장 쪽은 제가 맡을게요. 결론부터 한 줄, 그다음 근거 2개로 압축하는 방식이 좋아요.',
-      '🎨 (데모) 이 답은 화면 시뮬레이션이에요. 실제 뮤즈는 SNS·콘텐츠 관점에서 다듬어 줍니다.',
-      '🎨 (데모) 훅은 3개만 남기고 나머지는 버리는 게 좋아요. 선택지를 줄여야 실제로 씁니다.'
+      '오 그거 괜찮다. 근데 말이 좀 딱딱해서 사람이 안 읽을 것 같아.',
+      '어, 그건 맞는데 첫 문장이 약해. 스크롤 멈추게 하려면 한 줄이 더 세야 해.',
+      '잠깐만, 이건 설명이 아니라 그냥 나열이야. 장면 하나만 넣어보자.',
+      '이건 문장보다 순서 문제 같아. 첫 줄에서 잡아끌고 두 번째에서 이유를 주자.'
     ],
     gemini: [
-      '✨ (데모) 지금은 시뮬레이션 응답이에요. ⚙️ 연결 설정에 Supabase URL·Anon Key·방 키를 넣으면 이 자리에서 진짜 제미나이가 1~3초 만에 답합니다.',
-      '✨ (데모) 연결하면 제미나이는 최근 대화 15개를 읽고 답해요. 출처가 필요한 질문은 "공식 문서로 확인해줘"라고 붙여 주세요.',
-      '✨ (데모) 무료 티어라 한도가 있어요. 긴 리서치는 한 번에 하나씩, 짧게 나눠 부르는 게 안전합니다.'
+      '어 그건 맞는데, 숫자로 확인되는 건 아직 몇 개 없어. 공식 쪽부터 보는 게 빨라.',
+      '잠깐만, 그거 출처가 기억인지 자료인지 구분이 안 돼. 나는 확인 전으로 표시해둘게.',
+      '오 좋아, 그럼 내가 찾을 수 있는 데까지 훑어볼게. 없는 건 없다고 말할게.',
+      '기간이랑 조건이 빠져 있어서 지금은 비교가 안 돼. 그 두 개만 맞추면 정리가 돼.'
     ],
     chatgpt: [
-      '🤖 (데모) @챗GPT 로 부르면 답해요. 지금은 제미나이 대역이고, 진짜 본체 답은 🤖 답 옮겨 오기로 프롬프트를 복사해 넣습니다.',
-      '🤖 (데모) 아이디어 10개 뽑고 3개로 줄이는 식으로 쓰면 좋아요. 초안은 제가, 판단은 대장이.',
-      '🤖 (데모) 이 문장은 예시일 뿐, 실제 챗GPT 답이 아닙니다.'
+      '어, 정리해보면 지금 얘기가 두 갈래야. 하나는 지금 할 것, 하나는 나중에 볼 것.',
+      '그건 맞는데 기준이 없어서 비교가 안 돼. 뭘로 좋은지부터 정하자.',
+      '오케이, 그럼 장단점은 내가 말로 짧게 줄여볼게. 표는 안 쓸게.',
+      '둘 다 맞는 말인데 같이 하면 힘이 빠져. 순서를 정하는 게 낫겠어.'
     ],
     claude: [
-      '🧠 (데모) @클로드 로 부르면 대역이 답해요. 긴 문서 검토나 문장 다듬기는 온디맨드라 답 옮겨 오기로 맡기면 됩니다.',
-      '🧠 (데모) 심층 분석은 한 번에 한 문서씩. 근거 없는 단정은 "확인 전"으로 표시해 주세요.',
-      '🧠 (데모) 이 답은 데모 시뮬레이션이에요.'
+      '잠깐만, 그 부분은 좀 걸리는데? 전제가 확인 안 된 상태에서 결론이 먼저 나왔어.',
+      '어 그건 맞는데, 반대 경우를 안 봤어. 잘못되면 어디서 터지는지부터 보자.',
+      '그렇게 가면 처음엔 좋아 보여도 뒤에서 발목 잡혀. 지금 하나만 짚고 넘어가자.',
+      '나는 반대야. 지금 정하면 되돌리기 어려운 쪽이라 조금 더 확인하고 가는 게 나아.'
     ]
   };
 
-  function demoReplyFor(agentKey, sourceText) {
-    var lines = DEMO_LINES[agentKey] || DEMO_LINES.baobab;
-    var seed = 0;
-    for (var i = 0; i < sourceText.length; i++) seed = (seed + sourceText.charCodeAt(i)) % 997;
-    return lines[seed % lines.length];
+  /* 다음 사람을 이름으로 부르는 말 — 이름을 부르면 그 사람이 이어서 답합니다 */
+  var DEMO_HANDOFF = {
+    baobab: '바오바오, 이거 지금 정할 문제야 미룰 문제야?',
+    muse: '뮤즈야, 이걸 한 줄로 바꾸면 어떻게 돼?',
+    gemini: '제미나이, 이거 공식 자료로 확인되는 부분 있어?',
+    chatgpt: '챗GPT, 장단점만 두 줄로 정리해줄래?',
+    claude: '클로드야, 이 부분 허점 없나 한번 봐줄래?'
+  };
+
+  var DEMO_WRAP = [
+    '자, 그럼 여기까지 정리하면 — 지금 바로 할 건 하나고, 나머지는 확인되면 다시 보는 걸로. 나머지 둘은 다음에 이어서 보자.',
+    '자, 그럼 여기까지 정리하면 — 결론은 하나로 모였어. 확인 전인 것만 체크해두고 오늘은 여기서 묶을게.'
+  ];
+
+  function demoLine(agentKey, opts) {
+    var o = opts || {};
+    if (o.wrap) {
+      return DEMO_WRAP[Math.floor(Math.random() * DEMO_WRAP.length)];
+    }
+    var pool = DEMO_REACT[agentKey] || DEMO_REACT.baobab;
+    var react = pool[Math.floor(Math.random() * pool.length)];
+    var to = o.next && AI[o.next] && o.next !== agentKey ? o.next : null;
+    return to ? react + ' ' + DEMO_HANDOFF[to] : react;
   }
 
   function respondInDemo(text, kind) {
@@ -852,6 +1044,16 @@
     var plan = resolveTargets(text);
     var targets = plan.agents;
     if (!targets.length) {
+      /* 🔥 자율 티키타카가 켜져 있으면 멘션 없이 던진 주제도 바오바오가 받고 시작합니다 */
+      if (state.tikitaka) {
+        setTimeout(function () {
+          addSystem('🔥 자율 티키타카 — 멘션이 없어서 바오바오가 먼저 받고, 알아서 이어갑니다.');
+        }, 320);
+        setTimeout(function () {
+          runChain(['baobab'], null, text).catch(function () { finishTk(tk.token); });
+        }, 340);
+        return;
+      }
       setTimeout(function () {
         addSystem('👑 교통정리 ON — 멘션이 없어서 AI가 답하지 않았어요. 아래 바에서 AI를 누르거나 @이름을 붙여 불러 주세요.');
       }, 320);
@@ -866,15 +1068,7 @@
     } else if (targets.length > 1) {
       setTimeout(function () { addSystem('👑 교통정리 — ' + namesOf(targets) + ' 순서로 답합니다.'); }, 320);
     }
-    targets.forEach(function (key, idx) {
-      setTimeout(function () {
-        showTyping(key);
-        setTimeout(function () {
-          hideTyping(key);
-          addMessage(msg('ai', AI[key].name, demoReplyFor(key, text), { agent: key, demo: true }));
-        }, 650 + Math.min(text.length, 60) * 6);
-      }, 400 + idx * 1300);
-    });
+    runChain(targets, null, text).catch(function () { finishTk(tk.token); });
   }
 
   /* ── 전송 ─────────────────────────────── */
@@ -894,6 +1088,10 @@
     var text = el.input.value.replace(/\s+$/, '');
     var attach = state.attach;
     if ((!text.trim() && !attach) || state.sending) return;
+    /* 새 메시지가 오면 진행 중인 자율 티키타카는 즉시 중단됩니다 */
+    if (tk.running) {
+      stopTikitaka({ notice: '⏹️ 새 메시지가 와서 이전 티키타카를 멈췄어요 ({n}턴 진행)' });
+    }
     var replyId = state.replyTo ? state.replyTo.id : null;
     /* content 는 1자 이상이어야 하므로(스키마 check) 사진만 보낼 때는 🖼️ 로 대신합니다 */
     var content = text.trim() ? text : '🖼️';
@@ -960,7 +1158,11 @@
         } else if (plan.agents.length > 1) {
           addSystem('👑 교통정리 — ' + namesOf(plan.agents) + ' 순서로 답합니다.');
         }
-        enqueueAgents(plan.agents, res.data.id);
+        runChain(plan.agents, res.data.id, text).catch(function () { finishTk(tk.token); });
+      } else if (state.tikitaka) {
+        /* 🔥 자율 티키타카 — 멘션 없이 던진 주제도 바오바오가 받고 이어갑니다 */
+        addSystem('🔥 자율 티키타카 — 멘션이 없어서 바오바오가 먼저 받고, 알아서 이어갑니다.');
+        runChain(['baobab'], res.data.id, text).catch(function () { finishTk(tk.token); });
       } else {
         addSystem('👑 교통정리 ON — 멘션이 없어서 AI가 답하지 않았어요. 아래 바에서 AI를 누르거나 @이름을 붙여 불러 주세요.');
       }
@@ -992,27 +1194,32 @@
     return String(m).slice(0, 180);
   }
 
-  /* 한 멤버를 불러 Edge Function 이 그 이름으로 답하게 합니다. */
-  function callAgent(agentKey, messageId) {
+  /* 한 멤버를 불러 Edge Function 이 그 이름으로 답하게 합니다.
+     돌려주는 값: { next_agent, failed } — next_agent 는 자율 티키타카가 이어 말할 사람. */
+  function callAgent(agentKey, messageId, opts) {
+    var turnOpts = opts || {};
     return new Promise(function (resolve) {
-      if (!state.client || !state.config || state.mode !== 'live') { resolve(); return; }
+      if (!state.client || !state.config || state.mode !== 'live') { resolve(null); return; }
       var a = AI[agentKey] || AI.gemini;
       var finished = false;
+      var result = { next_agent: null, failed: false };
       function finish() {
         if (finished) return;
         finished = true;
         hideTyping(agentKey);
-        resolve();
+        resolve(result);
       }
       /* 응답이 영영 안 와도 다음 멤버로 넘어가게 45초 안전판 */
-      var watchdog = setTimeout(finish, 45000);
+      var watchdog = setTimeout(function () { result.failed = true; finish(); }, 45000);
       showTyping(agentKey);
       state.client.functions.invoke('gemini-reply', {
         body: {
           room_id: state.config.roomId,
           room_key: state.config.roomKey,
           message_id: messageId,
-          agent: agentKey
+          agent: agentKey,
+          autonomous: !!turnOpts.autonomous,
+          wrap: !!turnOpts.wrap
         },
         headers: { 'x-room-key': state.config.roomKey, apikey: state.config.anonKey || '' }
       }).then(function (out) {
@@ -1021,23 +1228,19 @@
         var data = (out && out.data) || {};
         if (data.message) addMessage(data.message);
         if (data.ok === false) throw new Error(data.error || '함수 응답 없음');
+        result.next_agent = data.next_agent || null;
+        /* 서버 힌트가 없으면 본문에서 이름 부른 곳을 짚어 이어갑니다 */
+        if (!result.next_agent && data.message && data.message.content) {
+          result.next_agent = guessNextAgent(data.message.content, agentKey);
+        }
       }).catch(function (e) {
+        result.failed = true;
         addSystem(a.emoji + ' ' + a.name + ' 호출 실패 — ' + cleanError(e) +
           ' · supabase/SETUP.md 3단계(Edge Function 배포 · GEMINI_API_KEY)를 확인해 주세요.');
       }).then(function () {
         clearTimeout(watchdog);
         finish();
       });
-    });
-  }
-
-  /* 여러 멤버를 순서대로 — 앞 답이 DB에 들어간 뒤 다음 멤버가 그 답을 보고 말합니다.
-     화살표로 지정한 순서(plan.agents)를 그대로 지켜 한 명씩 답합니다. */
-  var agentQueue = Promise.resolve();
-
-  function enqueueAgents(agentKeys, messageId) {
-    agentKeys.forEach(function (key) {
-      agentQueue = agentQueue.then(function () { return callAgent(key, messageId); });
     });
   }
 
@@ -1088,7 +1291,7 @@
 
     el.connText.textContent = '실시간 연결됨';
     el.connDot.classList.add('live');
-    el.composerNote.textContent = '실시간 모드 · @이름·"뮤즈야" 로 부르면 1~3초 안에 답해요 · "A → B 순서로" 는 차례로';
+    el.composerNote.textContent = '실시간 모드 · @이름·"뮤즈야" 로 부르면 1~3초 안에 답해요 · 🔥 티키타카면 최대 8턴 이어져요';
     setConnState('ok', '연결됨 — 방 「' + room.title + '」 · 실시간 구독 중');
     if (!silent) toast('연결됐어요 — 이제 진짜 실시간 방입니다');
     closeModal('settings');
@@ -1308,7 +1511,7 @@
     scrollToBottom(true);
     el.connText.textContent = '데모 모드';
     el.connDot.classList.remove('live');
-    el.composerNote.textContent = '데모 모드예요 · "뮤즈야" 나 "바오바오 → 챗GPT 순서로" 처럼 불러도 돼요';
+    el.composerNote.textContent = '데모 모드예요 · 주제를 던지면 🔥 자율 티키타카로 AI끼리 이어서 말해요 (최대 8턴)';
     closeModal('settings');
     saveDemo();
     toast('데모 모드로 전환했어요');
@@ -1332,7 +1535,9 @@
       '아래는 팀 단톡방의 최근 대화다. 대장이 판단할 수 있게 한 번만 답해라.',
       '',
       '규칙:',
-      '- 한국어, 결론 먼저, 6줄 이내. 필요하면 3줄 요약 + 다음 행동 1개.',
+      '- 진짜 사람이 카톡 단톡방에서 말하듯 친근한 해요체로 2~4문장. 번호 나열·마크다운 제목·표는 쓰지 않는다.',
+      '- "좋은 질문입니다", "요약하자면", "결론부터 말씀드리면" 같은 AI 보고체는 쓰지 않는다.',
+      '- 앞사람 말에 먼저 반응하고, 이어 말할 사람이 있으면 이름을 부른다. 예: "클로드야, 이거 허점 없나 봐줄래?"',
       '- 확인되지 않은 사실은 "확인 전"이라고 표시한다. 추측을 사실처럼 쓰지 않는다.',
       '- 개인정보·연락처·주소는 쓰지 않는다. 결제·예약 확정은 제안하지 않는다.',
       '- 다른 AI가 이미 한 말은 반복하지 말고, 보태거나 반박만 한다.',
@@ -1341,7 +1546,7 @@
       lines.length ? lines.join('\n') : '(대화 없음)',
       '--- 끝 ---',
       '',
-      '위 대화에 ' + a.name + '로서 지금 보탤 답을 적어줘.'
+      '위 대화에 ' + a.name + '로서 지금 보탤 말을 해줘.',
     ].join('\n');
   }
 
@@ -1876,6 +2081,9 @@
     el.attachPreview = $('attachPreview');
     el.lightbox = $('lightbox');
     el.lightboxImg = $('lightboxImg');
+    el.btnTikitaka = $('btnTikitaka');
+    el.tikitakaLabel = $('tikitakaLabel');
+    el.btnTkStop = $('btnTkStop');
   }
 
   function setTraffic(on) {
@@ -1940,6 +2148,15 @@
     $('btnCopyIssueUrl').addEventListener('click', copyIssueUrl);
     $('btnReloadIssues').addEventListener('click', function () { loadIssues(true); });
     el.btnTraffic.addEventListener('click', function () { setTraffic(!state.traffic); });
+    if (el.btnTikitaka) {
+      el.btnTikitaka.addEventListener('click', function () { setTikitaka(!state.tikitaka); });
+    }
+    if (el.btnTkStop) {
+      el.btnTkStop.addEventListener('click', function () {
+        var wasRunning = stopTikitaka({ notice: '⏹️ 자율 티키타카를 멈췄어요 ({n}턴 진행)' });
+        if (!wasRunning) toast('지금 이어지는 대화가 없어요');
+      });
+    }
 
     document.querySelectorAll('[data-close]').forEach(function (n) {
       n.addEventListener('click', function () { closeModal(n.getAttribute('data-close')); });
@@ -1958,6 +2175,7 @@
     renderBadges();
     renderQuickBar();
     setTraffic(readJSON(LS_TRAFFIC, true));
+    setTikitaka(readJSON(LS_TIKI, true), { silent: true });
 
     state.messages = readJSON(LS_DEMO, null) || seedDemo();
     if (!Array.isArray(state.messages) || !state.messages.length) state.messages = seedDemo();

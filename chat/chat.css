@@ -133,7 +133,7 @@ a { color: inherit; }
 /* ── 모드 스트립 ────────────────────────── */
 .mode-strip {
   flex: 0 0 auto;
-  display: flex; gap: 6px; align-items: center;
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
   padding: 6px 10px;
   background: rgba(255,255,255,0.62);
   border-bottom: 1px solid rgba(255,255,255,0.5);
@@ -154,6 +154,24 @@ a { color: inherit; }
 .mode-btn[aria-pressed="false"] { color: #6b7280; border-color: rgba(31,35,40,.12); }
 .mode-btn[aria-pressed="false"] .mode-icon { filter: grayscale(1); opacity: .6; }
 .mode-icon { font-size: 13px; }
+
+/* 🔥 자율 티키타카 토글 · ⏹️ 멈추기 */
+.mode-btn.tiki { border-color: rgba(240,130,45,.38); color: #a44f16; background: rgba(255,245,236,.95); }
+.mode-btn.tiki[aria-pressed="true"] { box-shadow: 0 0 0 2px rgba(240,130,45,.12) inset; }
+.mode-btn.tiki[aria-pressed="false"] { background: rgba(255,255,255,.85); }
+.mode-btn.stop {
+  border-color: rgba(214,64,64,.45); color: #b42323;
+  background: #fff5f5; font-weight: 700;
+  animation: tk-pulse 1.6s ease-in-out infinite;
+}
+.mode-btn[hidden] { display: none; }
+@keyframes tk-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(214,64,64,.22); }
+  50% { box-shadow: 0 0 0 4px rgba(214,64,64,0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mode-btn.stop { animation: none; }
+}
 
 /* ── 타임라인 ───────────────────────────── */
 .timeline {

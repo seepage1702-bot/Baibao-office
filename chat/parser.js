@@ -273,8 +273,52 @@
     return plan;
   }
 
+  /**
+   * AI 답변 본문에서 '다음에 말을 걸 멤버'를 찾습니다 (자율 티키타카 이어가기용).
+   *   "클로드야, 이 부분 허점 없나 봐줄래?"  → claude
+   *   "뮤즈한테 물어보자"                 → muse
+   *   "클로드가 말한 것처럼"              → null (맨이름·주격은 호출 아님)
+   * 답 끝의 [[NEXT:이름]] 마커가 남아 있으면 그것을 먼저 쓰고(서버가 보통 지움),
+   * 없으면 조사가 붙은 호칭을 문장에 나온 순서대로 봅니다(자기 자신은 건너뜀).
+   *
+   * @param {string} text 답변 본문
+   * @param {object} [options] { index, aliases, self, order }
+   * @returns {string|null} 에이전트 키
+   */
+  function nextAgentHint(text, options) {
+    var cfg = options || {};
+    var index = cfg.index || buildIndex(cfg.aliases);
+    var self = cfg.self || '';
+    var t = normalize(text);
+    if (!t) return null;
+
+    /* 1) 남아 있는 [[NEXT:이름]] 마커 */
+    var marker = /\[\[\s*(?:next|다음)\s*[:：]?\s*([^\]\n]{1,24})\]\]/i.exec(t);
+    if (marker) {
+      var marked = keysOfLabel(index, marker[1].trim().replace(/^@+/, ''));
+      for (var i = 0; i < marked.length; i++) {
+        if (marked[i] !== self) return marked[i];
+      }
+    }
+
+    /* 2) 본문에서 조사가 붙은 호칭 — 나온 순서대로 */
+    var found = [];
+    var re = callRe(index);
+    re.lastIndex = 0;
+    var m;
+    while ((m = re.exec(t))) {
+      pushKeys(found, index, m[1]);
+      if (m.index === re.lastIndex) re.lastIndex++;
+    }
+    for (var j = 0; j < found.length; j++) {
+      if (found[j] !== self) return found[j];
+    }
+    return null;
+  }
+
   return {
     resolveTargets: resolveTargets,
+    nextAgentHint: nextAgentHint,
     buildIndex: buildIndex,
     wantsEveryone: wantsEveryone,
     normalize: normalize,
