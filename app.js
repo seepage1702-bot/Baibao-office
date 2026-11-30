@@ -658,11 +658,11 @@ function renderFeed(items) {
 /* ── 지시 입력 ── */
 const ASSIGNEES = [
   { id: 'auto', name: '자동 배정', short: '자동', emoji: '🤖' },
-  { id: 'boss', name: '1호 대장', short: '1호', emoji: '👑' },
-  { id: 'scout', name: '2호 스카우터', short: '2호', emoji: '🔍' },
-  { id: 'red', name: '3호 레드팀', short: '3호', emoji: '😈' },
-  { id: 'fin', name: '4호 재무관', short: '4호', emoji: '🧮' },
-  { id: 'build', name: '5호 빌더', short: '5호', emoji: '🛠️' },
+  { id: 'boss', name: '대장', short: '1호', emoji: '👑' },
+  { id: 'scout', name: '스카우터', short: '2호', emoji: '🔍' },
+  { id: 'red', name: '레드팀', short: '3호', emoji: '😈' },
+  { id: 'fin', name: '재무관', short: '4호', emoji: '🧮' },
+  { id: 'build', name: '빌더', short: '5호', emoji: '🛠️' },
   { id: 'muse', name: '뮤즈', short: '뮤즈', emoji: '🎨' },
   { id: 'gpt', name: '챗GPT', short: '챗GPT', emoji: '🤖' },
   { id: 'claude', name: '클로드', short: '클로드', emoji: '🧠' }
@@ -704,7 +704,8 @@ function updateComposerNote() {
     const t = autoTarget();
     note.textContent = `자동 배정 · 지금 가장 한가한 ${t ? `${t.emoji} ${t.name}` : '2호 스카우터'}에게 갑니다`;
   } else {
-    note.textContent = `${a.name}에게 배정 · 전송하면 GitHub 이슈 작성 화면이 열립니다`;
+    const m = memberOf(a.id);
+    note.textContent = `${m.name}${m.alias ? `(${m.alias})` : ''}에게 배정 · 전송하면 GitHub 이슈 작성 화면이 열립니다`;
   }
 }
 
