@@ -1478,13 +1478,13 @@
     el.issueCount.textContent = '제목 ' + title.length + '자 · 본문 ' + body.length.toLocaleString() +
       '자 · 최근 대화 ' + (state.issueDraft ? state.issueDraft.msgs.length : 0) + '건';
     if (info.truncated) {
-      el.btnOpenNewIssue.textContent = '🔗 GitHub 새 이슈 열기 (전체 본문은 붙여넣기)';
+      if (el.issueCutTag) el.issueCutTag.hidden = false;
       el.issueUrlNote.className = 'hint small warn';
       el.issueUrlNote.textContent = '⚠️ 본문이 길어 링크 본문은 자동으로 잘립니다 (URL ' +
         info.length.toLocaleString() + '자 / 한도 ' + ISSUE_URL_MAX.toLocaleString() +
         '자). 링크를 누르면 전체 본문을 클립보드에 복사해 두니 GitHub 본문 칸에 붙여넣으세요.';
     } else {
-      el.btnOpenNewIssue.textContent = '🔗 GitHub 새 이슈 열기';
+      if (el.issueCutTag) el.issueCutTag.hidden = true;
       el.issueUrlNote.className = 'hint small';
       el.issueUrlNote.textContent = '링크 ' + info.length.toLocaleString() + '자 / 한도 ' +
         ISSUE_URL_MAX.toLocaleString() + '자 — 그대로 열면 제목·본문·라벨(' + labels + ')이 채워집니다.';
@@ -1666,6 +1666,7 @@
     el.issueCount = $('issueCount');
     el.issueUrlNote = $('issueUrlNote');
     el.btnOpenNewIssue = $('btnOpenNewIssue');
+    el.issueCutTag = $('issueCutTag');
     el.btnImage = $('btnImage');
     el.imageInput = $('imageInput');
     el.attachPreview = $('attachPreview');

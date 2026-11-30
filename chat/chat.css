@@ -660,6 +660,14 @@ a { color: inherit; }
 #issueBody:focus { border-color: #c9c0f7; }
 #issueTitleInput { font-weight: 600; }
 .hint.small.warn { color: #b45309; }
+.cut-tag {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.28);
+  font-size: 10.5px; font-weight: 700;
+  white-space: nowrap;
+}
 
 .issues-toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .issue-list { display: flex; flex-direction: column; gap: 8px; }
