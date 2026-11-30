@@ -3,7 +3,7 @@
 (function () {
   "use strict";
 
-  var DATA_URL = "../data/stocks.json?v=1";
+  var DATA_URL = "../data/stocks.json?v=2";
   var state = { sym: null, node: "news", data: null, hover: -1 };
 
   var COLORS = {
@@ -76,6 +76,14 @@
       "데이터 기준일 AAPL " + m.as_of.AAPL + " · NVDA " + m.as_of.NVDA + " · 7203.T " + m.as_of["7203.T"];
     document.getElementById("tailNote").textContent =
       (m.notes || []).join(" ") + " 생성 " + m.generated_at.replace("T", " ") + " · " + m.price_source.name;
+
+    var sb = m.scope_banner;
+    if (sb) {
+      document.getElementById("sbTitle").textContent = sb.title;
+      document.getElementById("sbLines").innerHTML = (sb.lines || []).map(function (l) {
+        return "<li>" + markChk(l) + "</li>";
+      }).join("");
+    }
   }
 
   function renderTicker() {
@@ -118,9 +126,15 @@
     var mt = st.metrics;
     document.getElementById("stName").innerHTML =
       '<span aria-hidden="true">' + st.flag + "</span>" + st.name_ko + " <small style='font-size:12px;font-weight:700;color:#64748B'>" + state.sym + "</small>";
+    var ig = st.integrity || {};
+    var liveTxt = "";
+    if (ig.live && ig.live.price) {
+      liveTxt = " · 🕒 장중 " + fmtPx(state.sym, ig.live.price) + " (" + fmtPct(ig.live.change_pct) +
+        ", 잠정 " + ig.live.as_of.slice(5, 16).replace("T", " ") + ")";
+    }
     document.getElementById("stMeta").textContent =
       st.name + " · " + st.exchange + " · " + st.currency + " · " + st.as_of_note +
-      " · 기준일 " + st.as_of + " (" + mt.bars + "봉)";
+      " · 기준일 " + st.as_of + " (" + mt.bars + "봉)" + liveTxt;
   }
 
   /* ── 1단 허브 ── */
@@ -354,7 +368,7 @@
     chartGeom = { padL: padL, step: step, n: bars.length, plotW: plotW, W: W, H: H };
     document.getElementById("chartFoot").textContent =
       st.name + " · " + bars[0].d + " ~ " + bars[bars.length - 1].d + " · " + bars.length +
-      "봉 · 홀리데이(휴장)일은 봉이 없습니다 · 출처 " + state.data.meta.price_source.name;
+      "봉(종가 확정분만 · 세션 진행 중 봉 제외) · 휴장일은 봉이 없습니다 · 출처 " + state.data.meta.price_source.name;
   }
 
   function indexFromX(clientX) {
@@ -378,6 +392,8 @@
       '<div class="t-row"><span>고가</span><span>' + fmtPx(state.sym, b.h) + "</span></div>" +
       '<div class="t-row"><span>저가</span><span>' + fmtPx(state.sym, b.l) + "</span></div>" +
       '<div class="t-row"><span>종가</span><span>' + fmtPx(state.sym, b.c) + "</span></div>" +
+      (b.ac && Math.abs(b.ac - b.c) > 0.001
+        ? '<div class="t-row"><span>수정종가</span><span>' + fmtPx(state.sym, b.ac) + "</span></div>" : "") +
       '<div class="t-row"><span>거래량</span><span>' + fmtVol(b.v) + "</span></div>" +
       '<div class="t-ch ' + tone(ch) + '">' + fmtPct(ch) + " (전일 종가 대비)</div>";
     chartTip.hidden = false;
@@ -446,8 +462,10 @@
         row("3개월 저가", fmtPx(state.sym, m.lo3m) + ' <span class="np-sub">' + m.lo3m_date.slice(5) + "</span>") +
         row("평균 거래량", fmtVol(m.avg_vol) + ' <span class="np-sub">' + m.bars + "봉</span>") +
         row("최근 거래량", fmtVol(m.last_vol)) +
-        row("3개월 수익률", '<span class="v ' + tone(m.chg3m_pct) + '">' + fmtPct(m.chg3m_pct) + "</span>", true) +
-        row("11월 수익률", '<span class="v ' + tone(m.chg_mtd_pct) + '">' + fmtPct(m.chg_mtd_pct) + "</span>", true) +
+        row("3개월 수익률 (수정주가)", '<span class="v ' + tone(m.chg3m_pct_adj) + '">' + fmtPct(m.chg3m_pct_adj) +
+          '</span> <span class="np-sub">원종가 ' + fmtPct(m.chg3m_pct) + "</span>", true) +
+        row("11월 수익률 (수정주가)", '<span class="v ' + tone(m.chg_mtd_pct_adj) + '">' + fmtPct(m.chg_mtd_pct_adj) +
+          '</span> <span class="np-sub">원종가 ' + fmtPct(m.chg_mtd_pct) + "</span>", true) +
         row("3개월 고점 대비", '<span class="v ' + tone(m.last / m.hi3m - 1) + '">' + fmtPct((m.last / m.hi3m - 1) * 100) + "</span>", true) +
         row("평균 대비 거래량", '<span class="v' + (m.last_vol > m.avg_vol ? " up" : "") + '">' + (m.last_vol / m.avg_vol).toFixed(2) + "배</span>", true) +
       "</div>" +
@@ -632,6 +650,178 @@
     document.getElementById("feedCount").textContent = "뉴스 " + news + " · X " + (st.feed.length - news);
   }
 
+
+  /* ── 정합성 신호등 ── */
+  var SIG_ORDER = [["freshness", "신선도"], ["missing", "결측"], ["adjusted", "수정주가"], ["outlier", "이상치"]];
+
+  function igOf(k) { return sym(k).integrity || {}; }
+  function worstLevel() {
+    var rank = { green: 0, yellow: 1, red: 2 }, worst = "green";
+    state.data.meta.order.forEach(function (k) {
+      var lv = (igOf(k).overall || {}).level || "green";
+      if (rank[lv] > rank[worst]) worst = lv;
+    });
+    return worst;
+  }
+  var LV_TXT = { green: "정상", yellow: "주의", red: "점검 필요" };
+
+  function renderIntBadge() {
+    var lv = worstLevel();
+    var b = document.getElementById("intBadge");
+    if (!b) return;
+    b.className = "badge int " + lv;
+    b.textContent = ({ green: "🟢", yellow: "🟡", red: "🔴" })[lv] + " 정합성 " + LV_TXT[lv];
+  }
+
+  function renderIntegrity() {
+    var host = document.getElementById("intGrid");
+    host.innerHTML = "";
+    state.data.meta.order.forEach(function (k) {
+      var st = sym(k), ig = igOf(k);
+      var ov = ig.overall || {};
+      var box = document.createElement("button");
+      box.type = "button";
+      box.className = "int-row " + (ov.level || "green") + (k === state.sym ? " on" : "");
+      box.setAttribute("aria-pressed", k === state.sym ? "true" : "false");
+
+      var signals = SIG_ORDER.map(function (p) {
+        var sig = (ig.signals || {})[p[0]] || {};
+        return '<span class="sig ' + (sig.level || "green") + '" title="' + (sig.reason || "") + '">' +
+          (sig.bulb || "🟢") + " " + p[1] + "</span>";
+      }).join("");
+
+      var adjLine = "수정주가 3개월 " + fmtPct(st.metrics.chg3m_pct_adj) +
+        ' <span class="mu">(원종가 ' + fmtPct(st.metrics.chg3m_pct) + ")</span>";
+
+      var dropLine = ig.dropped_count
+        ? "누락 봉 " + ig.dropped_count + "건 " + ig.dropped_bars.map(function (d) { return d.d.slice(5) + "(" + d.why + ")"; }).join(", ")
+        : "누락 봉 0건";
+
+      var gapLine = (ig.gap_flags || []).length
+        ? ig.gap_flags.map(function (g) {
+            var link = g.filing
+              ? ' <a class="gap-link" href="' + g.filing.url + '" target="_blank" rel="noopener">' + g.filing.form + " " + g.filing.date.slice(5) + " ↗</a>"
+              : (g.cross_check && g.cross_check.url
+                  ? ' <a class="gap-link" href="' + g.cross_check.url + '" target="_blank" rel="noopener">Stooq 교차확인 ↗</a>' : "");
+            return '<div class="gap">⚠️ ' + g.d.slice(5) + " " + fmtPct(g.pct) + " (" + fmtPx(k, g.from) + " → " + fmtPx(k, g.to) + ")" + link + "</div>";
+          }).join("")
+        : "";
+
+      var liveLine = ig.live
+        ? (ig.live.price
+            ? '<div class="liv">🕒 장중 ' + fmtPx(k, ig.live.price) + " " + fmtPct(ig.live.change_pct) + " · 잠정(지표·패턴 제외)</div>"
+            : (ig.live.dropped_last_session
+                ? '<div class="liv warn">⚠️ ' + ig.live.dropped_last_session.d.slice(5) + " 봉 " + ig.live.dropped_last_session.note + "</div>" : ""))
+        : "";
+
+      box.innerHTML =
+        '<div class="ir-top">' +
+          '<span class="ir-sym">' + st.flag + " " + k + "</span>" +
+          '<span class="ir-bulb">' + (ov.bulb || "🟢") + "</span>" +
+          '<span class="ir-label">' + (ov.label || "정상") + "</span>" +
+          '<span class="ir-asof">기준 ' + st.as_of + " · " + ig.bars + "/" + ig.expected_bars + "봉</span>" +
+        "</div>" +
+        '<div class="ir-sigs">' + signals + "</div>" +
+        '<div class="ir-detail">' +
+          "<div>" + adjLine + "</div>" +
+          "<div>" + dropLine + " · 배율 " + (ig.adj_ratio_first === null || ig.adj_ratio_first === undefined ? "—" : ig.adj_ratio_first) + "</div>" +
+          gapLine + liveLine +
+        "</div>";
+      box.addEventListener("click", function () { selectStock(k); });
+      host.appendChild(box);
+    });
+
+    var ig0 = state.data.meta.integrity || {};
+    document.getElementById("integrityStamp").textContent = "점검 " + (ig0.checked_at || "").replace("T", " ").slice(0, 16);
+    document.getElementById("intRules").innerHTML = markChk(
+      "신선도 = 마지막 확정 봉 vs 거래소 캘린더 마지막 거래일 · 결측 = 기대 봉수 대비 실제 봉수(버린 봉 사유 포함) · " +
+      "수정주가 = adjclose 저장·반영 여부와 조정 배율 · 이상치 = ±15% 초과 갭(지우지 않고 공시·교차 소스와 함께 표시). " +
+      "종합 등급은 4구 중 가장 나쁜 신호입니다. 캘린더: " + (ig0.calendar ? ig0.calendar.verified : "확인 전")
+    );
+    renderIntBadge();
+  }
+
+  /* ── 공식 공시 ── */
+  function renderFilings() {
+    var st = sym(state.sym), f = st.filings, host = document.getElementById("filings");
+    host.innerHTML = "";
+    var badge = document.getElementById("filingsCount");
+    if (!f || !f.filings || !f.filings.length) {
+      badge.textContent = "미연동";
+      host.innerHTML = '<div class="empty">' + (f && f.error ? "SEC EDGAR 호출 실패 — " + f.error : "이 종목은 SEC EDGAR 공시가 연결되어 있지 않습니다.") + "</div>";
+    } else {
+      f.filings.forEach(function (x) {
+        var a = document.createElement("a");
+        a.className = "filing";
+        a.href = x.index_url;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.innerHTML =
+          '<span class="f-form ' + x.form.replace(/[^A-Z0-9]/g, "") + '">' + x.form + "</span>" +
+          '<span class="f-date">' + x.filing_date + "</span>" +
+          (x.items ? '<span class="f-items">' + x.items + "</span>" : "") +
+          '<span class="f-title">' + (x.title || x.form + " 원문") + "</span>" +
+          '<span class="f-go">원문 ↗</span>';
+        host.appendChild(a);
+      });
+      badge.textContent = f.filings.length + "건 · 최신 " + f.filings[0].filing_date;
+    }
+    document.getElementById("filingsNote").innerHTML = markChk(
+      (st.integrity && st.integrity.filings_note
+        ? st.integrity.filings_note
+        : "출처: SEC EDGAR submissions API (초당 10회 이하 · User-Agent 신청자 선언). 링크는 접수 원문 index 페이지이며, 폼 8-K/10-K/10-Q 최신순입니다.") +
+      " 빌드 시각 " + (f && f.fetched_at ? f.fetched_at.replace("T", " ").slice(0, 16) : "—")
+    );
+  }
+
+  /* ── 캔들 패턴 ── */
+  var BIAS_TXT = { bullish: "강세", bearish: "약세", neutral: "중립", bullish_or_bearish: "방향성", continuation: "지속", direction_of_body: "몸통 방향" };
+
+  function renderPatterns() {
+    var st = sym(state.sym), c = st.candles || {}, host = document.getElementById("patterns");
+    host.innerHTML = "";
+    var hits = c.hits || [];
+    document.getElementById("patternCount").textContent =
+      hits.length ? c.window.bars + "봉에서 " + hits.length + "건 · 패턴 " + (c.summary || []).length + "종" : "포착 없음";
+
+    if (!hits.length) {
+      host.innerHTML = '<div class="empty">최근 ' + (c.window ? c.window.bars : 10) + "봉에서 KB 조건에 맞는 패턴이 없습니다.</div>";
+    } else {
+      var byDate = {};
+      hits.forEach(function (h) { (byDate[h.d] = byDate[h.d] || []).push(h); });
+      Object.keys(byDate).sort().reverse().forEach(function (d) {
+        var row = document.createElement("div");
+        row.className = "pd-row";
+        var label = d === st.as_of ? "최근 확정봉" : byDate[d][0].ago + "봉 전";
+        row.innerHTML = '<div class="pd-date">' + d.slice(5).replace("-", "/") + ' <span class="mu">' + label + "</span></div>" +
+          '<div class="pd-hits">' + byDate[d].map(function (h) {
+            var emp = h.empirical || {};
+            var stat = emp.verified
+              ? (emp.tested_role || "") + (emp.overall_performance_rank ? " · 종합 " + emp.overall_performance_rank + "위" : "")
+              : "통계 미확인";
+            return '<div class="pd-hit ' + (h.bias || "") + '">' +
+              '<div class="ph-top"><b>' + h.name_ko + "</b>" +
+                '<span class="ph-bias">' + (BIAS_TXT[h.bias] || h.bias || "—") + "</span>" +
+                '<span class="ph-role">' + (h.role || "") + "</span>" +
+                '<span class="ph-trend">직전 5봉 ' + h.trend_prev5 + " " + fmtPct(h.trend_prev5_pct) + "</span>" +
+              "</div>" +
+              '<div class="ph-stat ' + (emp.verified ? "ok" : "na") + '">' + stat + "</div>" +
+              (h.traps && h.traps.length ? '<div class="ph-trap">⚠️ ' + markChk(h.traps[0]) + "</div>" : "") +
+              "</div>";
+          }).join("") + "</div>";
+        host.appendChild(row);
+      });
+    }
+
+    var cites = (c.citations || []).map(function (x) {
+      return '<a href="' + x.url + '" target="_blank" rel="noopener" title="' + x.note + '">' + x.label + " ↗</a>";
+    }).join("");
+    document.getElementById("patternNote").innerHTML =
+      markChk(c.disclaimer || "참고용 표기입니다.") +
+      '<span class="cite-block">근거 문헌: ' + cites + " · KB: " +
+      (c.kb ? c.kb.file + " (패턴 " + c.kb.patterns + "종)" : "확인 전") + "</span>";
+  }
+
   /* ── 종목 전환 ── */
   function selectStock(k) {
     state.sym = k;
@@ -644,6 +834,9 @@
     renderMetrics();
     renderRadarLegend();
     renderFeed();
+    renderIntegrity();
+    renderFilings();
+    renderPatterns();
     try {
       history.replaceState(null, "", "#" + k);
     } catch (e) {}

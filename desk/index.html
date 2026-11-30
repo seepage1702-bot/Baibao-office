@@ -8,7 +8,8 @@
 <meta name="theme-color" content="#F4F7FB">
 <link rel="icon" href="../assets/boss.png">
 <link rel="apple-touch-icon" href="../assets/boss.png">
-<link rel="stylesheet" href="desk.css?v=7">
+<link rel="stylesheet" href="desk.css?v=8">
+<script>window.__deskErrors=[];window.addEventListener("error",function(e){window.__deskErrors.push(String(e.message||e));});window.addEventListener("unhandledrejection",function(e){window.__deskErrors.push("rejection: "+String(e.reason));});</script>
 </head>
 <body>
 
@@ -27,6 +28,7 @@
         <span class="badge src" title="Yahoo Finance Chart API v8 · range=3mo · interval=1d">🗄 Yahoo Finance · 3개월 일봉</span>
         <span class="badge asof" id="asOfBadge">기준일 불러오는 중…</span>
         <span class="badge live"><i></i>실데이터</span>
+        <span class="badge int" id="intBadge" title="데이터 정합성 종합 등급">—</span>
       </div>
       <nav class="hdr-links" aria-label="다른 화면">
         <a href="../">🏢 오피스</a>
@@ -36,6 +38,15 @@
   </header>
 
   <div class="ticker" id="ticker" aria-hidden="true"></div>
+
+  <section class="scope-banner" id="scopeBanner" aria-label="열람 범위·출처 안내">
+    <span class="sb-ico" aria-hidden="true">📌</span>
+    <div class="sb-txt">
+      <b id="sbTitle">개인 리서치·열람 전용 데스크</b>
+      <ul id="sbLines"><li>출처·비보장 문구 불러오는 중…</li></ul>
+    </div>
+    <span class="sb-tag">투자 권유 아님</span>
+  </section>
 
   <div class="stock-head">
     <div class="stock-id">
@@ -90,6 +101,17 @@
     <p class="chart-foot" id="chartFoot">차트에 마우스를 올리거나 손가락으로 짚으면 봉 정보가 뜹니다.</p>
   </section>
 
+  <!-- 정합성 신호등 -->
+  <section class="card integrity-card" id="integrityCard">
+    <div class="card-head">
+      <h3><span class="step step-4">정합성</span> 데이터 정합성 신호등</h3>
+      <span class="hint">🟢 정상 · 🟡 근거 확인 필요 · 🔴 점검 필요</span>
+      <span class="pill grey" id="integrityStamp">—</span>
+    </div>
+    <div class="int-grid" id="intGrid"></div>
+    <p class="tiny" id="intRules"></p>
+  </section>
+
   <!-- 3단 · 3패널 -->
   <section class="panels">
     <div class="card metrics-card">
@@ -121,14 +143,35 @@
     </div>
   </section>
 
+  <!-- 공시 & 캔들 패턴 -->
+  <section class="panels2">
+    <div class="card filings-card" id="filingsCard">
+      <div class="card-head">
+        <h3><span class="step step-3">공시</span> 공식 공시 (SEC EDGAR)</h3>
+        <span class="pill grey" id="filingsCount">—</span>
+      </div>
+      <div id="filings" class="filings"></div>
+      <p class="tiny" id="filingsNote"></p>
+    </div>
+
+    <div class="card pattern-card" id="patternCard">
+      <div class="card-head">
+        <h3><span class="step step-3">캔들</span> 최근 포착 캔들 패턴</h3>
+        <span class="pill grey" id="patternCount">—</span>
+      </div>
+      <div id="patterns" class="patterns"></div>
+      <p class="tiny" id="patternNote"></p>
+    </div>
+  </section>
+
   <p class="tail-note" id="tailNote"></p>
 </div>
 
 <footer class="disclaimer">
   <span class="warn">⚠️</span>
-  <span>리서치·시각화 테스트 데스크 (실제 매매 기능 없음) · <span id="discAsOf">데이터 기준일 명시</span></span>
+  <span>개인 리서치·열람 전용 (매매 기능 없음 · 투자 권유 아님 · 비보장) · <span id="discAsOf">데이터 기준일 명시</span></span>
 </footer>
 
-<script src="desk.js?v=7"></script>
+<script src="desk.js?v=8"></script>
 </body>
 </html>
