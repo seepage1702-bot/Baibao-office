@@ -6,11 +6,11 @@
   "room": "휴게실",
   "status": "working",
   "mode": "actions-free",
-  "task": "#25 라운드 2 완료 · 다음 muse",
-  "message": "뮤즈에게 넘김: 영어 톤 통일 및 최종 검수 합본 진행 요청",
-  "updated": "2026-12-01T14:58+09:00",
+  "task": "#26 라운드 2 완료 · 다음 baobab",
+  "message": "5호 빌더 — 웹/PWA 환경에서 시장 선택 로직과 클라이언트 저장소 설계 초안",
+  "updated": "2026-12-02T00:25+09:00",
   "updatedBy": "gemini",
-  "lastIssue": 25,
+  "lastIssue": 26,
   "handledCommentIds": [
     "7274264615",
     "7278188525",
@@ -23,22 +23,21 @@
     "7285605150",
     "7286796491",
     "7287917573",
-    "7298476019"
+    "7298476019",
+    "7315872419"
   ],
   "lastModel": "gemini-3.5-flash-lite",
-  "lastCommentUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/25#issuecomment-7302332276",
+  "lastCommentUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/26#issuecomment-7315881106",
   "lastBlock": {
     "status": "진행중",
-    "next_actor": "muse",
+    "next_actor": "baobab",
     "round": 2,
     "max_rounds": 6,
     "outputs": [
-      "A1~A4 영어 교정본",
-      "A5~F7 전 항목 초안 필인",
-      "G1~G3 추가 관찰 제안"
+      "시장별 수치(72h/96h, 21일/30일) 교차 검증 및 시장 선택 강제 필요성 확인"
     ],
-    "next": "뮤즈에게 넘김: 영어 톤 통일 및 최종 검수 합본 진행 요청"
+    "next": "5호 빌더 — 웹/PWA 환경에서 시장 선택 로직과 클라이언트 저장소 설계 초안"
   },
-  "lastHandledCommentId": null,
+  "lastHandledCommentId": 7315872419,
   "lastHandledBodyIssue": 25
 }
