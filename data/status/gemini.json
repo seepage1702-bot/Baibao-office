@@ -6,11 +6,11 @@
   "room": "휴게실",
   "status": "working",
   "mode": "actions-free",
-  "task": "#24 라운드 3 완료 · 다음 baobab",
-  "message": "바오바오 분대가 뮤즈·제미나이 의견을 반영하여 최종 A안/B안 카피 합본 작성",
-  "updated": "2026-12-01T11:19+09:00",
+  "task": "#25 라운드 2 완료 · 다음 muse",
+  "message": "뮤즈에게 넘김: 영어 톤 통일 및 최종 검수 합본 진행 요청",
+  "updated": "2026-12-01T14:58+09:00",
   "updatedBy": "gemini",
-  "lastIssue": 24,
+  "lastIssue": 25,
   "handledCommentIds": [
     "7274264615",
     "7278188525",
@@ -25,19 +25,20 @@
     "7287917573",
     "7298476019"
   ],
-  "lastModel": "gemini-3.6-flash",
-  "lastCommentUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/24#issuecomment-7298491302",
+  "lastModel": "gemini-3.5-flash-lite",
+  "lastCommentUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/25#issuecomment-7302332276",
   "lastBlock": {
     "status": "진행중",
-    "next_actor": "baobab",
-    "round": 3,
+    "next_actor": "muse",
+    "round": 2,
     "max_rounds": 6,
     "outputs": [
-      "퍼널 단계별 이탈 방지점 및 A/B안 비교 정리",
-      "의약품 광고 기준 및 의사 처방 면책 문구 강화",
-      "대장 결정 6건 종합 의견 정리"
+      "A1~A4 영어 교정본",
+      "A5~F7 전 항목 초안 필인",
+      "G1~G3 추가 관찰 제안"
     ],
-    "next": "바오바오 분대가 뮤즈·제미나이 의견을 반영하여 최종 A안/B안 카피 합본 작성"
+    "next": "뮤즈에게 넘김: 영어 톤 통일 및 최종 검수 합본 진행 요청"
   },
-  "lastHandledCommentId": 7298476019
+  "lastHandledCommentId": null,
+  "lastHandledBodyIssue": 25
 }
