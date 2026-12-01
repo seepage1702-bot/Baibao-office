@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-02T02:10:00+09:00",
+  "updated_at": "2026-12-02T02:12:00+09:00",
   "calls": [
     {
       "id": "call-20261130-20",
@@ -409,7 +409,7 @@
       "from": "muse",
       "to": "baobab",
       "need": "#27 최종 합본 종합·종료 판정",
-      "status": "done",
+      "status": "open",
       "created_at": "2026-12-02T02:02:00+09:00"
     },
     {
@@ -418,7 +418,7 @@
       "from": "muse",
       "to": "baobab",
       "need": "#28 영양제 레드팀·재무관 검산",
-      "status": "done",
+      "status": "open",
       "created_at": "2026-12-02T02:02:00+09:00"
     }
   ]
