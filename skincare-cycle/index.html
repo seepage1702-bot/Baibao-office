@@ -42,14 +42,28 @@
   table{width:100%; border-collapse:collapse; font-size:13.5px}
   th,td{border-top:1px solid var(--line); padding:7px 6px; text-align:left; vertical-align:top}
   th{color:var(--muted); font-weight:600; border-top:none}
+  td.d{white-space:nowrap; font-weight:600}
   .chip{display:inline-block; font-size:11.5px; padding:2px 8px; border-radius:99px; background:var(--accent2); color:var(--accent); margin-left:6px; white-space:nowrap}
   .chip.cond{background:#f3e8d8; color:#8a6420}
   .chip.out{background:#f6e0da; color:var(--warn)}
-  @media (prefers-color-scheme: dark){ .chip.cond{background:#3a3122; color:#d9b36c} .chip.out{background:#3a2622} }
+  .chip.rest{background:#f6e0da; color:var(--warn)}
+  @media (prefers-color-scheme: dark){ .chip.cond{background:#3a3122; color:#d9b36c} .chip.out{background:#3a2622} .chip.rest{background:#3a2622; color:#e6a893} }
   .prod{padding:9px 0; border-top:1px solid var(--line)}
   .prod:first-of-type{border-top:none}
   .prod small{display:block; color:var(--muted); font-size:12.5px}
   .note{font-size:13px; color:var(--muted)}
+  .nighttag{font-size:14px; font-weight:700; color:var(--accent); background:var(--accent2); border-radius:10px; padding:8px 10px; margin:8px 0 2px}
+  .nighttag.rest{color:var(--warn); background:#f6e0da}
+  @media (prefers-color-scheme: dark){ .nighttag.rest{background:#3a2622; color:#e6a893} }
+  .why{font-size:12.5px; color:var(--muted); border-left:3px solid var(--line); padding-left:10px; margin:10px 0 2px}
+  .gl{margin:0 0 10px}
+  .gl:last-child{margin-bottom:0}
+  .gl b{display:block; font-size:13.5px; margin-bottom:2px}
+  .gl span{font-size:13px; color:var(--muted)}
+  .flow{padding:7px 0; border-top:1px solid var(--line); font-size:14px}
+  .flow:first-of-type{border-top:none}
+  .flow small{display:block; color:var(--muted); font-size:12.5px}
+  .lineno{display:inline-block; width:20px; color:var(--muted); font-size:12px}
   input[type="date"]{font-size:15px; padding:7px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink)}
   .hidden{display:none}
 </style>
@@ -61,7 +75,7 @@
 
   <section id="tab-today">
     <div class="card">
-      <h2>☀️ 아침 루틴</h2>
+      <h2>☀️ 아침 루틴 <span class="chip">매일</span></h2>
       <div id="morningSteps"></div>
     </div>
     <div class="card">
@@ -70,38 +84,31 @@
         <button id="tgMakeup" type="button">메이크업한 날</button>
         <button id="tgWorkout" type="button">운동만 한 날</button>
       </div>
+      <div class="nighttag" id="nightTag"></div>
       <div id="nightSteps"></div>
+      <div class="why hidden" id="nightWhy"></div>
     </div>
     <div class="card">
-      <h2>⚠️ 중단 규칙</h2>
-      <div class="note">볼 따가움 3일 이상 · 코 옆 각질 · 새 트러블 중 하나라도 생기면, 가장 최근에 추가한 제품 1개만 빼고 2주 유지해요. 순서는 오바지부터 빼고, 아누아는 마지막에 빼요.</div>
+      <h2>🛡️ 가드레일</h2>
+      <div id="guardrails"></div>
     </div>
   </section>
 
   <section id="tab-week" class="hidden">
     <div class="card">
-      <h2>📅 표준 7일표 (4주차부터)</h2>
-      <table>
-        <tr><th>요일</th><th>밤 액티브 · 팩</th><th>밤 크림</th></tr>
-        <tr><td>월</td><td>아누아 15% (코·나비존 + 광대 옅게)</td><td>구달 → 에스트라</td></tr>
-        <tr><td>화</td><td>루루룬 하이드라 EX 5~10분</td><td>에스트라 두껍게</td></tr>
-        <tr><td>수</td><td>멜라노CC 스팟 (코·광대)</td><td>에스트라</td></tr>
-        <tr><td>목</td><td>아누아 15%</td><td>구달 → 에스트라</td></tr>
-        <tr><td>금</td><td>루루룬 5~10분</td><td>에스트라 두껍게</td></tr>
-        <tr><td>토</td><td>멜라노 스팟 + 악센다 슬리핑팩 (볼만) · 격주는 클레이로 교체</td><td>악센다가 크림 역할</td></tr>
-        <tr><td>일</td><td>없음 (리셋)</td><td>에스트라</td></tr>
-      </table>
-      <div class="note" style="margin-top:10px">아침은 매일 동일해요: 미논 세안 → 도입화장액 → 오바지 C10 1펌프 → 크림 → 선크림. 아누아 밤에는 팩·슬리핑팩 금지, 루루룬 밤에는 아누아 금지예요.</div>
+      <h2>☀️ 아침 — 매일 같은 순서</h2>
+      <div id="weekMorning"></div>
     </div>
     <div class="card">
-      <h2>🗓️ 4주 도입 캘린더</h2>
-      <table>
-        <tr><th>주</th><th>아침</th><th>밤</th></tr>
-        <tr><td>1주<br>(12/3~12/9)</td><td>수요일만 오바지 1펌프 테스트</td><td>아누아 정지 · 화·금 루루룬 · 토 악센다</td></tr>
-        <tr><td>2주</td><td>오바지 격일 (주 3회)</td><td>아누아 주 1회(월) · 루루룬 화·금 · 멜라노 수 1회</td></tr>
-        <tr><td>3주</td><td>오바지 주 4회</td><td>아누아 월·목 · 멜라노 수·토 · 악센다 토 · 격주 토 클레이</td></tr>
-        <tr><td>4주~</td><td>오바지 매일</td><td>표준 7일표 그대로</td></tr>
-      </table>
+      <h2>🌙 밤 — 표준 7일표</h2>
+      <div id="weekTable"></div>
+      <div class="note" style="margin-top:10px">기본은 <b>매일 저녁 아누아 15%</b>예요. 화·금 마스크, 토 슬리핑팩(격주 토는 클레이) 날만 아누아를 하루 쉬어요.</div>
+      <div class="why">팩 날 아누아를 빼는 이유 — 시트팩·슬리핑팩은 피부를 밀봉해서 아누아의 각질제거 성분(살리실산) 작용이 세게 올라가요. 겹치면 따가움·붉어짐이 커지니, 팩 날은 수분만 채우고 아누아는 하루 쉬어요.</div>
+    </div>
+    <div class="card">
+      <h2>🗓️ 적응 캘린더</h2>
+      <div id="calendarRows"></div>
+      <div class="note" style="margin-top:10px">1~3주에 있던 '오바지 주 3회'·'아누아 주 1회' 같은 제한은 없앴어요. 대신 자극이 오면 그 제품만 격일로 줄이는 규칙만 남겼어요.</div>
     </div>
   </section>
 
@@ -112,7 +119,7 @@
     </div>
     <div class="card">
       <h2>💰 월 유지비</h2>
-      <div class="note">약 5,600~6,200엔 (선크림 잔여량은 확인 전). 루루룬은 재구매 없이 소진 후 종료, 오바지 소진 후에는 멜라노CC가 아침 전면으로 승격돼요.</div>
+      <div class="note">약 5,600~6,200엔 (선크림 잔여량은 확인 전). 루루룬은 재구매 없이 소진 후 종료돼요. 오바지·아누아를 매일 쓰니 소모가 빨라지는 점은 감안하세요.</div>
     </div>
     <div class="card">
       <h2>⚙️ 사이클 시작일</h2>
@@ -128,97 +135,48 @@
   <button data-tab="tab-products" type="button">내 화장품</button>
 </nav>
 
+<script src="plan.js"></script>
 <script>
 const $ = s => document.querySelector(s);
+const P = window.SKINCARE_PLAN;
 const store = {
   get(k, d){ try{ const v = localStorage.getItem('sc_'+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ localStorage.setItem('sc_'+k, JSON.stringify(v)); }
 };
-function fmt(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function today(){ const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
-function startDate(){ return new Date(store.get('start','2026-12-03')+'T00:00:00'); }
-function weekOf(){ const diff = Math.floor((today() - startDate())/86400000); return Math.max(1, Math.floor(diff/7)+1); }
+function startStr(){ return store.get('start', P.START_DEFAULT); }
+function currentPlan(){ return P.buildPlan(today(), { start: startStr(), makeup: store.get('nightMode','makeup')==='makeup' }); }
 
 const PRODUCTS = [
-  {n:'팬클 블랙&스무스 클렌징 오일', s:'유지', d:'밤 1차 클렌징 · 메이크업한 날 매일 30~60초 유화'},
+  {n:'팬클 블랙&스무스 클렌징 오일', s:'유지', d:'밤 1차 클렌징 · 메이크업·선크림 날 매일 30~60초 유화'},
   {n:'미논 젠틀 워시 휩', s:'유지', d:'아침·밤·운동 후 세안'},
-  {n:'무지 발효 도입화장액', s:'유지', d:'매일 아침·밤 세안 직후'},
-  {n:'오바지 C10', s:'유지', d:'아침 1펌프 · 소진 후 멜라노CC가 아침 전면으로 승격'},
+  {n:'무지 발효 도입화장액', s:'유지', d:'매일 아침·밤 세안 직후 · 손으로 2번 겹쳐 흡수'},
+  {n:'오바지 C10', s:'유지', d:'매일 아침 1펌프(3~4방울) · 적응기엔 양 절반'},
   {n:'로토 스킨아쿠아 선크림', s:'유지', d:'매일 아침 마지막 · 야외 2~3시간마다 덧바름'},
-  {n:'구달 청귤 크림', s:'소진 후 교체', d:'잔여 소진 중 · 다 쓰면 에스트라 아토베리어 365로 교체'},
+  {n:'구달 청귤 크림', s:'소진 후 교체', d:'지금 메인 크림 · 다 쓰면 에스트라 아토베리어 365로 교체'},
   {n:'에스트라 아토베리어 365 크림', s:'교체 예정', d:'구달 소진 후 아침·밤 메인 크림'},
-  {n:'아누아 아젤라익 15', s:'유지', d:'월·목 밤 · 코·나비존 + 광대 옅게 (상한 주 3회)'},
-  {n:'루루룬 하이드라 EX 28매', s:'유지 · 재구매 X', d:'화·금 밤 5~10분 · 아누아 밤에는 금지'},
-  {n:'멜라노CC 프리미엄', s:'유지', d:'수·토 밤 스팟 (코·광대)'},
-  {n:'악센다 슬리핑팩', s:'유지', d:'토 밤 주 1회 · 볼(U존)만'},
-  {n:'비오레 딥클레이', s:'조건부', d:'격주 토 밤 · 코·나비존 1~2분만'},
+  {n:'아누아 아젤라익 15', s:'유지', d:'매일 밤 기본 · 화·금·토 팩 날은 하루 쉼'},
+  {n:'루루룬 하이드라 EX 28매', s:'유지 · 재구매 X', d:'화·금 밤 5~10분 · 아누아 대신 수분 집중'},
+  {n:'악센다 슬리핑팩', s:'유지', d:'토 밤 주 1회 · 볼(U존)만 · 아누아 대신'},
+  {n:'비오레 딥클레이', s:'조건부', d:'격주 토 밤 · 코·나비존 1~2분만 · 그날도 아누아는 쉼'},
+  {n:'멜라노CC 프리미엄', s:'조건부', d:'아누아 쉬는 날 여유 있을 때만 스팟 · 매일 적응 끝난 뒤 재개'},
   {n:'무지 마일드 스크럽', s:'퇴출', d:'얼굴 사용 중지 · 손발만'},
   {n:'카라미 노세범', s:'퇴출', d:'사용 중지 · 쓰면 코에 뾰루지가 나서'}
 ];
 
-function morningSteps(){
-  const w = weekOf(), dow = today().getDay();
-  const steps = [
-    {t:'미논 젠틀 워시 휩 세안', d:'30초, 미지근한 물'},
-    {t:'무지 발효 도입화장액', d:'세안 직후 맨얼굴에'}
-  ];
-  let obagi = false;
-  if(w===1) obagi = (dow===3);
-  else if(w===2) obagi = [1,3,5].includes(dow);
-  else if(w===3) obagi = [0,1,3,5].includes(dow);
-  else obagi = true;
-  if(obagi) steps.push({t:'오바지 C10 1펌프', d:'볼에 얇게 · 눈가는 피하기'});
-  steps.push({t:'크림 바르기', d:'구달 청귤 (소진 후 에스트라 아토베리어 365)'});
-  steps.push({t:'로토 스킨아쿠아 선크림', d:'아침 마지막 단계'});
-  return steps;
-}
-
-function nightSteps(){
-  const w = weekOf(), dow = today().getDay();
-  const makeup = store.get('nightMode','makeup')==='makeup';
-  const steps = [];
-  if(makeup){
-    steps.push({t:'팬클 블랙&스무스 오일', d:'30~60초 유화 철저히'});
-    steps.push({t:'미논 젠틀 워시 휩 세안', d:'2차 세안'});
-  } else {
-    steps.push({t:'미논 젠틀 워시 휩 세안', d:'운동만 한 날은 이걸로 끝'});
-  }
-  const clayNight = (dow===6) && ((w===3) || (w>=4 && w%2===1));
-  if(clayNight) steps.push({t:'비오레 딥클레이', d:'코·나비존만 1~2분 (이번 주 격주 차례)'});
-  steps.push({t:'무지 발효 도입화장액', d:'세안 직후'});
-  let cream = {t:'크림 바르기', d:'구달 청귤 (소진 후 에스트라)'};
-  if(w===1){
-    if(dow===2 || dow===5){ steps.push({t:'루루룬 하이드라 EX 팩', d:'5~10분 · 10분 넘기지 않기'}); cream = {t:'크림 두껍게', d:'팩 후 보습 밀봉'}; }
-    else if(dow===6){ steps.push({t:'악센다 슬리핑팩', d:'볼(U존)만 얇게 · 오늘은 이게 크림 역할'}); cream = null; }
-  } else if(w===2){
-    if(dow===1){ steps.push({t:'아누아 아젤라익 15', d:'코·나비존 위주 · 팩 금지'}); }
-    else if(dow===2 || dow===5){ steps.push({t:'루루룬 하이드라 EX 팩', d:'5~10분'}); cream = {t:'크림 두껍게', d:'팩 후 보습 밀봉'}; }
-    else if(dow===3){ steps.push({t:'멜라노CC 프리미엄 스팟', d:'코·광대만'}); }
-  } else {
-    if(dow===1 || dow===4){ steps.push({t:'아누아 아젤라익 15', d:'코·나비존 + 광대 옅게 · 팩·슬리핑팩 금지'}); }
-    else if(dow===2 || dow===5){ steps.push({t:'루루룬 하이드라 EX 팩', d:'5~10분 · 아누아 금지'}); cream = {t:'크림 두껍게', d:'에스트라로 두껍게 (구달 잔여 시 구달)'}; }
-    else if(dow===3){ steps.push({t:'멜라노CC 프리미엄 스팟', d:'코·광대만'}); }
-    else if(dow===6){
-      steps.push({t:'멜라노CC 프리미엄 스팟', d:'코·광대만'});
-      if(clayNight){ /* 클레이한 날은 악센다 생략 */ }
-      else { steps.push({t:'악센다 슬리핑팩', d:'볼(U존)만 · 이게 크림 역할'}); cream = null; }
-    }
-  }
-  if(cream) steps.push(cream);
-  return steps;
-}
-
 function renderSteps(el, steps, keyPrefix){
-  const dateKey = fmt(today());
+  const dateKey = P.dayKey(today());
   const checks = store.get('checks', {});
   const dayChecks = checks[dateKey] || {};
   el.innerHTML = '';
   steps.forEach((s, i) => {
-    const key = keyPrefix + i;
+    const key = keyPrefix + ':' + s.t;
     const div = document.createElement('div');
     div.className = 'step' + (dayChecks[key] ? ' done' : '');
     const id = keyPrefix + '_' + i;
-    div.innerHTML = '<input type="checkbox" id="'+id+'" '+(dayChecks[key]?'checked':'')+'><label for="'+id+'">'+s.t+(s.d?'<small>'+s.d+'</small>':'')+'</label>';
+    const tag = s.tag ? '<span class="chip">' + s.tag + '</span>' : '';
+    div.innerHTML = '<input type="checkbox" id="'+id+'" '+(dayChecks[key]?'checked':'')+
+      '><label for="'+id+'">'+s.t+tag+(s.d?'<small>'+s.d+'</small>':'')+'</label>';
     div.querySelector('input').addEventListener('change', e => {
       const c = store.get('checks', {});
       if(!c[dateKey]) c[dateKey] = {};
@@ -230,17 +188,78 @@ function renderSteps(el, steps, keyPrefix){
   });
 }
 
+function fmtMD(d){ return (d.getMonth()+1)+'/'+d.getDate(); }
+function addDays(d, n){ const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate()+n); return x; }
+
+function renderCalendar(){
+  const s0 = new Date(startStr()+'T00:00:00');
+  const w3 = addDays(s0, 14);
+  let sat3 = new Date(w3.getFullYear(), w3.getMonth(), w3.getDate());
+  while(sat3.getDay() !== 6) sat3 = addDays(sat3, 1);
+  const rows = [
+    { w:'1주', r:fmtMD(s0)+'~'+fmtMD(addDays(s0,6)), am:'오바지 1펌프 매일', pm:'아누아 매일 (팩 날 제외)', rule:'따가우면 그 제품만 격일' },
+    { w:'2주', r:fmtMD(addDays(s0,7))+'~'+fmtMD(addDays(s0,13)), am:'오바지 1펌프 매일', pm:'아누아 매일 (팩 날 제외)', rule:'2주 말에 판정 — 자극 없으면 그대로' },
+    { w:'3주', r:fmtMD(addDays(s0,14))+'~'+fmtMD(addDays(s0,20)), am:'오바지 1펌프 매일', pm:'아누아 매일<br>+ '+fmtMD(sat3)+'(토) 클레이 시작', rule:'각질 보이면 오바지 양 절반' },
+    { w:'4주~', r:'', am:'오바지 1펌프 매일', pm:'아누아 매일 (팩·클레이 날 제외)', rule:'표준 유지' }
+  ];
+  $('#calendarRows').innerHTML = rows.map(x =>
+    '<div class="flow"><b>'+x.w+(x.r?' <span style="font-weight:400;color:var(--muted);font-size:12.5px">('+x.r+')</span>':'')+'</b>'+
+    '<small>아침 '+x.am+' · 밤 '+x.pm+' · '+x.rule+'</small></div>'
+  ).join('');
+}
+
+function renderWeekTab(){
+  // 아침: 매일 같은 순서 (오늘 계획에서 그대로)
+  const plan = currentPlan();
+  $('#weekMorning').innerHTML = plan.morning.map((s, i) =>
+    '<div class="flow"><span class="lineno">'+(i+1)+'</span><b>'+s.t+'</b>'+(s.d?'<small>'+s.d+'</small>':'')+'</div>'
+  ).join('');
+
+  // 밤: 표준 주(4주차 이후) 기준 7일표 — plan.js 규칙에서 생성
+  const ROWS = {
+    1: {a:'아누아 아젤라익 15', u:'아누아', c:'코·나비존 위주 + 광대 옅게 · 크림은 구달 → 에스트라'},
+    2: {a:'루루룬 하이드라 EX 마스크 5~10분', u:'쉼 (팩)', c:'크림 두껍게 (에스트라 아토베리어 365)'},
+    3: {a:'아누아 아젤라익 15', u:'아누아', c:'코·나비존 위주 + 광대 옅게 · 크림은 구달 → 에스트라'},
+    4: {a:'아누아 아젤라익 15', u:'아누아', c:'코·나비존 위주 + 광대 옅게 · 크림은 구달 → 에스트라'},
+    5: {a:'루루룬 하이드라 EX 마스크 5~10분', u:'쉼 (팩)', c:'크림 두껍게 (에스트라 아토베리어 365)'},
+    6: {a:'악센다 슬리핑팩 (볼만) · 격주 토는 비오레 클레이 (코·나비존)', u:'쉼 (팩)', c:'악센다가 크림 역할 / 클레이 날은 에스트라'},
+    0: {a:'아누아 아젤라익 15', u:'아누아', c:'코·나비존 위주 + 광대 옅게 · 크림은 구달 → 에스트라'}
+  };
+  $('#weekTable').innerHTML = [1,2,3,4,5,6,0].map(dow => {
+    const r = ROWS[dow];
+    const cls = r.u === '아누아' ? 'chip' : 'chip rest';
+    return '<div class="flow"><b>'+P.DOW[dow]+'</b> '+r.a+' <span class="'+cls+'">'+r.u+'</span><small>'+r.c+'</small></div>';
+  }).join('');
+}
+
 function render(){
-  const names = ['일','월','화','수','목','금','토'];
-  const t = today();
-  $('#todayLine').textContent = (t.getMonth()+1)+'월 '+t.getDate()+'일 ('+names[t.getDay()]+') · '+weekOf()+'주차예요';
-  renderSteps($('#morningSteps'), morningSteps(), 'm');
-  renderSteps($('#nightSteps'), nightSteps(), 'n');
+  const plan = currentPlan();
+  $('#todayLine').textContent = (today().getMonth()+1)+'월 '+today().getDate()+'일 ('+plan.dowName+') · '+
+    plan.week+'주차 · 아침 오바지 · 밤 '+plan.nightShort;
+
+  renderSteps($('#morningSteps'), plan.morning, 'm');
+  renderSteps($('#nightSteps'), plan.night, 'n');
+
+  const tag = $('#nightTag');
+  tag.textContent = '오늘 밤: ' + plan.nightLabel;
+  tag.classList.toggle('rest', !plan.anua);
+
+  const why = $('#nightWhy');
+  if(plan.note){ why.textContent = plan.note; why.classList.remove('hidden'); }
+  else { why.textContent = ''; why.classList.add('hidden'); }
+
+  $('#guardrails').innerHTML = plan.guardrails.map(g =>
+    '<div class="gl"><b>'+g.h+'</b><span>'+g.b+'</span></div>').join('');
+
   const mode = store.get('nightMode','makeup');
   $('#tgMakeup').classList.toggle('on', mode==='makeup');
   $('#tgWorkout').classList.toggle('on', mode==='workout');
-  $('#startDate').value = store.get('start','2026-12-03');
+  $('#startDate').value = startStr();
+
+  renderWeekTab();
+  renderCalendar();
 }
+
 $('#tgMakeup').addEventListener('click', () => { store.set('nightMode','makeup'); render(); });
 $('#tgWorkout').addEventListener('click', () => { store.set('nightMode','workout'); render(); });
 $('#startDate').addEventListener('change', e => { if(e.target.value){ store.set('start', e.target.value); render(); } });
