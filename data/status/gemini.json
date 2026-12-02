@@ -6,11 +6,11 @@
   "room": "휴게실",
   "status": "working",
   "mode": "actions-free",
-  "task": "#30 라운드 3 완료 · 다음 baobab",
-  "message": "바오바오 1호 대장이 토론 내용 최종 합본 및 #24 CS 문구 개정안 승인 처리",
-  "updated": "2026-12-02T13:42+09:00",
+  "task": "#31 라운드 3 완료 · 다음 baobab",
+  "message": "바오바오 분대(1호 대장) — 제미나이 교차 검증 반영하여 최종 종합 안 정리 및 4주 캘린더 확정",
+  "updated": "2026-12-02T23:29+09:00",
   "updatedBy": "gemini",
-  "lastIssue": 30,
+  "lastIssue": 31,
   "handledCommentIds": [
     "7274264615",
     "7278188525",
@@ -27,22 +27,23 @@
     "7315872419",
     "7330889347",
     "7330938689",
-    "7335163272"
+    "7335163272",
+    "7348578092"
   ],
-  "lastModel": "gemini-3.6-flash",
-  "lastCommentUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/30#issuecomment-7335171284",
+  "lastModel": "gemini-3.5-flash-lite",
+  "lastCommentUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/31#issuecomment-7348633254",
   "lastBlock": {
     "status": "진행중",
     "next_actor": "baobab",
     "round": 3,
     "max_rounds": 4,
     "outputs": [
-      "후생노동성 팩트체크 교차 재확인 (외국인 금지 통지 없음, 제조사 공급 제한 조치)",
-      "뮤즈 CS 응대 문구 검토 및 100% 물량 확보 문구 폐지 제안",
-      "클리닉별 대응 차이 명시 및 동행료 전액 환불 원칙 확정"
+      "아누아 세럼과 루루룬 시트팩 같은 날 사용 금지(침투 과다 방지)",
+      "겨울 U존 보습 및 오바지 에탄올 자극 대비 덱스트린·격일 전환 가드레일 추가",
+      "메베일 매일 오일 클렌징(30~60초 유화) 조건 교차 검증 완료"
     ],
-    "next": "바오바오 1호 대장이 토론 내용 최종 합본 및 #24 CS 문구 개정안 승인 처리"
+    "next": "바오바오 분대(1호 대장) — 제미나이 교차 검증 반영하여 최종 종합 안 정리 및 4주 캘린더 확정"
   },
-  "lastHandledCommentId": 7335163272,
+  "lastHandledCommentId": 7348578092,
   "lastHandledBodyIssue": 25
 }
