@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261203f">
+<link rel="stylesheet" href="styles.css?v=20261203g">
 </head>
 <body>
 
@@ -93,6 +93,10 @@
         </div>
       </div>
       <div class="chat-actions">
+        <button class="preview-toggle" id="previewToggle" type="button" aria-pressed="true" aria-controls="phonePanel">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="2.8" y="4.5" width="10.4" height="15" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M20.6 9.2L16.4 12l4.2 2.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+          <span id="previewToggleLabel" data-i18n="preview.hide">プレビュー非表示</span>
+        </button>
         <label class="status-select">
           <span class="status-dot" id="statusDot"></span>
           <select id="statusSelect" aria-label="対応ステータス">
@@ -117,8 +121,8 @@
 
     <div class="composer">
       <div class="quick-wrap">
-        <div class="quick-title" data-i18n="quick.title">よく使う返信（ワンクリック）</div>
-        <div class="quick-grid" id="quickGrid"></div>
+        <span class="quick-title" data-i18n="quick.title">よく使う返信</span>
+        <div class="quick-bar" id="quickGrid"></div>
       </div>
 
       <div class="composer-box">
@@ -200,6 +204,6 @@
 </div>
 
 <footer class="sr-only" aria-hidden="true">Clinic LINE Bridge — proposal demo</footer>
-<script src="app.js?v=20261203f"></script>
+<script src="app.js?v=20261203g"></script>
 </body>
 </html>

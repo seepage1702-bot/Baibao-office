@@ -23,7 +23,11 @@ const I18N = {
     'filter.done': '完了',
     'chat.translateBar': '韓国語 → 日本語（受信翻訳）／ 日本語 → 韓国語（送信翻訳）',
     'engine.name': '辞書 + MyMemory',
-    'quick.title': 'よく使う返信（ワンクリック）',
+    'quick.title': 'よく使う返信',
+    'preview.hide': 'プレビュー非表示',
+    'preview.show': 'プレビュー表示',
+    'preview.hide.title': 'お客様のLINE画面を隠して、翻訳画面を広げます',
+    'preview.show.title': 'お客様のLINE画面をもう一度表示します',
     'composer.preview': 'お客様に届く韓国語',
     'composer.placeholder': '日本語で入力（お客様には韓国語で届きます）',
     'composer.send': '送信',
@@ -68,7 +72,11 @@ const I18N = {
     'filter.done': '완료',
     'chat.translateBar': '한국어 → 일본어(수신 번역) / 일본어 → 한국어(발신 번역)',
     'engine.name': '사전 + MyMemory',
-    'quick.title': '자주 쓰는 답변 (원클릭)',
+    'quick.title': '자주 쓰는 답변',
+    'preview.hide': '미리보기 숨기기',
+    'preview.show': '미리보기 표시',
+    'preview.hide.title': '손님 LINE 화면을 숨기고 번역 화면을 넓힙니다',
+    'preview.show.title': '손님 LINE 화면을 다시 표시합니다',
     'composer.preview': '손님에게 전달될 한국어',
     'composer.placeholder': '일본어로 입력 (손님에게는 한국어로 전달됩니다)',
     'composer.send': '전송',
@@ -353,7 +361,7 @@ async function translateJaToKo(text) {
 }
 
 /* --------------------------- state --------------------------- */
-const state = { activeId: 'kim', filter: 'all', sending: false };
+const state = { activeId: 'kim', filter: 'all', sending: false, previewOpen: true };
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s == null ? '' : s)
@@ -525,15 +533,18 @@ function renderPhone() {
 }
 
 function renderQuickReplies() {
-  const grid = $('#quickGrid');
-  grid.innerHTML = QUICK_REPLIES.map((q, i) => `
-    <button type="button" class="quick-btn" data-q="${i}">
-      <span class="qico">${q.icon}</span>
-      <span class="qja">${esc(lang === 'ja' ? q.labelJa : q.labelKo)}</span>
-      <span class="qko">${esc(lang === 'ja' ? q.labelKo : q.labelJa)}</span>
-    </button>`).join('');
+  const bar = $('#quickGrid');
+  bar.innerHTML = QUICK_REPLIES.map((q, i) => {
+    const main = lang === 'ja' ? q.labelJa : q.labelKo;
+    const alt = lang === 'ja' ? q.labelKo : q.labelJa;
+    return `
+    <button type="button" class="quick-chip" data-q="${i}" title="${esc(alt)}">
+      <span class="qico" aria-hidden="true">${q.icon}</span>
+      <span class="qja">${esc(main)}</span>
+    </button>`;
+  }).join('');
 
-  grid.querySelectorAll('.quick-btn').forEach((b) => {
+  bar.querySelectorAll('.quick-chip').forEach((b) => {
     b.addEventListener('click', () => applyQuickReply(QUICK_REPLIES[Number(b.dataset.q)]));
   });
 }
@@ -726,6 +737,18 @@ function openModal() {
 }
 function closeModal() { $('#modalBackdrop').hidden = true; }
 
+/* --------------------------- preview panel --------------------------- */
+function setPreviewOpen(open) {
+  state.previewOpen = !!open;
+  document.body.classList.toggle('preview-off', !state.previewOpen);
+  const btn = $('#previewToggle');
+  if (!btn) return;
+  btn.setAttribute('aria-pressed', state.previewOpen ? 'true' : 'false');
+  const label = $('#previewToggleLabel');
+  if (label) label.textContent = t(state.previewOpen ? 'preview.hide' : 'preview.show');
+  btn.title = t(state.previewOpen ? 'preview.hide.title' : 'preview.show.title');
+}
+
 /* --------------------------- language --------------------------- */
 function setLanguage(next) {
   lang = next;
@@ -745,6 +768,7 @@ function setLanguage(next) {
   });
   renderAll();
   updateEngineChip();
+  setPreviewOpen(state.previewOpen);
   if (!$('#modalBackdrop').hidden) buildModal();
 }
 
@@ -791,6 +815,9 @@ function init() {
     if (e.key === 'Escape') { closeModal(); closePhone(); }
   });
 
+  // phone preview: collapse / expand inside the desktop layout
+  $('#previewToggle').addEventListener('click', () => setPreviewOpen(!state.previewOpen));
+
   // phone overlay (narrow screens)
   $('#phoneToggle').addEventListener('click', () => {
     $('#phonePanel').classList.toggle('open');
@@ -802,6 +829,7 @@ function init() {
   setLanguage('ja');
   selectCustomer('kim');
   updateEngineChip();
+  setPreviewOpen(true);
 }
 
 function closePhone() {
