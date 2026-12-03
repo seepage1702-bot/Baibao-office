@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clinic LINE Bridge｜病院公式LINE 自動翻訳デスク</title>
+<meta name="description" content="病院公式LINEの問い合わせを、スタッフは日本語のまま、お客様には韓国語で返信できる自動翻訳デスク（提案用デモ）。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230B2340'/%3E%3Cpath d='M32 16v32M16 32h32' stroke='%2306C755' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 40 40" width="38" height="38">
+        <rect x="0" y="0" width="40" height="40" rx="11" fill="#0B2340"/>
+        <path d="M20 10.5v19M10.5 20h19" stroke="#06C755" stroke-width="4.6" stroke-linecap="round"/>
+        <circle cx="30.5" cy="30.5" r="4.2" fill="#06C755" stroke="#0B2340" stroke-width="2"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <div class="brand-name">Clinic LINE Bridge</div>
+      <div class="brand-sub" data-i18n="brand.sub">病院公式LINE 自動翻訳デスク</div>
+    </div>
+  </div>
+
+  <div class="header-right">
+    <button class="api-badge" id="apiBadge" type="button">
+      <span class="api-dot" aria-hidden="true"></span>
+      <span data-i18n="badge.api">LINE Messaging API 連携状況：デモ</span>
+      <svg class="chev" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M7 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+
+    <div class="lang-toggle" role="group" aria-label="UI language / 表示言語">
+      <button type="button" data-lang="ja" class="active">日本語</button>
+      <button type="button" data-lang="ko">한국어</button>
+    </div>
+
+    <button class="phone-toggle" id="phoneToggle" type="button" data-i18n="phone.toggle">お客様画面</button>
+  </div>
+</header>
+
+<main class="app-body">
+
+  <!-- ============ LEFT: customer list ============ -->
+  <aside class="panel list-panel" aria-label="Customer list">
+    <div class="panel-head">
+      <div>
+        <h2 class="panel-title" data-i18n="list.title">お問い合わせ</h2>
+        <div class="panel-sub"><span data-i18n="list.sub">LINE公式アカウント</span> · <b id="unreadTotal">0</b> <span data-i18n="list.unread">未読</span></div>
+      </div>
+      <div class="panel-head-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 5.5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      </div>
+    </div>
+
+    <div class="filter-row" role="tablist">
+      <button type="button" class="chip active" data-filter="all" data-i18n="filter.all">すべて</button>
+      <button type="button" class="chip" data-filter="open" data-i18n="filter.open">未対応</button>
+      <button type="button" class="chip" data-filter="active" data-i18n="filter.active">対応中</button>
+      <button type="button" class="chip" data-filter="done" data-i18n="filter.done">完了</button>
+    </div>
+
+    <div class="customer-list" id="customerList"></div>
+
+    <div class="list-foot">
+      <div class="clinic-card">
+        <div class="clinic-avatar" aria-hidden="true">み</div>
+        <div>
+          <div class="clinic-name">みらいメディカルクリニック</div>
+          <div class="clinic-meta" data-i18n="list.clinicMeta">福岡・博多｜公式アカウント連携済み</div>
+        </div>
+      </div>
+      <p class="demo-note" data-i18n="demo.note">※ 表示内容はデモ用のサンプルです。実際の送受信は行われません。</p>
+    </div>
+  </aside>
+
+  <!-- ============ CENTER: staff chat ============ -->
+  <section class="panel chat-panel" aria-label="Staff chat">
+    <header class="chat-head">
+      <div class="chat-who">
+        <div class="avatar avatar-lg" id="chatAvatar">김</div>
+        <div class="chat-who-text">
+          <div class="chat-name-row">
+            <span class="chat-name" id="chatName">キム・ジス</span>
+            <span class="chat-ko-name" id="chatKoName">김지수</span>
+          </div>
+          <div class="chat-sub" id="chatSub"></div>
+        </div>
+      </div>
+      <div class="chat-actions">
+        <label class="status-select">
+          <span class="status-dot" id="statusDot"></span>
+          <select id="statusSelect" aria-label="対応ステータス">
+            <option value="new" data-i18n="status.new">新規</option>
+            <option value="reserved" data-i18n="status.reserved">予約確認</option>
+            <option value="active" data-i18n="status.active">対応中</option>
+            <option value="done" data-i18n="status.done">完了</option>
+          </select>
+        </label>
+      </div>
+    </header>
+
+    <div class="translate-bar">
+      <span class="tb-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="15" height="15"><path d="M4 8h13l-3-3M20 16H7l3 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <span class="tb-text" data-i18n="chat.translateBar">韓国語 → 日本語（受信翻訳）／ 日本語 → 韓国語（送信翻訳）</span>
+      <span class="engine-chip" id="engineChip"><i></i><span data-i18n="engine.name">辞書 + MyMemory</span></span>
+    </div>
+
+    <div class="messages" id="messages"></div>
+
+    <div class="composer">
+      <div class="quick-wrap">
+        <div class="quick-title" data-i18n="quick.title">よく使う返信（ワンクリック）</div>
+        <div class="quick-grid" id="quickGrid"></div>
+      </div>
+
+      <div class="composer-box">
+        <div class="composer-preview" id="composerPreview" hidden>
+          <span class="cp-label" data-i18n="composer.preview">お客様に届く韓国語</span>
+          <span class="cp-text" id="composerPreviewText"></span>
+          <span class="cp-src" id="composerPreviewSrc"></span>
+        </div>
+        <div class="composer-input-row">
+          <textarea id="composerInput" rows="1" data-i18n-placeholder="composer.placeholder" placeholder="日本語で入力（お客様には韓国語で届きます）"></textarea>
+          <button class="send-btn" id="sendBtn" type="button">
+            <span data-i18n="composer.send">送信</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 12l16-8-5.5 16-3-6.5L4 12z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+        <div class="composer-hint" data-i18n="composer.hint">Enterで送信／Shift + Enterで改行</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RIGHT: customer's LINE phone ============ -->
+  <aside class="panel phone-panel" id="phonePanel" aria-label="Customer LINE preview">
+    <div class="phone-head">
+      <div>
+        <div class="phone-title"><span class="live-dot" aria-hidden="true"></span><span data-i18n="phone.title">お客様のLINE画面</span></div>
+        <div class="phone-sub" data-i18n="phone.sub">韓国語でリアルタイム表示</div>
+      </div>
+      <button class="phone-close" id="phoneClose" type="button" aria-label="Close preview">✕</button>
+    </div>
+
+    <div class="phone-stage">
+      <div class="phone">
+        <div class="phone-notch" aria-hidden="true"></div>
+        <div class="phone-screen">
+          <div class="status-bar"><span>9:41</span><span class="sb-icons" aria-hidden="true">●●● ▮</span></div>
+
+          <div class="line-head">
+            <svg class="lh-back" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div class="line-avatar" aria-hidden="true">み</div>
+            <div class="line-account">
+              <div class="line-name">みらいメディカルクリニック<span class="official">公式</span></div>
+              <div class="line-status">보통 응답 시간: 몇 분 이내</div>
+            </div>
+            <svg class="lh-menu" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+
+          <div class="line-chat" id="phoneChat"></div>
+
+          <div class="line-input">
+            <span class="li-plus" aria-hidden="true">＋</span>
+            <span class="li-text">메시지 입력</span>
+            <span class="li-icons" aria-hidden="true">☺ ⌾</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="phone-foot" data-i18n="phone.foot">スタッフが「送信」を押すと、お客様のLINEに韓国語で届きます。</div>
+  </aside>
+</main>
+
+<div class="scrim" id="scrim"></div>
+
+<!-- ============ Modal: LINE integration guide ============ -->
+<div class="modal-backdrop" id="modalBackdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <button class="modal-close" id="modalClose" type="button" aria-label="Close">✕</button>
+    <div class="modal-kicker" data-i18n="modal.kicker">ご提案資料</div>
+    <h2 class="modal-title" id="modalTitle" data-i18n="modal.title">LINE公式アカウントとの連携について</h2>
+    <p class="modal-lead" data-i18n="modal.lead">いまお使いのLINE公式アカウント（QRコード・友だち）はそのまま。新しいアカウントを作る必要はありません。</p>
+
+    <div class="modal-body" id="modalBody"></div>
+
+    <div class="modal-status">
+      <span class="api-dot" aria-hidden="true"></span>
+      <span data-i18n="modal.status">接続状態：デモ（実データの送受信は行いません）</span>
+    </div>
+  </div>
+</div>
+
+<footer class="sr-only" aria-hidden="true">Clinic LINE Bridge — proposal demo</footer>
+<script src="app.js"></script>
+</body>
+</html>
