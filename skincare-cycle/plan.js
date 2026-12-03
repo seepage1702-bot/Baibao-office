@@ -271,6 +271,7 @@
       kind: kind,
       makeup: st.makeup !== false,
       sensitive: !!st.sensitive,
+      workout: !!st.workout,
       oilyT: !!st.oilyT && !st.sensitive,
       cream: st.cream === 'estra' ? 'estra' : 'goodal'
     };
