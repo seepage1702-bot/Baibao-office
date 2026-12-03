@@ -661,7 +661,7 @@ const MODAL_CONTENT = {
       { title: 'Channel Secret / アクセストークンを登録',
         desc: 'Messaging API設定で発行した <code>Channel ID</code>・<code>Channel Secret</code>・<code>Channel Access Token</code> を、この管理画面の「連携設定」に貼り付けるだけです。' },
       { title: 'Webhook URL を設定',
-        desc: '「Webhook URL」に本システムの専用URLを貼り、「Webhookの利用」をオンにします。応答設定は「チャット（Webhook）ON／自動応答メッセージ OFF」にしてください。' },
+        desc: '「Webhook URL」に本システムの専用URLを貼り、「Webhookの利用」をオンにします。管理画面の応答設定は「チャット ON／Webhook ON／自動応答メッセージ OFF」にしてください。' },
       { title: 'テスト送信して完了（約5分）',
         desc: 'スタッフのスマホから韓国語でテスト送信し、このデスク画面に日本語で届けば完了です。サーバー側の構築・運用はこちらで対応します。' }
     ],
@@ -679,7 +679,7 @@ const MODAL_CONTENT = {
       { title: 'Channel Secret / 액세스 토큰 등록',
         desc: 'Messaging API 설정에서 발급한 <code>Channel ID</code>·<code>Channel Secret</code>·<code>Channel Access Token</code>을 이 관리 화면의 「연동 설정」에 붙여 넣기만 하면 됩니다.' },
       { title: 'Webhook URL 설정',
-        desc: '「Webhook URL」에 본 시스템 전용 URL을 넣고 「Webhook 사용」을 켭니다. 응답 설정은 「채팅(Webhook) ON / 자동응답 메시지 OFF」로 해 주세요.' },
+        desc: '「Webhook URL」에 본 시스템 전용 URL을 넣고 「Webhook 사용」을 켭니다. 관리 화면의 응답 설정은 「채팅 ON / Webhook ON / 자동응답 메시지 OFF」로 해 주세요.' },
       { title: '테스트 발송으로 완료 (약 5분)',
         desc: '직원 휴대폰에서 한국어로 테스트 발송해, 이 데스크 화면에 일본어로 도착하면 완료입니다. 서버 구축·운영은 저희가 담당합니다.' }
     ],
