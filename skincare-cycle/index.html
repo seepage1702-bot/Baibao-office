@@ -15,57 +15,141 @@
 <style>
   :root{
     --bg:#f6f4ef; --card:#ffffff; --ink:#1c2420; --muted:#6b756f; --line:#e5e1d8;
-    --accent:#1f3d2b; --accent2:#dcebe2; --chip:#eef3f0; --warn:#b3543f;
+    --accent:#1f3d2b; --accent2:#dcebe2; --chip:#eef3f0; --warn:#b3543f; --warnbg:#fbece7;
+    --gold:#8a6420; --goldbg:#f3e8d8; --sky:#2b5f7d; --skybg:#e2eef4;
   }
   @media (prefers-color-scheme: dark){
-    :root{ --bg:#121613; --card:#1c211e; --ink:#eef1ee; --muted:#9aa69e; --line:#2c332e; --accent:#8fd0ab; --accent2:#22392c; --chip:#232a26; }
+    :root{ --bg:#121613; --card:#1c211e; --ink:#eef1ee; --muted:#9aa69e; --line:#2c332e;
+      --accent:#8fd0ab; --accent2:#22392c; --chip:#232a26; --warn:#e6a893; --warnbg:#3a2622;
+      --gold:#d9b36c; --goldbg:#3a3122; --sky:#8fc3dc; --skybg:#1d2f3a; }
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,"Hiragino Sans","Noto Sans KR",sans-serif; font-size:16px; line-height:1.55}
-  .wrap{max-width:560px; margin:0 auto; padding:20px 16px 90px}
+  .wrap{max-width:560px; margin:0 auto; padding:20px 16px 96px}
   h1{font-size:22px; margin:4px 0 2px}
   .sub{color:var(--muted); font-size:13px; margin-bottom:16px}
-  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px}
-  .card h2{font-size:15px; margin:0 0 10px; color:var(--accent)}
-  .step{display:flex; gap:10px; align-items:flex-start; padding:9px 0; border-top:1px solid var(--line)}
-  .step:first-of-type{border-top:none}
-  .step input{width:22px; height:22px; margin-top:2px; accent-color:var(--accent)}
-  .step.done label{color:var(--muted); text-decoration:line-through}
-  .step small{display:block; color:var(--muted); font-size:12.5px}
-  .toggle{display:flex; gap:8px; margin:6px 0 4px}
-  .toggle button{flex:1; padding:9px; border-radius:10px; border:1px solid var(--line); background:var(--chip); color:var(--ink); font-size:14px}
-  .toggle button.on{background:var(--accent); color:#fff; border-color:var(--accent)}
-  @media (prefers-color-scheme: dark){ .toggle button.on{color:#0e1511} }
-  nav{position:fixed; left:0; right:0; bottom:0; background:var(--card); border-top:1px solid var(--line); display:flex; padding-bottom:env(safe-area-inset-bottom)}
-  nav button{flex:1; background:none; border:none; padding:13px 0; font-size:14px; color:var(--muted)}
-  nav button.on{color:var(--accent); font-weight:700}
-  table{width:100%; border-collapse:collapse; font-size:13.5px}
-  th,td{border-top:1px solid var(--line); padding:7px 6px; text-align:left; vertical-align:top}
-  th{color:var(--muted); font-weight:600; border-top:none}
-  td.d{white-space:nowrap; font-weight:600}
-  .chip{display:inline-block; font-size:11.5px; padding:2px 8px; border-radius:99px; background:var(--accent2); color:var(--accent); margin-left:6px; white-space:nowrap}
-  .chip.cond{background:#f3e8d8; color:#8a6420}
-  .chip.out{background:#f6e0da; color:var(--warn)}
-  .chip.rest{background:#f6e0da; color:var(--warn)}
-  @media (prefers-color-scheme: dark){ .chip.cond{background:#3a3122; color:#d9b36c} .chip.out{background:#3a2622} .chip.rest{background:#3a2622; color:#e6a893} }
-  .prod{padding:9px 0; border-top:1px solid var(--line)}
-  .prod:first-of-type{border-top:none}
-  .prod small{display:block; color:var(--muted); font-size:12.5px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 14px 12px; margin-bottom:12px}
+  .card h2{font-size:15px; margin:0 0 10px; color:var(--accent); display:flex; align-items:center; gap:8px}
+  .prog{margin-left:auto; font-size:12px; font-weight:600; color:var(--muted); background:var(--chip); border-radius:99px; padding:2px 9px}
+  .prog.full{background:var(--accent2); color:var(--accent)}
+  .hint{font-size:11.5px; font-weight:400; color:var(--muted)}
   .note{font-size:13px; color:var(--muted)}
-  .nighttag{font-size:14px; font-weight:700; color:var(--accent); background:var(--accent2); border-radius:10px; padding:8px 10px; margin:8px 0 2px}
-  .nighttag.rest{color:var(--warn); background:#f6e0da}
-  @media (prefers-color-scheme: dark){ .nighttag.rest{background:#3a2622; color:#e6a893} }
-  .why{font-size:12.5px; color:var(--muted); border-left:3px solid var(--line); padding-left:10px; margin:10px 0 2px}
+  .hidden{display:none !important}
+
+  /* 상태 토글 */
+  .conds{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+  .cond{text-align:left; border:1px solid var(--line); background:var(--chip); color:var(--ink); border-radius:12px; padding:9px 10px; font:inherit; line-height:1.25}
+  .cond b{display:block; font-size:13px; font-weight:600}
+  .cond span{display:block; font-size:11px; color:var(--muted); margin-top:2px}
+  .cond.on{background:var(--accent); border-color:var(--accent); color:#fff}
+  .cond.on span{color:#d6e7dd}
+  .cond.on.warnsel{background:var(--warn); border-color:var(--warn)}
+  @media (prefers-color-scheme: dark){ .cond.on{color:#0e1511} .cond.on span{color:#20302a} }
+  .changes{margin-top:9px; display:flex; flex-direction:column; gap:3px}
+  .changes div{font-size:12px; color:var(--muted)}
+  .changes div::before{content:"→ "; color:var(--accent); font-weight:700}
+
+  /* 알림 */
+  .alert{border-radius:12px; padding:10px 12px; font-size:13px; margin-bottom:12px; border:1px solid transparent}
+  .alert.warn{background:var(--warnbg); color:var(--warn); border-color:var(--warn)}
+  .alert.info{background:var(--skybg); color:var(--sky)}
+
+  /* 단계 */
+  ul.steps{list-style:none; margin:0; padding:0}
+  .step{border-top:1px solid var(--line); padding:10px 0 8px}
+  .step:first-child{border-top:none; padding-top:2px}
+  .step-h{display:flex; gap:10px; align-items:flex-start}
+  .step input[type=checkbox]{width:22px; height:22px; margin:1px 0 0; accent-color:var(--accent); flex:none}
+  .step .tb{flex:1; min-width:0}
+  .step .tt{font-size:14.5px; font-weight:600; line-height:1.35}
+  .step.done .tt{color:var(--muted); text-decoration:line-through}
+  .step.done .meta{opacity:.55}
+  .chip{display:inline-block; font-size:10.5px; padding:1px 7px; border-radius:99px; background:var(--accent2); color:var(--accent); margin-left:5px; vertical-align:1px; white-space:nowrap; font-weight:600}
+  .chip.act{background:var(--goldbg); color:var(--gold)}
+  .chip.warn{background:var(--warnbg); color:var(--warn)}
+  .meta{display:flex; flex-wrap:wrap; gap:4px 10px; margin-top:3px; font-size:12.5px; color:var(--muted)}
+  .meta b{color:var(--ink); font-weight:600}
+  .step.done .meta b{color:var(--muted)}
+
+  /* 타이머 · 이유 */
+  .srow{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:7px}
+  .tbtn{border:1px solid var(--accent); background:transparent; color:var(--accent); border-radius:99px; padding:4px 11px; font:inherit; font-size:12.5px; font-weight:600; font-variant-numeric:tabular-nums}
+  .tbtn.on{background:var(--accent); color:#fff}
+  .tbtn.done{background:var(--accent2); border-color:var(--accent2); color:var(--accent)}
+  @media (prefers-color-scheme: dark){ .tbtn.on{color:#0e1511} }
+  .tbtn.pulse{animation:pulse 1s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+  details.why{font-size:12.5px; color:var(--muted); width:100%}
+  details.why summary{cursor:pointer; list-style:none; display:inline-block; padding:3px 9px; border-radius:99px; background:var(--chip); color:var(--muted); font-weight:600}
+  details.why summary::-webkit-details-marker{display:none}
+  details.why summary::before{content:"💡 "}
+  details.why[open] summary{background:var(--accent2); color:var(--accent)}
+  details.why p{margin:7px 0 2px; padding-left:10px; border-left:3px solid var(--line); line-height:1.5}
+
+  /* 뺀 단계 */
+  .removed{margin-top:10px; border-top:1px dashed var(--line); padding-top:9px}
+  .removed .rt{font-size:12px; font-weight:700; color:var(--warn); margin-bottom:4px}
+  .removed div.ri{font-size:12.5px; color:var(--muted); margin-top:3px}
+  .removed b{color:var(--ink); font-weight:600; text-decoration:line-through}
+
+  /* 밤 태그 */
+  .nighttag{font-size:13.5px; font-weight:700; color:var(--accent); background:var(--accent2); border-radius:10px; padding:7px 10px; margin:0 0 8px}
+  .nighttag.rest{color:var(--warn); background:var(--warnbg)}
+
+  /* 기록 */
+  .rate{display:flex; gap:8px; margin-bottom:8px}
+  .rate button{flex:1; font:inherit; font-size:13.5px; padding:9px 4px; border-radius:12px; border:1px solid var(--line); background:var(--chip); color:var(--ink)}
+  .rate button.on{background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700}
+  .rate button.on.bad{background:var(--warn); border-color:var(--warn); color:#fff}
+  @media (prefers-color-scheme: dark){ .rate button.on{color:#0e1511} }
+  .sum{font-size:13px; color:var(--muted); margin-top:2px}
+  .streak{font-size:13px; color:var(--gold); font-weight:600}
+
+  /* 영양제 */
+  .warnbar{background:var(--warnbg); color:var(--warn); border-radius:10px; padding:8px 10px; font-size:12.5px; margin-bottom:8px; font-weight:600}
+
+  /* 주간 */
+  .flow{padding:8px 0; border-top:1px solid var(--line); font-size:13.5px}
+  .flow:first-child{border-top:none}
+  .flow small{display:block; color:var(--muted); font-size:12px; margin-top:1px}
+  .flow.today{background:var(--accent2); border-radius:10px; padding:8px 10px; margin:2px 0}
+  .flow.today b{color:var(--accent)}
+  .dstat{float:right; font-size:11.5px; color:var(--muted)}
+
+  /* 기록 탭 */
+  .hrow{display:flex; align-items:center; gap:10px; padding:9px 0; border-top:1px solid var(--line); font-size:13.5px}
+  .hrow:first-child{border-top:none}
+  .hrow .hd{width:74px; flex:none; color:var(--muted); font-size:12.5px}
+  .hrow .hb{flex:1; display:flex; gap:6px; align-items:center}
+  .dot{width:9px; height:9px; border-radius:50%; background:var(--line); display:inline-block}
+  .dot.good{background:#4e9c72} .dot.ok{background:#c9a227} .dot.bad{background:var(--warn)}
+  .hrow .hc{font-size:11.5px; color:var(--muted); white-space:nowrap}
+  .mini{font-family:ui-monospace,monospace; letter-spacing:1px; font-size:13px; color:var(--accent)}
+
+  /* 제품 */
+  .prod{padding:9px 0; border-top:1px solid var(--line)}
+  .prod:first-child{border-top:none}
+  .prod b{font-size:13.5px}
+  .prod small{display:block; color:var(--muted); font-size:12px}
+  .seg{display:flex; gap:8px; margin:4px 0 8px}
+  .seg button{flex:1; font:inherit; font-size:13px; padding:9px; border-radius:10px; border:1px solid var(--line); background:var(--chip); color:var(--ink)}
+  .seg button.on{background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700}
+  @media (prefers-color-scheme: dark){ .seg button.on{color:#0e1511} }
+  .counter{display:flex; align-items:center; gap:12px; margin-top:4px}
+  .counter button{width:40px; height:40px; border-radius:12px; border:1px solid var(--line); background:var(--chip); color:var(--ink); font-size:20px; line-height:1}
+  .counter .num{font-size:24px; font-weight:700; font-variant-numeric:tabular-nums}
+  .counter small{color:var(--muted); font-size:12px}
   .gl{margin:0 0 10px}
   .gl:last-child{margin-bottom:0}
-  .gl b{display:block; font-size:13.5px; margin-bottom:2px}
-  .gl span{font-size:13px; color:var(--muted)}
-  .flow{padding:7px 0; border-top:1px solid var(--line); font-size:14px}
-  .flow:first-of-type{border-top:none}
-  .flow small{display:block; color:var(--muted); font-size:12.5px}
-  .lineno{display:inline-block; width:20px; color:var(--muted); font-size:12px}
+  .gl b{display:block; font-size:13px; margin-bottom:2px}
+  .gl span{font-size:12.5px; color:var(--muted)}
   input[type="date"]{font-size:15px; padding:7px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink)}
-  .hidden{display:none}
+  .danger{margin-top:10px; font:inherit; font-size:12.5px; color:var(--warn); background:transparent; border:1px solid var(--warn); border-radius:10px; padding:7px 10px}
+
+  nav{position:fixed; left:0; right:0; bottom:0; background:var(--card); border-top:1px solid var(--line); display:flex; padding-bottom:env(safe-area-inset-bottom); z-index:5}
+  nav button{flex:1; background:none; border:none; padding:12px 0; font-size:12.5px; color:var(--muted); font-family:inherit}
+  nav button.on{color:var(--accent); font-weight:700}
+  nav button i{display:block; font-style:normal; font-size:17px; line-height:1.2}
 </style>
 </head>
 <body>
@@ -75,19 +159,43 @@
 
   <section id="tab-today">
     <div class="card">
-      <h2>☀️ 아침 루틴 <span class="chip">매일</span></h2>
-      <div id="morningSteps"></div>
+      <h2>오늘 내 상태 <span class="hint">눌러서 바꾸면 루틴이 바로 바뀌어요</span></h2>
+      <div class="conds" id="conds"></div>
+      <div class="changes" id="changes"></div>
     </div>
+
+    <div id="alerts"></div>
+
     <div class="card">
-      <h2>🌙 밤 루틴</h2>
-      <div class="toggle">
-        <button id="tgMakeup" type="button">메이크업한 날</button>
-        <button id="tgWorkout" type="button">운동만 한 날</button>
-      </div>
-      <div class="nighttag" id="nightTag"></div>
-      <div id="nightSteps"></div>
-      <div class="why hidden" id="nightWhy"></div>
+      <h2>☀️ 아침 <span class="prog" id="mProg"></span></h2>
+      <ul class="steps" id="morningSteps"></ul>
     </div>
+
+    <div class="card">
+      <h2>🌙 밤 <span class="prog" id="nProg"></span></h2>
+      <div class="nighttag" id="nightTag"></div>
+      <ul class="steps" id="nightSteps"></ul>
+      <div id="removedWrap"></div>
+    </div>
+
+    <div class="card hidden" id="workoutCard">
+      <h2>🏋️ 운동 후 케어 <span class="prog" id="wProg"></span></h2>
+      <ul class="steps" id="workoutSteps"></ul>
+    </div>
+
+    <div class="card">
+      <h2>🎯 오늘 기록</h2>
+      <div class="rate" id="rateBtns"></div>
+      <div class="sum" id="sumLine"></div>
+      <div class="streak" id="streakLine"></div>
+    </div>
+
+    <div class="card">
+      <h2>💊 영양제</h2>
+      <div class="warnbar">역류성 식도염 예방 — 반드시 <u>식후</u>에 드세요. 공복·누운 뒤 복용 금지.</div>
+      <ul class="steps" id="supList"></ul>
+    </div>
+
     <div class="card">
       <h2>🛡️ 가드레일</h2>
       <div id="guardrails"></div>
@@ -98,185 +206,631 @@
     <div class="card">
       <h2>☀️ 아침 — 매일 같은 순서</h2>
       <div id="weekMorning"></div>
+      <div class="note" style="margin-top:8px">아침은 요일과 상관없이 고정이에요. 바뀌는 건 "오늘 내 상태" 토글(따가움·운동)뿐.</div>
     </div>
     <div class="card">
-      <h2>🌙 밤 — 표준 7일표</h2>
+      <h2>🌙 밤 — 이번 주</h2>
       <div id="weekTable"></div>
-      <div class="note" style="margin-top:10px">기본은 <b>매일 저녁 아누아 15%</b>예요. 화·금 마스크, 토 슬리핑팩(격주 토는 클레이) 날만 아누아를 하루 쉬어요.</div>
-      <div class="why">팩 날 아누아를 빼는 이유 — 시트팩·슬리핑팩은 피부를 밀봉해서 아누아의 각질제거 성분(살리실산) 작용이 세게 올라가요. 겹치면 따가움·붉어짐이 커지니, 팩 날은 수분만 채우고 아누아는 하루 쉬어요.</div>
+      <div class="note" style="margin-top:10px">기본은 <b>월·수·목·일 아누아 15%</b>. 화·금은 루루룬 수분팩, 토는 슬리핑팩(격주 토는 클레이)으로 아누아를 하루 쉬어요.</div>
+    </div>
+    <div class="card">
+      <h2>🤔 왜 팩 날은 아누아를 쉬죠?</h2>
+      <div class="note" id="anuaWhy"></div>
     </div>
     <div class="card">
       <h2>🗓️ 적응 캘린더</h2>
       <div id="calendarRows"></div>
-      <div class="note" style="margin-top:10px">1~3주에 있던 '오바지 주 3회'·'아누아 주 1회' 같은 제한은 없앴어요. 대신 자극이 오면 그 제품만 격일로 줄이는 규칙만 남겼어요.</div>
+      <div class="note" style="margin-top:10px">1~3주에 있던 "오바지 주 3회"·"아누아 주 1회" 같은 제한은 없앴어요. 대신 자극이 오면 그 제품만 격일로 줄이는 규칙만 남겼습니다.</div>
+    </div>
+  </section>
+
+  <section id="tab-history" class="hidden">
+    <div class="card">
+      <h2>📅 최근 14일</h2>
+      <div id="historyRows"></div>
+    </div>
+    <div class="card">
+      <h2>📈 피부 컨디션 흐름</h2>
+      <div id="moodStrip"></div>
+      <div class="note" style="margin-top:8px">기록을 남길수록 "아누아 매일"이 내 피부에 맞는지 판정할 근거가 쌓여요. 자극이 3일 이상 이어지면 가드레일대로 한 제품만 빼세요.</div>
     </div>
   </section>
 
   <section id="tab-products" class="hidden">
     <div class="card">
-      <h2>🧴 내 화장품 (13종 + 교체 예정 1)</h2>
+      <h2>🧴 크림 슬롯</h2>
+      <div class="seg">
+        <button id="creamGoodal" type="button">구달 청귤 (소진 중)</button>
+        <button id="creamEstra" type="button">에스트라 365 (교체)</button>
+      </div>
+      <div class="note" id="creamNote"></div>
+    </div>
+
+    <div class="card">
+      <h2>🎭 루루룬 하이드라 EX</h2>
+      <div class="counter">
+        <button id="luluMinus" type="button">−</button>
+        <div><span class="num" id="luluNum">28</span><small>매</small></div>
+        <button id="luluPlus" type="button">＋</button>
+      </div>
+      <div class="note" style="margin-top:8px">화·금 팩 단계를 체크하면 자동으로 1장 빠져요. 마스크는 28매 소진 후 재구매하지 않는 계획입니다.</div>
+    </div>
+
+    <div class="card">
+      <h2>🧾 내 화장품 <span class="hint" id="prodCount"></span></h2>
       <div id="productList"></div>
     </div>
+
     <div class="card">
       <h2>💰 월 유지비</h2>
       <div class="note">약 5,600~6,200엔 (선크림 잔여량은 확인 전). 루루룬은 재구매 없이 소진 후 종료돼요. 오바지·아누아를 매일 쓰니 소모가 빨라지는 점은 감안하세요.</div>
     </div>
+
     <div class="card">
       <h2>⚙️ 사이클 시작일</h2>
       <div class="note" style="margin-bottom:8px">기본값은 2026년 12월 3일이에요. 바꾸면 주차 계산이 다시 돼요.</div>
       <input type="date" id="startDate">
+      <button class="danger" id="resetBtn" type="button">기록 전체 지우기</button>
     </div>
   </section>
 </div>
 
 <nav>
-  <button data-tab="tab-today" class="on" type="button">오늘</button>
-  <button data-tab="tab-week" type="button">주간 사이클</button>
-  <button data-tab="tab-products" type="button">내 화장품</button>
+  <button data-tab="tab-today" class="on" type="button"><i>☀️</i>오늘</button>
+  <button data-tab="tab-week" type="button"><i>🗓️</i>주간</button>
+  <button data-tab="tab-history" type="button"><i>📅</i>기록</button>
+  <button data-tab="tab-products" type="button"><i>🧴</i>제품</button>
 </nav>
 
-<script src="plan.js"></script>
+<script src="plan.js?v=3"></script>
 <script>
-const $ = s => document.querySelector(s);
-const P = window.SKINCARE_PLAN;
-const store = {
-  get(k, d){ try{ const v = localStorage.getItem('sc_'+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
-  set(k, v){ localStorage.setItem('sc_'+k, JSON.stringify(v)); }
-};
-function today(){ const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
-function startStr(){ return store.get('start', P.START_DEFAULT); }
-function currentPlan(){ return P.buildPlan(today(), { start: startStr(), makeup: store.get('nightMode','makeup')==='makeup' }); }
+(function(){
+  var $ = function(s){ return document.querySelector(s); };
+  var P = window.SKINCARE_PLAN;
+  var KEY = 'sc_';
 
-const PRODUCTS = [
-  {n:'팬클 블랙&스무스 클렌징 오일', s:'유지', d:'밤 1차 클렌징 · 메이크업·선크림 날 매일 30~60초 유화'},
-  {n:'미논 젠틀 워시 휩', s:'유지', d:'아침·밤·운동 후 세안'},
-  {n:'무지 발효 도입화장액', s:'유지', d:'매일 아침·밤 세안 직후 · 손으로 2번 겹쳐 흡수'},
-  {n:'오바지 C10', s:'유지', d:'매일 아침 1펌프(3~4방울) · 적응기엔 양 절반'},
-  {n:'로토 스킨아쿠아 선크림', s:'유지', d:'매일 아침 마지막 · 야외 2~3시간마다 덧바름'},
-  {n:'구달 청귤 크림', s:'소진 후 교체', d:'지금 메인 크림 · 다 쓰면 에스트라 아토베리어 365로 교체'},
-  {n:'에스트라 아토베리어 365 크림', s:'교체 예정', d:'구달 소진 후 아침·밤 메인 크림'},
-  {n:'아누아 아젤라익 15', s:'유지', d:'매일 밤 기본 · 화·금·토 팩 날은 하루 쉼'},
-  {n:'루루룬 하이드라 EX 28매', s:'유지 · 재구매 X', d:'화·금 밤 5~10분 · 아누아 대신 수분 집중'},
-  {n:'악센다 슬리핑팩', s:'유지', d:'토 밤 주 1회 · 볼(U존)만 · 아누아 대신'},
-  {n:'비오레 딥클레이', s:'조건부', d:'격주 토 밤 · 코·나비존 1~2분만 · 그날도 아누아는 쉼'},
-  {n:'멜라노CC 프리미엄', s:'조건부', d:'아누아 쉬는 날 여유 있을 때만 스팟 · 매일 적응 끝난 뒤 재개'},
-  {n:'무지 마일드 스크럽', s:'퇴출', d:'얼굴 사용 중지 · 손발만'},
-  {n:'카라미 노세범', s:'퇴출', d:'사용 중지 · 쓰면 코에 뾰루지가 나서'}
-];
-
-function renderSteps(el, steps, keyPrefix){
-  const dateKey = P.dayKey(today());
-  const checks = store.get('checks', {});
-  const dayChecks = checks[dateKey] || {};
-  el.innerHTML = '';
-  steps.forEach((s, i) => {
-    const key = keyPrefix + ':' + s.t;
-    const div = document.createElement('div');
-    div.className = 'step' + (dayChecks[key] ? ' done' : '');
-    const id = keyPrefix + '_' + i;
-    const tag = s.tag ? '<span class="chip">' + s.tag + '</span>' : '';
-    div.innerHTML = '<input type="checkbox" id="'+id+'" '+(dayChecks[key]?'checked':'')+
-      '><label for="'+id+'">'+s.t+tag+(s.d?'<small>'+s.d+'</small>':'')+'</label>';
-    div.querySelector('input').addEventListener('change', e => {
-      const c = store.get('checks', {});
-      if(!c[dateKey]) c[dateKey] = {};
-      c[dateKey][key] = e.target.checked;
-      store.set('checks', c);
-      div.classList.toggle('done', e.target.checked);
-    });
-    el.appendChild(div);
-  });
-}
-
-function fmtMD(d){ return (d.getMonth()+1)+'/'+d.getDate(); }
-function addDays(d, n){ const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate()+n); return x; }
-
-function renderCalendar(){
-  const s0 = new Date(startStr()+'T00:00:00');
-  const w3 = addDays(s0, 14);
-  let sat3 = new Date(w3.getFullYear(), w3.getMonth(), w3.getDate());
-  while(sat3.getDay() !== 6) sat3 = addDays(sat3, 1);
-  const rows = [
-    { w:'1주', r:fmtMD(s0)+'~'+fmtMD(addDays(s0,6)), am:'오바지 1펌프 매일', pm:'아누아 매일 (팩 날 제외)', rule:'따가우면 그 제품만 격일' },
-    { w:'2주', r:fmtMD(addDays(s0,7))+'~'+fmtMD(addDays(s0,13)), am:'오바지 1펌프 매일', pm:'아누아 매일 (팩 날 제외)', rule:'2주 말에 판정 — 자극 없으면 그대로' },
-    { w:'3주', r:fmtMD(addDays(s0,14))+'~'+fmtMD(addDays(s0,20)), am:'오바지 1펌프 매일', pm:'아누아 매일<br>+ '+fmtMD(sat3)+'(토) 클레이 시작', rule:'각질 보이면 오바지 양 절반' },
-    { w:'4주~', r:'', am:'오바지 1펌프 매일', pm:'아누아 매일 (팩·클레이 날 제외)', rule:'표준 유지' }
-  ];
-  $('#calendarRows').innerHTML = rows.map(x =>
-    '<div class="flow"><b>'+x.w+(x.r?' <span style="font-weight:400;color:var(--muted);font-size:12.5px">('+x.r+')</span>':'')+'</b>'+
-    '<small>아침 '+x.am+' · 밤 '+x.pm+' · '+x.rule+'</small></div>'
-  ).join('');
-}
-
-function renderWeekTab(){
-  // 아침: 매일 같은 순서 (오늘 계획에서 그대로)
-  const plan = currentPlan();
-  $('#weekMorning').innerHTML = plan.morning.map((s, i) =>
-    '<div class="flow"><span class="lineno">'+(i+1)+'</span><b>'+s.t+'</b>'+(s.d?'<small>'+s.d+'</small>':'')+'</div>'
-  ).join('');
-
-  // 밤: 표준 주(4주차 이후) 기준 7일표 — plan.js 규칙에서 생성
-  const ROWS = {
-    1: {a:'아누아 아젤라익 15', u:'아누아', c:'코·나비존 위주 + 광대 옅게 · 크림은 구달 → 에스트라'},
-    2: {a:'루루룬 하이드라 EX 마스크 5~10분', u:'쉼 (팩)', c:'크림 두껍게 (에스트라 아토베리어 365)'},
-    3: {a:'아누아 아젤라익 15', u:'아누아', c:'코·나비존 위주 + 광대 옅게 · 크림은 구달 → 에스트라'},
-    4: {a:'아누아 아젤라익 15', u:'아누아', c:'코·나비존 위주 + 광대 옅게 · 크림은 구달 → 에스트라'},
-    5: {a:'루루룬 하이드라 EX 마스크 5~10분', u:'쉼 (팩)', c:'크림 두껍게 (에스트라 아토베리어 365)'},
-    6: {a:'악센다 슬리핑팩 (볼만) · 격주 토는 비오레 클레이 (코·나비존)', u:'쉼 (팩)', c:'악센다가 크림 역할 / 클레이 날은 에스트라'},
-    0: {a:'아누아 아젤라익 15', u:'아누아', c:'코·나비존 위주 + 광대 옅게 · 크림은 구달 → 에스트라'}
+  var store = {
+    get: function(k, d){
+      try{ var v = localStorage.getItem(KEY + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; }
+    },
+    set: function(k, v){
+      try{ localStorage.setItem(KEY + k, JSON.stringify(v)); }catch(e){}
+    },
+    del: function(k){ try{ localStorage.removeItem(KEY + k); }catch(e){} }
   };
-  $('#weekTable').innerHTML = [1,2,3,4,5,6,0].map(dow => {
-    const r = ROWS[dow];
-    const cls = r.u === '아누아' ? 'chip' : 'chip rest';
-    return '<div class="flow"><b>'+P.DOW[dow]+'</b> '+r.a+' <span class="'+cls+'">'+r.u+'</span><small>'+r.c+'</small></div>';
-  }).join('');
-}
 
-function render(){
-  const plan = currentPlan();
-  $('#todayLine').textContent = (today().getMonth()+1)+'월 '+today().getDate()+'일 ('+plan.dowName+') · '+
-    plan.week+'주차 · 아침 오바지 · 밤 '+plan.nightShort;
+  function today(){ var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function dk(d){ return P.dayKey(d); }
+  function startStr(){ return store.get('start', P.START_DEFAULT); }
 
-  renderSteps($('#morningSteps'), plan.morning, 'm');
-  renderSteps($('#nightSteps'), plan.night, 'n');
+  /* ── 상태 ─────────────────────────────── */
+  function cond(){
+    var c = store.get('cond', null);
+    var t = dk(today());
+    if(!c || c.date !== t){
+      c = { date: t, makeup: true, sensitive: false, workout: false, oilyT: false };
+      store.set('cond', c);
+    }
+    if(c.makeup === undefined) c.makeup = true;
+    return c;
+  }
+  function setCond(k, v){
+    var c = cond();
+    c[k] = v;
+    store.set('cond', c);
+    render();
+  }
+  function creamMode(){ return store.get('cream', 'goodal'); }
+  function luluCount(){ var n = store.get('lulu', 28); return typeof n === 'number' ? n : 28; }
 
-  const tag = $('#nightTag');
-  tag.textContent = '오늘 밤: ' + plan.nightLabel;
-  tag.classList.toggle('rest', !plan.anua);
+  function plan(){
+    var c = cond();
+    return P.buildPlan(today(), {
+      start: startStr(), makeup: c.makeup, sensitive: c.sensitive,
+      workout: c.workout, oilyT: c.oilyT, cream: creamMode()
+    });
+  }
 
-  const why = $('#nightWhy');
-  if(plan.note){ why.textContent = plan.note; why.classList.remove('hidden'); }
-  else { why.textContent = ''; why.classList.add('hidden'); }
+  function checks(){ return store.get('checks', {}); }
+  function dayChecks(){ var c = checks(); return c[dk(today())] || {}; }
+  function setCheck(day, id, v){
+    var c = checks();
+    if(!c[day]) c[day] = {};
+    if(v) c[day][id] = 1; else delete c[day][id];
+    store.set('checks', c);
+  }
+  function ratings(){ return store.get('rate', {}); }
+  function supChecks(){ return store.get('sup', {}); }
 
-  $('#guardrails').innerHTML = plan.guardrails.map(g =>
-    '<div class="gl"><b>'+g.h+'</b><span>'+g.b+'</span></div>').join('');
+  function countDone(steps, c){
+    var n = 0;
+    for(var i = 0; i < steps.length; i++){ if(c[steps[i].id]) n++; }
+    return n;
+  }
 
-  const mode = store.get('nightMode','makeup');
-  $('#tgMakeup').classList.toggle('on', mode==='makeup');
-  $('#tgWorkout').classList.toggle('on', mode==='workout');
-  $('#startDate').value = startStr();
+  function saveSummary(){
+    var p = plan(), day = dk(today()), c = dayChecks();
+    var s = store.get('sum', {});
+    s[day] = {
+      m: countDone(p.morning, c), mt: p.morning.length,
+      n: countDone(p.night, c), nt: p.night.length,
+      w: countDone(p.workout, c), wt: p.workout.length
+    };
+    store.set('sum', s);
+  }
 
-  renderWeekTab();
-  renderCalendar();
-}
+  /* ── 타이머 ───────────────────────────── */
+  var timers = {};   /* id -> {end, total, label} */
+  var doneFlash = {}; /* id -> timestamp */
 
-$('#tgMakeup').addEventListener('click', () => { store.set('nightMode','makeup'); render(); });
-$('#tgWorkout').addEventListener('click', () => { store.set('nightMode','workout'); render(); });
-$('#startDate').addEventListener('change', e => { if(e.target.value){ store.set('start', e.target.value); render(); } });
+  function fmtSec(ms){
+    var s = Math.max(0, Math.ceil(ms / 1000));
+    var m = Math.floor(s / 60);
+    var r = s % 60;
+    return m > 0 ? (m + ':' + (r < 10 ? '0' + r : r)) : (r + '초');
+  }
+  function startTimer(id, sec, label){
+    timers[id] = { end: Date.now() + sec * 1000, total: sec, label: label };
+    delete doneFlash[id];
+    paintTimers();
+  }
+  function paintTimers(){
+    var nodes = document.querySelectorAll('.tbtn');
+    for(var i = 0; i < nodes.length; i++){
+      var b = nodes[i], id = b.getAttribute('data-id'), sec = b.getAttribute('data-sec');
+      var t = timers[id];
+      if(t && String(t.total) === String(sec)){
+        b.textContent = '⏱ ' + fmtSec(t.end - Date.now());
+        b.className = 'tbtn on pulse';
+      } else if(doneFlash[id] && Date.now() - doneFlash[id] < 12000){
+        b.textContent = '✓ 완료';
+        b.className = 'tbtn done';
+      } else {
+        b.textContent = '⏱ ' + b.getAttribute('data-label');
+        b.className = 'tbtn';
+      }
+    }
+  }
 
-$('#productList').innerHTML = PRODUCTS.map(p => {
-  const cls = p.s==='퇴출' ? 'chip out' : (p.s==='조건부' ? 'chip cond' : 'chip');
-  return '<div class="prod"><b>'+p.n+'</b><span class="'+cls+'">'+p.s+'</span><small>'+p.d+'</small></div>';
-}).join('');
+  var ac = null;
+  function ensureAudio(){
+    try{
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return;
+      ac = ac || new AC();
+      if(ac.state === 'suspended') ac.resume();
+    }catch(e){}
+  }
+  function beep(){
+    try{
+      ensureAudio();
+      if(!ac) return;
+      var t0 = ac.currentTime;
+      [0, 0.18, 0.36].forEach(function(d){
+        var o = ac.createOscillator(), g = ac.createGain();
+        o.type = 'sine'; o.frequency.value = 880;
+        g.gain.setValueAtTime(0.0001, t0 + d);
+        g.gain.exponentialRampToValueAtTime(0.22, t0 + d + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.16);
+        o.connect(g); g.connect(ac.destination);
+        o.start(t0 + d); o.stop(t0 + d + 0.18);
+      });
+    }catch(e){}
+    if(navigator.vibrate){ try{ navigator.vibrate([140, 90, 140]); }catch(e){} }
+  }
 
-document.querySelectorAll('nav button').forEach(b => {
-  b.addEventListener('click', () => {
-    document.querySelectorAll('nav button').forEach(x => x.classList.remove('on'));
-    b.classList.add('on');
-    ['tab-today','tab-week','tab-products'].forEach(id => $('#'+id).classList.toggle('hidden', id !== b.dataset.tab));
+  setInterval(function(){
+    var now = Date.now(), fired = false;
+    for(var id in timers){
+      if(timers[id].end <= now){
+        delete timers[id];
+        doneFlash[id] = now;
+        fired = true;
+      }
+    }
+    if(fired) beep();
+    paintTimers();
+  }, 400);
+
+  /* ── 렌더: 상태 토글 ──────────────────── */
+  var CONDS = [
+    { k: 'makeup',    label: '메베+파우더 바름', sub: '밤 1차에 오일', warn: false },
+    { k: 'sensitive', label: '따가움·붉어짐 있음', sub: '진정 모드 전환', warn: true },
+    { k: 'workout',   label: '도장 운동 직후', sub: '운동 후 케어 추가', warn: false },
+    { k: 'oilyT',     label: 'T존 유분 심함', sub: '카라미 T존만', warn: false }
+  ];
+  function renderConds(){
+    var c = cond(), html = '';
+    CONDS.forEach(function(x){
+      var on = !!c[x.k];
+      html += '<button class="cond' + (on ? ' on' : '') + (on && x.warn ? ' warnsel' : '') +
+        '" type="button" data-k="' + x.k + '" role="switch" aria-checked="' + on + '">' +
+        '<b>' + x.label + '</b><span>' + x.sub + '</span></button>';
+    });
+    $('#conds').innerHTML = html;
+    var btns = $('#conds').querySelectorAll('.cond');
+    for(var i = 0; i < btns.length; i++){
+      btns[i].addEventListener('click', function(){
+        var k = this.getAttribute('data-k');
+        setCond(k, !cond()[k]);
+      });
+    }
+  }
+
+  /* ── 렌더: 단계 ───────────────────────── */
+  function stepHTML(s, done, phase){
+    var id = phase + '-' + s.id;
+    var cls = 'step' + (done ? ' done' : '');
+    var chip = s.tag ? '<span class="' + (s.tag === '액티브' ? 'chip act' : 'chip') + '">' + s.tag + '</span>' : '';
+    var h = '<li class="' + cls + '" data-step="' + s.id + '">';
+    h += '<div class="step-h"><input type="checkbox" id="' + id + '"' + (done ? ' checked' : '') + '>';
+    h += '<div class="tb"><label class="stitle" for="' + id + '"><span class="tt">' + s.title + chip + '</span></label>';
+    h += '<div class="meta">';
+    if(s.amount) h += '<span>🧪 <b>' + s.amount + '</b></span>';
+    if(s.area) h += '<span>📍 ' + s.area + '</span>';
+    h += '</div>';
+    h += '<div class="srow">';
+    if(s.timers && s.timers.length){
+      s.timers.forEach(function(t){
+        h += '<button class="tbtn" type="button" data-id="' + s.id + '" data-sec="' + t.sec +
+          '" data-label="' + t.label + '">⏱ ' + t.label + '</button>';
+      });
+    }
+    h += '<details class="why"><summary>왜 이렇게 할까?</summary><p>' + s.why + '</p></details>';
+    h += '</div></div></div></li>';
+    return h;
+  }
+
+  function renderSteps(el, steps, phase){
+    var c = dayChecks(), html = '';
+    steps.forEach(function(s){ html += stepHTML(s, !!c[s.id], phase); });
+    el.innerHTML = html;
+
+    var boxes = el.querySelectorAll('input[type=checkbox]');
+    for(var i = 0; i < boxes.length; i++){
+      boxes[i].addEventListener('change', function(){
+        var li = this.closest('.step');
+        var sid = li.getAttribute('data-step');
+        setCheck(dk(today()), sid, this.checked);
+        li.classList.toggle('done', this.checked);
+        if(this.checked) maybeUseLulu(sid);
+        saveSummary();
+        updateProgress();
+        renderLog();
+        renderHistory();
+      });
+    }
+    var tbs = el.querySelectorAll('.tbtn');
+    for(var j = 0; j < tbs.length; j++){
+      tbs[j].addEventListener('click', function(){
+        var id = this.getAttribute('data-id');
+        var sec = parseInt(this.getAttribute('data-sec'), 10);
+        var label = this.getAttribute('data-label');
+        if(timers[id] && timers[id].total === sec){ delete timers[id]; paintTimers(); return; }
+        ensureAudio();
+        startTimer(id, sec, label);
+      });
+    }
+    paintTimers();
+  }
+
+  function maybeUseLulu(sid){
+    if(sid !== 'n-mask') return;
+    var day = dk(today());
+    var used = store.get('luluUsed', {});
+    if(used[day]) return;
+    used[day] = 1;
+    store.set('luluUsed', used);
+    store.set('lulu', Math.max(0, luluCount() - 1));
+    renderLulu();
+  }
+
+  function updateProgress(){
+    var p = plan(), c = dayChecks();
+    function put(sel, arr){
+      var n = countDone(arr, c), el = $(sel);
+      el.textContent = n + '/' + arr.length;
+      el.classList.toggle('full', arr.length > 0 && n === arr.length);
+    }
+    put('#mProg', p.morning);
+    put('#nProg', p.night);
+    put('#wProg', p.workout);
+  }
+
+  /* ── 렌더: 오늘 ───────────────────────── */
+  function renderAlerts(p){
+    $('#alerts').innerHTML = p.alerts.map(function(a){
+      return '<div class="alert ' + a.level + '">' + a.text + '</div>';
+    }).join('');
+  }
+
+  function renderRemoved(p){
+    if(!p.removed.length){ $('#removedWrap').innerHTML = ''; return; }
+    var h = '<div class="removed"><div class="rt">오늘은 이 단계를 뺐어요 — 이유</div>';
+    p.removed.forEach(function(r){
+      h += '<div class="ri"><b>' + r.title + '</b> ' + r.why + '</div>';
+    });
+    h += '</div>';
+    $('#removedWrap').innerHTML = h;
+  }
+
+  function renderLog(){
+    var r = ratings()[dk(today())];
+    var RATES = [
+      { k: 'good', t: '😊 좋음' }, { k: 'ok', t: '😐 무난' }, { k: 'bad', t: '😣 자극' }
+    ];
+    $('#rateBtns').innerHTML = RATES.map(function(x){
+      var on = r === x.k;
+      return '<button type="button" class="' + (on ? 'on' : '') + (x.k === 'bad' ? ' bad' : '') +
+        '" data-r="' + x.k + '">' + x.t + '</button>';
+    }).join('');
+    var btns = $('#rateBtns').querySelectorAll('button');
+    for(var i = 0; i < btns.length; i++){
+      btns[i].addEventListener('click', function(){
+        var v = this.getAttribute('data-r');
+        var all = ratings();
+        if(all[dk(today())] === v) delete all[dk(today())];
+        else all[dk(today())] = v;
+        store.set('rate', all);
+        renderLog(); renderHistory();
+      });
+    }
+
+    var p = plan(), c = dayChecks();
+    var sc = supChecks()[dk(today())] || {};
+    var supN = P.SUPPLEMENTS.filter(function(x){ return sc[x.id]; }).length;
+    $('#sumLine').textContent = '아침 ' + countDone(p.morning, c) + '/' + p.morning.length +
+      ' · 밤 ' + countDone(p.night, c) + '/' + p.night.length +
+      ' · 영양제 ' + supN + '/' + P.SUPPLEMENTS.length;
+
+    var st = streak();
+    $('#streakLine').textContent = st > 1 ? '🔥 ' + st + '일 연속 완주 중' : (st === 1 ? '🔥 오늘까지 1일 완주' : '');
+  }
+
+  function streak(){
+    var s = store.get('sum', {});
+    var d = today(), n = 0;
+    for(var i = 0; i < 90; i++){
+      var key = dk(d);
+      var x = s[key];
+      var full = x && x.m > 0 && x.m === x.mt && x.n === x.nt;
+      if(i === 0 && !full){ d = P.addDays(d, -1); continue; }
+      if(!full) break;
+      n++;
+      d = P.addDays(d, -1);
+    }
+    return n;
+  }
+
+  function renderSupps(){
+    var day = dk(today());
+    var all = supChecks();
+    var cur = all[day] || {};
+    var h = '';
+    P.SUPPLEMENTS.forEach(function(s){
+      var done = !!cur[s.id];
+      h += '<li class="step' + (done ? ' done' : '') + '" data-sup="' + s.id + '">' +
+        '<div class="step-h"><input type="checkbox" id="sup-' + s.id + '"' + (done ? ' checked' : '') + '>' +
+        '<div class="tb"><label for="sup-' + s.id + '"><span class="tt">' + s.name +
+        '<span class="chip">' + s.dose + '</span></span></label>' +
+        '<div class="meta"><span>' + s.note + '</span></div></div></div></li>';
+    });
+    $('#supList').innerHTML = h;
+    var boxes = $('#supList').querySelectorAll('input');
+    for(var i = 0; i < boxes.length; i++){
+      boxes[i].addEventListener('change', function(){
+        var li = this.closest('.step');
+        var id = li.getAttribute('data-sup');
+        var a = supChecks();
+        if(!a[day]) a[day] = {};
+        if(this.checked) a[day][id] = 1; else delete a[day][id];
+        store.set('sup', a);
+        li.classList.toggle('done', this.checked);
+        renderLog();
+      });
+    }
+  }
+
+  function renderGuardrails(p){
+    $('#guardrails').innerHTML = p.guardrails.map(function(g){
+      return '<div class="gl"><b>' + g.h + '</b><span>' + g.b + '</span></div>';
+    }).join('');
+  }
+
+  /* ── 렌더: 주간 ───────────────────────── */
+  function renderWeek(){
+    var p = plan();
+    $('#weekMorning').innerHTML = p.morning.map(function(s, i){
+      return '<div class="flow"><b>' + (i + 1) + '. ' + s.title + '</b><small>' +
+        (s.amount || '') + (s.area ? ' · ' + s.area : '') + '</small></div>';
+    }).join('');
+
+    var t = today();
+    var dow = (t.getDay() + 6) % 7; /* 월=0 */
+    var monday = P.addDays(t, -dow);
+    var summary = store.get('sum', {});
+    var html = '';
+    for(var i = 0; i < 7; i++){
+      var d = P.addDays(monday, i);
+      var key = dk(d);
+      var wk = P.weekIndex(startStr(), d);
+      var kind = P.nightType(wk, d.getDay());
+      var info = P.NIGHT_INFO[kind];
+      var isToday = key === dk(t);
+      var sm = summary[key];
+      var stat = sm ? ('아침 ' + sm.m + '/' + sm.mt + ' · 밤 ' + sm.n + '/' + sm.nt) : '';
+      var act = {
+        anua: '아누아 15% — 코·나비존 위주',
+        mask: '루루룬 마스크 5~10분',
+        pack: '악센다 슬리핑팩 — 볼만',
+        clay: '비오레 클레이 — 코 1~2분'
+      }[kind];
+      html += '<div class="flow' + (isToday ? ' today' : '') + '">' +
+        '<span class="dstat">' + stat + '</span>' +
+        '<b>' + P.DOW[d.getDay()] + '요일</b> ' + act +
+        (info.anua ? '' : ' <span class="chip warn">아누아 쉼</span>') +
+        '<small>' + (info.anua ? '크림으로 마무리' : '수분·진정만, 크림 두껍게') + '</small></div>';
+    }
+    $('#weekTable').innerHTML = html;
+
+    $('#anuaWhy').textContent = '시트팩·슬리핑팩·클레이는 피부를 밀봉하거나 피지를 흡착해서, ' +
+      '각질층이 물을 머금거나 건조해진 상태가 돼요. 그 위에 아젤라익산 15% + 소량 BHA를 올리면 ' +
+      '침투가 세게 올라가 따가움·붉어짐으로 이어집니다. 그래서 팩 날은 수분만 채우고 아누아는 하루 쉬어요.';
+
+    var s0 = P.parseDay(startStr());
+    var rows = [
+      { w: '1주', r: label(s0, 0), am: '오바지 1펌프', pm: '아누아 (팩 날 제외)', rule: '따가우면 그 제품만 격일' },
+      { w: '2주', r: label(s0, 7), am: '오바지 1펌프', pm: '아누아 (팩 날 제외)', rule: '2주 말 판정 — 자극 없으면 그대로' },
+      { w: '3주', r: label(s0, 14), am: '오바지 1펌프', pm: '아누아 + 격주 토 클레이', rule: '각질 보이면 오바지 양 절반' },
+      { w: '4주~', r: '', am: '오바지 1펌프', pm: '아누아 (팩·클레이 날 제외)', rule: '표준 유지' }
+    ];
+    function label(base, add){
+      var a = P.addDays(base, add), b = P.addDays(base, add + 6);
+      return (a.getMonth() + 1) + '/' + a.getDate() + '~' + (b.getMonth() + 1) + '/' + b.getDate();
+    }
+    $('#calendarRows').innerHTML = rows.map(function(x){
+      return '<div class="flow"><b>' + x.w +
+        (x.r ? ' <span style="font-weight:400;color:var(--muted);font-size:12px">(' + x.r + ')</span>' : '') +
+        '</b><small>아침 ' + x.am + ' · 밤 ' + x.pm + ' · ' + x.rule + '</small></div>';
+    }).join('');
+  }
+
+  /* ── 렌더: 기록 ───────────────────────── */
+  function renderHistory(){
+    var summary = store.get('sum', {});
+    var rate = ratings();
+    var html = '';
+    var d = today();
+    for(var i = 0; i < 14; i++){
+      var key = dk(d);
+      var sm = summary[key];
+      var r = rate[key];
+      var rt = { good: '😊 좋음', ok: '😐 무난', bad: '😣 자극' }[r] || '—';
+      var md = (d.getMonth() + 1) + '/' + d.getDate() + ' (' + P.DOW[d.getDay()] + ')';
+      var mc = sm ? (sm.m + '/' + sm.mt) : '—';
+      var nc = sm ? (sm.n + '/' + sm.nt) : '—';
+      var full = sm && sm.m > 0 && sm.m === sm.mt && sm.n === sm.nt;
+      html += '<div class="hrow"><span class="hd">' + (i === 0 ? '오늘 ' : '') + md + '</span>' +
+        '<span class="hb"><span class="mini">' + (full ? '✓' : '·') + '</span>' +
+        '<span class="hc">아침 ' + mc + ' · 밤 ' + nc + '</span></span>' +
+        '<span class="hc">' + rt + '</span></div>';
+      d = P.addDays(d, -1);
+    }
+    $('#historyRows').innerHTML = html;
+
+    var strip = '', d2 = P.addDays(today(), -6);
+    for(var j = 0; j < 7; j++){
+      var k2 = dk(d2);
+      var r2 = rate[k2];
+      var cls = r2 === 'good' ? 'good' : r2 === 'ok' ? 'ok' : r2 === 'bad' ? 'bad' : '';
+      strip += '<div class="hrow"><span class="hd">' + (d2.getMonth() + 1) + '/' + d2.getDate() + ' ' +
+        P.DOW[d2.getDay()] + '</span><span class="hb">' +
+        (cls ? '<span class="dot ' + cls + '"></span>' : '<span class="dot"></span>') +
+        '<span class="hc">' + ({ good: '좋음', ok: '무난', bad: '자극' }[r2] || '기록 없음') + '</span></span></div>';
+      d2 = P.addDays(d2, 1);
+    }
+    $('#moodStrip').innerHTML = strip;
+  }
+
+  /* ── 렌더: 제품 ───────────────────────── */
+  var PRODUCTS = [
+    { n: '팬클 블랙&스무스 클렌징 오일', s: '유지', d: '밤 1차 · 메베+파우더 바른 날 필수 (60~90초 유화)' },
+    { n: '미논 젠틀 워시 휩', s: '유지', d: '아침·밤·운동 후 세안 (30초)' },
+    { n: '무인양품 발효 도입화장액', s: '유지', d: '세안 직후 손으로 2회 흡수 (화장솜 X)' },
+    { n: '오바지 C10', s: '유지', d: '매일 아침 1펌프(3~4방울) · 1분 건조' },
+    { n: '로토 스킨아쿠아 선크림', s: '유지', d: '매일 아침 마지막 · 2분 정착 · 야외 2~3시간마다' },
+    { n: '구달 청귤 크림', s: '소진 중', d: '지금 메인 크림 · 다 쓰면 에스트라로 교체' },
+    { n: '에스트라 아토베리어 365 크림', s: '교체 예정', d: '구달 소진 후 메인 · 진정 모드에선 2겹' },
+    { n: '아누아 아젤라익 15% 세럼', s: '유지', d: '월·수·목·일 밤 · 코·나비존 위주 (팩 날 쉼)' },
+    { n: '루루룬 하이드라 EX 28매', s: '재구매 X', d: '화·금 밤 5~10분 · 수분 슬롯' },
+    { n: '악센다 슬리핑팩', s: '유지', d: '토 밤 · 볼(U존)만 · 아누아 대신' },
+    { n: '비오레 딥클레이', s: '조건부', d: '격주 토 밤 · 코·나비존 1~2분 · 그날 아누아 쉼' },
+    { n: '멜라노CC 프리미엄', s: '조건부', d: '아누아 쉬는 날 스팟만 · 적응 끝난 뒤' },
+    { n: '무인양품 마일드 스크럽', s: '퇴출', d: '얼굴 사용 중지 · 손발만' },
+    { n: '로토 카라미 노세범 로션', s: '조건부', d: 'T존 유분 심한 날만 코·나비존 (볼 X)' }
+  ];
+  function renderProducts(){
+    var estra = creamMode() === 'estra';
+    $('#creamGoodal').className = estra ? '' : 'on';
+    $('#creamEstra').className = estra ? 'on' : '';
+    $('#creamNote').textContent = estra
+      ? '에스트라로 전환됨 — 아침·밤 크림 모두 에스트라. 구달은 남은 만큼 스팟·격일용으로.'
+      : '구달 소진 중 — 다 쓰면 "에스트라 365 (교체)"를 눌러 전환하세요. 그날부터 루틴 문구가 바뀝니다.';
+    $('#prodCount').textContent = PRODUCTS.length + '종';
+    $('#productList').innerHTML = PRODUCTS.map(function(p){
+      var cls = p.s === '퇴출' ? 'chip warn' : (p.s === '조건부' ? 'chip act' : 'chip');
+      return '<div class="prod"><b>' + p.n + '</b><span class="' + cls + '">' + p.s + '</span><small>' + p.d + '</small></div>';
+    }).join('');
+    $('#startDate').value = startStr();
+  }
+  function renderLulu(){ $('#luluNum').textContent = luluCount(); }
+
+  /* ── 전체 렌더 ────────────────────────── */
+  function render(){
+    var p = plan();
+    var t = today();
+    $('#todayLine').textContent = (t.getMonth() + 1) + '월 ' + t.getDate() + '일 (' + p.dowName + ') · ' +
+      p.week + '주차 · 밤 ' + p.nightShort;
+
+    renderConds();
+    $('#changes').innerHTML = p.changes.map(function(c){ return '<div>' + c + '</div>'; }).join('');
+    renderAlerts(p);
+
+    renderSteps($('#morningSteps'), p.morning, 'm');
+    renderSteps($('#nightSteps'), p.night, 'n');
+
+    var tag = $('#nightTag');
+    tag.textContent = '오늘 밤: ' + p.nightLabel;
+    tag.classList.toggle('rest', !p.anua);
+
+    renderRemoved(p);
+
+    $('#workoutCard').classList.toggle('hidden', !p.workout.length);
+    if(p.workout.length) renderSteps($('#workoutSteps'), p.workout, 'w');
+
+    renderSupps();
+    renderGuardrails(p);
+    saveSummary();
+    updateProgress();
+    renderLog();
+    renderWeek();
+    renderHistory();
+    renderProducts();
+    renderLulu();
+  }
+
+  /* ── 이벤트 ───────────────────────────── */
+  $('#creamGoodal').addEventListener('click', function(){ store.set('cream', 'goodal'); render(); });
+  $('#creamEstra').addEventListener('click', function(){ store.set('cream', 'estra'); render(); });
+  $('#luluMinus').addEventListener('click', function(){
+    store.set('lulu', Math.max(0, luluCount() - 1)); renderLulu();
   });
-});
-render();
+  $('#luluPlus').addEventListener('click', function(){
+    store.set('lulu', Math.min(99, luluCount() + 1)); renderLulu();
+  });
+  $('#startDate').addEventListener('change', function(){
+    if(this.value){ store.set('start', this.value); render(); }
+  });
+  $('#resetBtn').addEventListener('click', function(){
+    if(!confirm('체크·기록·상태를 모두 지울까요? (되돌릴 수 없어요)')) return;
+    ['checks', 'rate', 'sum', 'sup', 'cond', 'luluUsed'].forEach(function(k){ store.del(k); });
+    render();
+  });
+
+  var navBtns = document.querySelectorAll('nav button');
+  for(var i = 0; i < navBtns.length; i++){
+    navBtns[i].addEventListener('click', function(){
+      var id = this.getAttribute('data-tab');
+      for(var j = 0; j < navBtns.length; j++){ navBtns[j].classList.toggle('on', navBtns[j] === this); }
+      ['tab-today', 'tab-week', 'tab-history', 'tab-products'].forEach(function(x){
+        $('#' + x).classList.toggle('hidden', x !== id);
+      });
+      window.scrollTo(0, 0);
+    });
+  }
+
+  render();
+})();
 </script>
 </body>
 </html>
