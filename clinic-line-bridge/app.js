@@ -392,6 +392,7 @@ function renderList() {
   el.innerHTML = items.map((c) => {
     const m = lastMsg(c);
     let preview = (m.from === 'staff' ? t('list.you') : '') + (m.ja || '');
+    if (lang === 'ko') preview = (m.from === 'staff' ? t('list.you') : '') + (m.ko || m.ja || '');
     if (preview.length > 40) preview = preview.slice(0, 40) + '…';
     return `
       <button type="button" class="customer ${c.id === state.activeId ? 'active' : ''}" data-id="${c.id}">

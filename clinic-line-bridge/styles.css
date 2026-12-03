@@ -492,8 +492,8 @@ details.orig p{margin:5px 0 0;font-size:12px;line-height:1.6;color:var(--muted)}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 .modal-backdrop[hidden]{display:none}
 .modal{
-  position:relative;width:min(640px,100%);max-height:88vh;overflow-y:auto;
-  background:#fff;border-radius:20px;padding:30px 32px 22px;
+  position:relative;width:min(640px,100%);max-height:90vh;overflow-y:auto;
+  background:#fff;border-radius:20px;padding:26px 30px 18px;
   box-shadow:0 30px 80px rgba(7,20,38,.35);
   animation:modalIn .22s cubic-bezier(.2,.7,.3,1);
 }
@@ -505,9 +505,9 @@ details.orig p{margin:5px 0 0;font-size:12px;line-height:1.6;color:var(--muted)}
 .modal-close:hover{background:#F5F8FC;color:var(--navy)}
 .modal-kicker{font-size:10px;font-weight:700;letter-spacing:1.4px;color:var(--blue);text-transform:uppercase}
 .modal-title{margin:8px 0 0;font-size:21px;font-weight:900;letter-spacing:.2px;color:var(--navy)}
-.modal-lead{margin:9px 0 20px;font-size:12.5px;line-height:1.75;color:var(--muted)}
-.modal-body{display:flex;flex-direction:column;gap:14px}
-.mstep{display:flex;gap:12px;align-items:flex-start;padding:13px 14px;border:1px solid var(--border-soft);border-radius:12px;background:#FBFCFE}
+.modal-lead{margin:8px 0 16px;font-size:12.5px;line-height:1.7;color:var(--muted)}
+.modal-body{display:flex;flex-direction:column;gap:10px}
+.mstep{display:flex;gap:11px;align-items:flex-start;padding:11px 13px;border:1px solid var(--border-soft);border-radius:11px;background:#FBFCFE}
 .mstep-num{
   width:24px;height:24px;flex:0 0 24px;border-radius:7px;background:var(--navy);color:#fff;
   display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;
@@ -519,14 +519,14 @@ details.orig p{margin:5px 0 0;font-size:12px;line-height:1.6;color:var(--muted)}
   background:#EEF3F9;border:1px solid #E0E8F2;border-radius:5px;padding:1px 5px;color:#274A72;
 }
 .mnote{
-  display:flex;gap:9px;padding:12px 14px;border-radius:11px;font-size:11px;line-height:1.7;
+  display:flex;gap:9px;padding:10px 13px;border-radius:10px;font-size:10.8px;line-height:1.65;
 }
 .mnote.warn{background:#FFF8EC;border:1px solid #F5E3C3;color:#7A5311}
 .mnote.info{background:#F2F7FE;border:1px solid #DDE9F8;color:#2A4E78}
 .mnote.ok{background:#F2FBF5;border:1px solid #D8F0E1;color:#1F5E3C}
 .mnote .mi{font-size:13px;line-height:1.4;flex:0 0 auto}
 .modal-status{
-  display:flex;align-items:center;gap:8px;margin-top:20px;padding-top:14px;
+  display:flex;align-items:center;gap:8px;margin-top:16px;padding-top:12px;
   border-top:1px solid var(--border-soft);font-size:10.5px;color:var(--muted);
 }
 
