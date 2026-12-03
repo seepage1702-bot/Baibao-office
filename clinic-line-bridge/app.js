@@ -432,14 +432,17 @@ function renderChat() {
   $('#statusDot').style.background = STATUS_DOT[c.status] || '#1E5FBF';
 
   const box = $('#messages');
+  let prevFrom = null;
   box.innerHTML = c.messages.map((m, idx) => {
+    const grouped = prevFrom === m.from;
+    prevFrom = m.from;
     if (m.from === 'customer') {
       return `
-        <div class="msg customer">
+        <div class="msg customer ${grouped ? 'grouped' : ''} ${grouped ? 'time-only' : ''}">
           <div class="msg-avatar">${esc(c.initial)}</div>
           <div class="msg-body">
             <div class="msg-meta">
-              <span class="badge-auto">${esc(t('msg.auto'))}</span>
+              ${grouped ? '' : `<span class="badge-auto">${esc(t('msg.auto'))}</span>`}
               <span class="msg-time">${esc(m.time)}</span>
             </div>
             <div class="bubble">
@@ -454,10 +457,10 @@ function renderChat() {
     }
     const failed = m.failed;
     return `
-      <div class="msg staff" data-idx="${idx}">
+      <div class="msg staff ${grouped ? 'grouped' : ''} ${grouped ? 'time-only' : ''}" data-idx="${idx}">
         <div class="msg-body">
           <div class="msg-meta">
-            <span class="badge-staff">${esc(t('msg.staff'))}</span>
+            ${grouped ? '' : `<span class="badge-staff">${esc(t('msg.staff'))}</span>`}
             <span class="msg-time">${esc(m.time)}</span>
           </div>
           <div class="bubble">
