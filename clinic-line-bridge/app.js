@@ -858,7 +858,7 @@ function parseIntake(c) {
     dtField = {
       st: 'partial',
       ja: `${wish.dateLabel} ${wish.period ? '午後' : ''}（時間未定）`.replace(/\s+/g, ' '),
-      ko: `${wish.dateLabel} ${wish.period ? '오후' : ''}(시간 미정)`.replace(/\s+/g, ' '),
+      ko: `${wish.dateLabel} ${wish.period ? '오후 ' : ''}(시간 미정)`.replace(/\s+/g, ' '),
       ev: evFor(/\d{1,2}[:시時]|요일|曜日/)
     };
     if (!wish.period) { dtField.ja = `${wish.dateLabel}（時間未定）`; dtField.ko = `${wish.dateLabel} (시간 미정)`; }
@@ -1112,7 +1112,7 @@ function renderPhone() {
     }
     if (m.type === 'kit') {
       return `
-      <div class="lm them">
+      <div class="lm them kit-msg">
         <div class="lm-avatar">み</div>
         <div class="lm-body">
           <div class="lm-row">
@@ -1309,11 +1309,17 @@ function renderAll() {
 
 /* --------------------------- actions --------------------------- */
 function selectCustomer(id) {
+  const changed = state.activeId !== id;
   state.activeId = id;
   const c = findCustomer(id);
   if (c) c.unread = 0;
   state.intakeOpen = false;
   toggleIntakePop(false);
+  if (changed) {
+    // never keep another patient's draft in the composer
+    const input = $('#composerInput');
+    if (input) { input.value = ''; autoGrow(); showPreview('', ''); }
+  }
   renderAll();
 }
 
@@ -1671,7 +1677,7 @@ function updateBadge() {
   const testing = wizard.testState === 'testing';
   const key = testing ? 'badge.api.testing' : (wizard.connected ? 'badge.api.connected' : 'badge.api.demo');
   let label = t(key);
-  if (wizard.connected && wizard.channelId) label += `（ID ${wizard.channelId}）`;
+  if (wizard.connected && wizard.channelId) label += (lang === 'ja' ? `（ID ${wizard.channelId}）` : ` (ID ${wizard.channelId})`);
   text.textContent = label;
   badge.classList.toggle('testing', testing);
   badge.classList.toggle('connected', wizard.connected && !testing);
@@ -1816,6 +1822,8 @@ function setLanguage(next) {
   document.querySelectorAll('.lang-toggle button').forEach((b) => {
     b.classList.toggle('active', b.dataset.lang === next);
   });
+  const statusSel = $('#statusSelect');
+  if (statusSel) statusSel.setAttribute('aria-label', next === 'ja' ? '対応ステータス' : '대응 상태');
   renderAll();
   updateEngineChip();
   updateBadge();

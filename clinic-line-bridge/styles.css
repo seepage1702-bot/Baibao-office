@@ -380,7 +380,7 @@ details.orig p{margin:5px 0 0;font-size:12px;line-height:1.6;color:var(--muted)}
 }
 .composer-preview[hidden]{display:none}
 .cp-label{font-size:9.5px;font-weight:700;color:#0A8B45;flex:0 0 auto}
-.cp-text{font-size:12px;color:#244B3C;line-height:1.5;flex:1;min-width:0;word-break:break-word}
+.cp-text{font-size:12px;color:#244B3C;line-height:1.55;flex:1;min-width:0;word-break:break-word;white-space:pre-wrap}
 .cp-src{font-size:9px;color:#5F8C72;background:#fff;border:1px solid #DCEFE3;border-radius:999px;padding:2px 7px;flex:0 0 auto}
 .composer-input-row{display:flex;align-items:flex-end;gap:8px;padding:7px 8px 7px 12px}
 #composerInput{
@@ -640,6 +640,9 @@ details.orig p{margin:5px 0 0;font-size:12px;line-height:1.6;color:var(--muted)}
   border:1px solid #D8E9DF;background:#F3FBF6;color:#0F6A3B;white-space:nowrap;
 }
 .ib-chip .ibc-k{font-weight:500;color:#4E7A62;font-size:9px}
+.ib-chip .ibc-v{font-weight:800;color:#0A4C2B}
+.ib-chip.partial .ibc-v{color:#6E4400}
+.ib-chip.missing .ibc-v{color:#8A3308}
 .ib-chip .ibc-mark{
   width:13px;height:13px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
   font-size:8.5px;font-weight:900;background:#0F9B55;color:#fff;
@@ -764,9 +767,11 @@ details.orig p{margin:5px 0 0;font-size:12px;line-height:1.6;color:var(--muted)}
 .kc-link small{display:block;font-size:8px;color:#5E8C74;word-break:break-all}
 
 /* staff chat + phone variants of the card */
-.msg.staff .bubble.kit{width:min(430px,100%);padding:10px}
+.msg.staff .bubble.kit{width:430px;max-width:100%;padding:10px}
 .bubble-sub .kit-card{margin-top:5px}
 .lm-bubble.kit{padding:0;background:transparent;box-shadow:none;border-radius:0}
+.lm.kit-msg .lm-body{max-width:94%}
+.lm.kit-msg .lm-row{gap:3px;align-items:flex-end}
 .kit-card.compact{width:100%}
 .kit-card.compact .kc-head{font-size:9px;padding:5px 7px}
 .kit-card.compact .kc-row{font-size:8.5px;padding:3.5px 7px;gap:5px}
