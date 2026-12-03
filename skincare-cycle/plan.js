@@ -324,6 +324,27 @@
     if (ctx.workout) changes.push('운동 직후 ON → 운동 후 헹굼·수분·장벽 크림 3단계가 추가됩니다');
     if (ctx.oilyT) changes.push('T존 유분 심함 ON → 밤에 카라미 노세범 로션(코·나비존만) 추가');
 
+    /* 오늘의 조합 — 성분 충돌·시너지 배지 */
+    var conflicts = [];
+    if (ctx.sensitive) {
+      conflicts.push({ k: 'warn', t: '산·비타민C 전면 휴식', d: '자극 신호가 있을 때는 오바지·아누아·클레이를 모두 빼고 장벽 크림만. 48시간 뒤 격일로 복귀하세요.' });
+    } else {
+      if (kind === 'anua') conflicts.push({ k: 'good', t: '비타민C(아침) ↔ 아젤라익(밤) 시간 분리', d: 'pH대가 달라 같은 날 써도 직접 충돌은 없어요. 아침 1분 건조 + 밤 크림 마감이 세트.' });
+      if (kind === 'mask') conflicts.push({ k: 'warn', t: '밀봉 팩 + 살리실산 = 충돌 방지', d: '시트팩으로 각질층이 물을 머금은 직후엔 아젤라익산 침투가 세게 올라가요. 오늘 아누아는 쉬고 수분·크림으로 마무리.' });
+      if (kind === 'pack') conflicts.push({ k: 'warn', t: '나이트팩 + 산 = 충돌 방지', d: '밀폐형 슬리핑팩은 15% 산을 더 밀어 올려요. 오늘은 팩이 크림 역할을 하고 아누아는 쉼.' });
+      if (kind === 'clay') conflicts.push({ k: 'warn', t: '클레이 + 산 = 건조 충돌', d: '점토가 피지를 흡착한 뒤 산을 올리면 당김·따가움이 커져요. 오늘 아누아는 쉼.' });
+      conflicts.push({ k: 'good', t: '크림은 “자극을 덮는” 마감 단계', d: '세럼 다음 크림은 보습만이 아니라 산 자극을 낮추는 마감이에요. 이 순서를 지켜야 따가움이 줄어요.' });
+    }
+    conflicts.push({ k: 'info', t: '오바지 → 1분 건조 (pH·밀림 방지)', d: '앞 단계 물기가 남으면 산이 국소에 몰려 따갑고, 다음 크림이 밀려요.' });
+    conflicts.push({ k: 'info', t: '선크림 → 2분 정착 (차단막 보호)', d: '두드리면 도포막이 깨져 메베가 밀려요. 손바닥 10초 감싸기 → 1~2분 대기.' });
+    if (ctx.makeup) conflicts.push({ k: 'good', t: '오일 → 폼 2단 세안', d: '메베·파우더는 지용성이라 오일이 먼저 녹이고, 폼이 잔여물을 씻어내는 순서예요.' });
+    if (ctx.workout) conflicts.push({ k: 'info', t: '운동 후엔 오일 대신 폼 30초', d: '땀 섞인 상태에서 오일까지 쓰면 마찰·시간이 늘어요. 30분 안에 폼만.' });
+
+    var duration = '약 8분';
+    if (kind === 'mask') duration = '약 15분 (팩 5~10분 포함)';
+    if (kind === 'pack') duration = '약 6분';
+    if (kind === 'clay') duration = '약 10분';
+
     return {
       week: week,
       dow: dow,
@@ -340,6 +361,9 @@
       removed: removed,
       alerts: alerts,
       changes: changes,
+      conflicts: conflicts,
+      duration: duration,
+      morningDuration: '약 5분',
       guardrails: GUARDRAILS
     };
   }
