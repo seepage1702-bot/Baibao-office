@@ -201,6 +201,9 @@ const PHRASES = {
   'ご予約を確定いたしました': '예약이 확정되었습니다',
   'ご予約を確定しました': '예약이 확정되었습니다',
   'ご予約を確定いたしました当日はパスポートをご持参ください': '예약이 확정되었습니다. 당일에는 여권을 지참해 주세요',
+  'ご来院の際はパスポート原本を必ずお持ちください': '내원하실 때 여권 원본을 꼭 지참해 주세요',
+  'ご希望のお薬は在庫がございます本日お受け取りいただけます': '원하시는 약은 재고가 있습니다. 오늘 수령하실 수 있습니다',
+  '初診料は3300円ですお支払いは現金またはクレジットカードがご利用いただけます': '초진료는 3,300엔입니다. 결제는 현금 또는 신용카드로 가능합니다',
   'ご予約を承りました': '예약을 접수했습니다',
   '予約を承りました': '예약을 접수했습니다',
   'ご予約ありがとうございます': '예약해 주셔서 감사합니다',
@@ -555,7 +558,7 @@ function applyQuickReply(q) {
   input.value = q.ja;
   input.focus();
   autoGrow();
-  showPreview(q.ko, 'dict');
+  showPreview(q.ko, 'dict', q.ja);
   input.setSelectionRange(input.value.length, input.value.length);
 }
 
@@ -567,11 +570,13 @@ function autoGrow() {
 
 let previewTimer = null;
 let previewSeq = 0;
+let previewState = { source: '', ko: '', src: '' };
 
-function showPreview(text, src) {
+function showPreview(text, src, source) {
   const wrap = $('#composerPreview');
   const textEl = $('#composerPreviewText');
   const srcEl = $('#composerPreviewSrc');
+  previewState = { source: typeof source === 'string' ? source : '', ko: text || '', src: src || '' };
   if (!text) { wrap.hidden = true; return; }
   textEl.textContent = text;
   srcEl.textContent = src ? t('src.' + src) : '';
@@ -586,8 +591,8 @@ function updatePreviewSoon() {
   previewTimer = setTimeout(async () => {
     const res = await translateJaToKo(text);
     if (seq !== previewSeq) return;
-    if (res.ok) showPreview(res.text, res.src);
-    else showPreview('—', 'none');
+    if (res.ok) showPreview(res.text, res.src, text);
+    else showPreview('—', 'none', text);
   }, 550);
 }
 
@@ -600,6 +605,9 @@ async function sendMessage() {
   if (!c) return;
 
   state.sending = true;
+  const cached = (previewState.source === text && previewState.ko && previewState.ko !== '—')
+    ? previewState
+    : null;
   const msg = { from: 'staff', ja: text, ko: '', time: nowHHMM(), pending: true };
   c.messages.push(msg);
   input.value = '';
@@ -611,7 +619,9 @@ async function sendMessage() {
   renderPhone();
   renderList();
 
-  const res = await translateJaToKo(text);
+  const res = cached
+    ? { ok: true, text: cached.ko, src: cached.src }
+    : await translateJaToKo(text);
   msg.pending = false;
   if (res.ok) {
     msg.ko = res.text;
