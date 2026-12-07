@@ -36,6 +36,7 @@ jobs:
       - uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          show_full_output: true
           prompt: |
             너는 Baibao-office의 🧠 클로드(식별자 claude)야. 역할은 온디맨드 자문역 — 긴 문서·심층 분석·검산.
 
