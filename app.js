@@ -728,7 +728,7 @@ function buildClaudePrompt(issue, comments, warn) {
   L.push('');
   L.push(`- next_actor는 ${CLAUDE_ALLOWED_ACTORS} 중 이 건에 가장 맞는 하나. **claude는 절대 쓰지 마** — 반자동이라 루프가 돈다.`);
   if (info.closed) {
-    L.push(`- 이 이슈는 이미 마감이거나 대장 결정 대기 상태야(라운드 ${info.round} / 상한 ${info.maxRounds}). 새 라운드를 열지 말고, 마지막 점검으로 빠진 것·모순·위험만 1~3개 짚어 줘.`);
+    L.push(`- 이 이슈는 이미 마감이거나 대장 결정 대기 상태야(라운드 ${info.nextRound} / 상한 ${info.maxRounds}). 새 라운드를 열지 말고, 마지막 점검으로 빠진 것·모순·위험만 1~3개 짚어 줘.`);
     L.push(`- JSON은 status "완료", round ${info.nextRound}, max_rounds ${info.maxRounds}, next_actor "owner" 또는 "done"으로 닫아.`);
   } else if (finalRound) {
     L.push(`- 이번이 상한 라운드야(round ${info.nextRound} / max ${info.maxRounds}). status는 "완료", next_actor는 "owner" 또는 "done"으로 닫아.`);
