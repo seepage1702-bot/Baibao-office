@@ -593,6 +593,226 @@ async function copySynapse(btn, noteEl) {
   }
 }
 
+/* ── 🧠 이슈별 클로드용 복사 ──
+   이슈 카드 하나를 클로드 Pro 웹/앱 새 대화에 통째로 붙여넣을 수 있는 프롬프트로 조립한다.
+   댓글은 GitHub 공개 API에서 그때그때 불러오고(2분 캐시), 실패해도 본문·메타로 복사는 되게 둔다. */
+const COMMENT_CACHE = new Map();
+const COMMENT_TTL = 120000;
+
+async function fetchIssueComments(number) {
+  const key = String(number);
+  const hit = COMMENT_CACHE.get(key);
+  if (hit && Date.now() - hit.at < COMMENT_TTL) return hit.comments;
+  const all = [];
+  for (let page = 1; page <= 5; page++) {
+    const res = await fetch(`https://api.github.com/repos/${REPO}/issues/${number}/comments?per_page=100&page=${page}`, {
+      headers: { Accept: 'application/vnd.github+json' },
+      cache: 'no-store'
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const list = await res.json();
+    if (!Array.isArray(list)) throw new Error('응답 형식 오류');
+    list.forEach(c => all.push({
+      user: (c.user && c.user.login) || 'unknown',
+      at: c.created_at || '',
+      body: c.body || ''
+    }));
+    if (list.length < 100) break;
+  }
+  COMMENT_CACHE.set(key, { at: Date.now(), comments: all });
+  return all;
+}
+
+// 에이전트 footer(<!-- gpt-agent:… -->) 같은 HTML 주석은 프롬프트에서 걷어낸다
+function cleanComment(s = '') {
+  return String(s).replace(/<!--[\s\S]*?-->/g, '').trim();
+}
+
+// 댓글·본문 맨 끝의 표준 JSON 블록을 뒤에서부터 찾는다
+function lastJsonBlock(text) {
+  if (!text) return null;
+  const blocks = String(text).match(/\{[\s\S]*?\}/g) || [];
+  for (let i = blocks.length - 1; i >= 0; i--) {
+    try {
+      const o = JSON.parse(blocks[i]);
+      if (o && typeof o === 'object' && !Array.isArray(o) && ('next_actor' in o || 'round' in o || 'status' in o)) return o;
+    } catch (e) { /* JSON이 아니면 다음 후보 */ }
+  }
+  return null;
+}
+
+function roundInfo(issue, comments) {
+  let block = null;
+  for (let i = comments.length - 1; i >= 0 && !block; i--) block = lastJsonBlock(cleanComment(comments[i].body));
+  if (!block) block = lastJsonBlock(issue.body || '');
+  const round = Math.max(0, Number(block && block.round) || 0);
+  const nextRound = round + 1;
+  const declared = Number(block && block.max_rounds) || 0;
+  const live = /\[라이브 작업\]/.test(issue.title || '') || declared === 15;
+  const maxRounds = live ? 15 : (declared > 0 && declared < 15 ? declared : 3);
+  return { block, round, nextRound, maxRounds, live, lastRequest: (block && block.next) || '' };
+}
+
+const CLAUDE_ALLOWED_ACTORS = 'muse / gemini / baobab / owner';
+
+function buildClaudePrompt(issue, comments, warn) {
+  const dash = `https://${OWNER}.github.io/${REPO_NAME}/`;
+  const info = roundInfo(issue, comments);
+  const raw = state.issues.find(x => x.number === issue.number);
+  const ghState = raw ? raw.state : (issue.state === '완료' ? 'closed' : 'open');
+  const clip = (s, n) => {
+    const t = String(s || '');
+    return t.length > n ? `${t.slice(0, n)}\n… (${t.length - n}자 생략)` : t;
+  };
+  const finalRound = info.nextRound >= info.maxRounds;
+  const sample = JSON.stringify({
+    status: finalRound ? '완료' : '진행중',
+    next_actor: finalRound ? 'owner' : 'baobab',
+    round: info.nextRound,
+    max_rounds: info.maxRounds,
+    outputs: ['이번 라운드에 낸 것'],
+    next: '다음 사람에게 넘기는 요청 한 줄'
+  });
+  const L = [];
+
+  L.push(`🧠 클로드 호출 패킷 — ${REPO} 이슈 #${issue.number}`);
+  L.push('(이 글을 클로드 Pro 웹/앱 새 대화에 통째로 붙여넣으면 됩니다. 0원 반자동 · 자동 실행 없음)');
+  L.push('');
+  L.push('■ 너의 자리');
+  L.push('너는 Baibao-office의 🧠 클로드(식별자 claude)야. 휴게실 소속 외부 협력으로, 긴 문서 구조·논리 허점·근거 대조·실패 시나리오·요약 합본을 맡는 심층 분석·문서화 담당이야.');
+  L.push('같은 팀: 👑 바오바오 5인 분대(대장·스카우터·레드팀·재무관·빌더) + 🎨 뮤즈 · ✨ 제미나이 · 🤖 챗GPT.');
+  L.push(`대시보드 ${dash} · 토론 프로토콜 ${dash}DISCUSSION.md · 내 가이드 ${dash}CLAUDE-GUIDE.md`);
+  L.push(`저장소 https://github.com/${REPO} (public)`);
+  L.push('');
+  L.push('■ 이슈 정보');
+  L.push(`번호: #${issue.number}`);
+  L.push(`제목: ${issue.title}`);
+  L.push(`URL: ${issue.url}`);
+  L.push(`라벨: ${(issue.labels || []).join(', ') || '없음'}`);
+  L.push(`상태: ${ghState}${ghState === 'closed' ? ' (이미 닫힌 이슈 — 재개가 필요하면 next_actor: owner로 올려)' : ''}`);
+  L.push('본문:');
+  L.push('─────');
+  L.push(clip(issue.body || '(본문 없음)', 12000));
+  L.push('─────');
+  L.push('');
+  L.push(`■ 지금까지 댓글 (${comments.length}건 · 위에서부터 시간순)`);
+  if (warn) L.push(warn);
+  if (!comments.length) L.push('(아직 댓글 없음)');
+  comments.forEach((c, i) => {
+    L.push('');
+    L.push(`[${i + 1}] ${c.user} · ${c.at}`);
+    L.push(clip(cleanComment(c.body), 8000) || '(빈 댓글)');
+  });
+  L.push('');
+  L.push('■ 이번에 낼 것 (오피스 댓글 1개로 그대로 옮길 수 있게)');
+  L.push(`1) 첫 줄은 정확히: 🧠 클로드 · 라운드 ${info.nextRound}`);
+  L.push('2) 본문은 500단어 이내. 「확인한 것 / 확인 전 / 추론」을 구분해서 쓰고, 앞 댓글에 이미 있는 사실은 반복하지 말고 인용해.');
+  L.push('3) 이 라운드에서 바뀐 것 1가지를 먼저 쓰고, 넘기는 요청은 한 줄 1개만.');
+  if (info.lastRequest) L.push(`4) 앞 댓글에서 넘어온 요청: "${info.lastRequest}" — 이것부터 처리해.`);
+  L.push('');
+  L.push('맨 끝에 붙일 표준 JSON 블록 (이 블록 하나만, 코드펜스 안에):');
+  L.push(sample);
+  L.push('');
+  L.push(`- next_actor는 ${CLAUDE_ALLOWED_ACTORS} 중 이 건에 가장 맞는 하나. **claude는 절대 쓰지 마** — 반자동이라 루프가 돈다.`);
+  if (finalRound) L.push(`- 이번이 상한 라운드야(round ${info.nextRound} / max ${info.maxRounds}). status는 "완료", next_actor는 "owner" 또는 "done"으로 닫아.`);
+  else L.push(`- round는 ${info.nextRound}, max_rounds는 ${info.maxRounds} 그대로. 상한(${info.maxRounds})을 넘기지 마.`);
+  L.push('');
+  L.push('■ 금지');
+  L.push('- 개인정보(실명·전화·주소·계좌·여권번호·소속)는 쓰지 마.');
+  L.push('- 지출·결제·예약 확정·계약·계정 변경은 네가 실행하지 말고 next_actor: owner로 올려.');
+  L.push('- 확인하지 않은 사실·숫자·가격·일정은 단정하지 말고 "확인 전"이라고 써.');
+  L.push('');
+  L.push('■ 회신 방법');
+  L.push(`이 답을 그대로 복사해 이슈 #${issue.number} 댓글로 붙이면 오피스 핑퐁이 이어집니다.`);
+  L.push(`이슈: ${issue.url}`);
+  L.push(`(수집 시각: ${new Date().toLocaleString('ko-KR', { hour12: false, timeZone: 'Asia/Tokyo' })} JST · 댓글 ${comments.length}건)`);
+  return L.join('\n');
+}
+
+async function copyTextRobust(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) { /* iOS Safari·비보안 컨텍스트 — 아래 폴백 */ }
+  return execCopy(text);
+}
+
+// iOS Safari 폴백: 화면 밖 textarea + execCommand('copy')
+function execCopy(text) {
+  let ta = null;
+  try {
+    ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:.01;font-size:16px;';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch (e) {
+    if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
+    return false;
+  }
+}
+
+// 마지막 폴백: 복사 가능한 텍스트박스를 띄운다 (길게 눌러 전체 선택)
+function openCopyModal(text, number) {
+  const modal = $('#copyModal');
+  if (!modal) return false;
+  $('#copyTitle').textContent = `🧠 클로드용 복사 · #${number}`;
+  $('#copySub').textContent = '자동 복사가 막혀서 창을 열었어요. 아래 글을 길게 눌러 「모두 선택 → 복사」하거나, 「다시 복사」를 눌러 주세요.';
+  const ta = $('#copyArea');
+  ta.value = text;
+  modal.hidden = false;
+  document.body.style.overflow = 'hidden';
+  ta.focus();
+  ta.setSelectionRange(0, text.length);
+  try { return document.execCommand('copy'); } catch (e) { return false; }
+}
+function closeCopyModal() {
+  const modal = $('#copyModal');
+  if (!modal || modal.hidden) return;
+  modal.hidden = true;
+  document.body.style.overflow = '';
+}
+
+async function copyForClaude(btn, issue) {
+  if (!btn || btn.dataset.busy === '1') return;
+  btn.dataset.busy = '1';
+  btn.disabled = true;
+  btn.classList.remove('copied');
+  btn.textContent = '⏳ 댓글 불러오는 중…';
+  let comments = [];
+  let warn = '';
+  try {
+    comments = await fetchIssueComments(issue.number);
+  } catch (e) {
+    warn = `⚠️ 댓글 자동 수집 실패(${e.message}) — 아래에는 본문만 들어 있어요. 필요하면 이슈 페이지에서 댓글을 직접 확인해 주세요.`;
+  }
+  const text = buildClaudePrompt(issue, comments, warn);
+  let ok = await copyTextRobust(text);
+  if (!ok) ok = openCopyModal(text, issue.number);
+  if (ok) {
+    btn.textContent = '✅ 복사됨';
+    btn.classList.add('copied');
+    toast(`#${issue.number} 클로드용 프롬프트 복사됨 · 클로드 새 대화에 붙여넣으세요`);
+  } else {
+    btn.textContent = '📋 복사창 열림';
+    toast('자동 복사가 막혀 복사창을 열었어요 — 전체 선택 후 복사해 주세요');
+  }
+  setTimeout(() => {
+    btn.textContent = '🧠 클로드용 복사';
+    btn.classList.remove('copied');
+    btn.disabled = false;
+    delete btn.dataset.busy;
+  }, ok ? 2600 : 6000);
+}
+
 /* ── 피드 ── */
 function issueCat(it) {
   const labels = it.labels || [];
@@ -709,6 +929,7 @@ function renderFeed(items) {
         <span class="pill ${esc(it.state)}">${esc(it.state)}</span>
       </div>
       ${bodyText ? `<p class="item-body clamp">${esc(bodyText)}</p><button class="item-more">더 보기</button>` : ''}
+      ${(it.number && it.url) ? `<div class="item-actions"><button class="claude-copy" type="button" aria-label="이슈 ${it.number}을 클로드용 프롬프트로 복사">🧠 클로드용 복사</button></div>` : ''}
     `;
     if (bodyText) {
       const p = $('.item-body', card);
@@ -719,6 +940,8 @@ function renderFeed(items) {
         more.textContent = clamped ? '더 보기' : '접기';
       });
     }
+    const cbtn = $('.claude-copy', card);
+    if (cbtn) cbtn.addEventListener('click', () => copyForClaude(cbtn, it));
     feed.appendChild(card);
   });
 
@@ -876,8 +1099,29 @@ function wire() {
   $('#docModal').addEventListener('click', e => {
     if (e.target.dataset.close) closeDoc();
   });
+  const copyModal = $('#copyModal');
+  if (copyModal) {
+    copyModal.addEventListener('click', e => {
+      if (e.target.dataset.copyClose) { closeCopyModal(); return; }
+      const ta = $('#copyArea');
+      if (e.target.id === 'btnSelectArea') {
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, ta.value.length);
+        return;
+      }
+      if (e.target.id === 'btnCopyArea') {
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, ta.value.length);
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+        toast(ok ? '복사됐어요 — 클로드에 붙여넣으세요' : '복사가 막혔어요 — 글을 길게 눌러 모두 선택 후 복사해 주세요');
+      }
+    });
+  }
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { closeSynapse(); closeMember(); closeDoc(); }
+    if (e.key === 'Escape') { closeSynapse(); closeMember(); closeDoc(); closeCopyModal(); }
   });
   renderDocLinks();
   $('#btnCopySynapse').addEventListener('click', e => copySynapse(e.currentTarget, $('#copyNote')));

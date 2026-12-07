@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#F2EFFC">
 <link rel="icon" href="assets/boss.png">
 <link rel="apple-touch-icon" href="assets/boss.png">
-<link rel="stylesheet" href="styles.css?v=16">
+<link rel="stylesheet" href="styles.css?v=17">
 </head>
 <body>
 <div class="app">
@@ -178,6 +178,24 @@
   </div>
 </div>
 
-<script src="app.js?v=16"></script>
+<!-- 클로드용 복사 폴백 (iOS Safari 등 클립보드 실패 시) -->
+<div class="modal" id="copyModal" hidden>
+  <div class="modal-backdrop" data-copy-close="1"></div>
+  <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="copyTitle">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <h3 id="copyTitle">🧠 클로드용 복사</h3>
+      <button class="ghost-btn" data-copy-close="1">닫기</button>
+    </div>
+    <p class="sheet-sub" id="copySub"></p>
+    <textarea class="copy-area" id="copyArea" readonly spellcheck="false" aria-label="클로드용 복사 텍스트"></textarea>
+    <div class="sheet-actions copy-modal-actions">
+      <button class="copy-btn" id="btnCopyArea" type="button">📋 다시 복사</button>
+      <button class="text-link" id="btnSelectArea" type="button">전체 선택</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js?v=17"></script>
 </body>
 </html>
