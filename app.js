@@ -646,11 +646,15 @@ function roundInfo(issue, comments) {
   for (let i = comments.length - 1; i >= 0 && !block; i--) block = lastJsonBlock(cleanComment(comments[i].body));
   if (!block) block = lastJsonBlock(issue.body || '');
   const round = Math.max(0, Number(block && block.round) || 0);
-  const nextRound = round + 1;
   const declared = Number(block && block.max_rounds) || 0;
   const live = /\[라이브 작업\]/.test(issue.title || '') || declared === 15;
   const maxRounds = live ? 15 : (declared > 0 && declared < 15 ? declared : 3);
-  return { block, round, nextRound, maxRounds, live, lastRequest: (block && block.next) || '' };
+  // 라운드 상한은 절대 넘기지 않는다 — 이미 상한이면 마지막 라운드로 고정
+  const nextRound = Math.max(1, Math.min(round + 1, maxRounds));
+  const status = String((block && block.status) || '');
+  const nextActor = String((block && block.next_actor) || '');
+  const closed = ['완료', '보류', 'done'].includes(status) || ['owner', 'done'].includes(nextActor);
+  return { block, round, nextRound, maxRounds, live, closed, lastRequest: (block && block.next) || '' };
 }
 
 const CLAUDE_ALLOWED_ACTORS = 'muse / gemini / baobab / owner';
@@ -665,9 +669,18 @@ function buildClaudePrompt(issue, comments, warn) {
     return t.length > n ? `${t.slice(0, n)}\n… (${t.length - n}자 생략)` : t;
   };
   const finalRound = info.nextRound >= info.maxRounds;
+  const stamp = (() => {
+    try {
+      return new Intl.DateTimeFormat('sv-SE', {
+        timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hour12: false
+      }).format(new Date());
+    } catch (e) { return new Date().toISOString().slice(0, 16).replace('T', ' '); }
+  })();
+  const hasRequest = info.lastRequest && !/^\s*(없음|none|-)\b/i.test(info.lastRequest);
   const sample = JSON.stringify({
-    status: finalRound ? '완료' : '진행중',
-    next_actor: finalRound ? 'owner' : 'baobab',
+    status: (finalRound || info.closed) ? '완료' : '진행중',
+    next_actor: (finalRound || info.closed) ? 'owner' : 'baobab',
     round: info.nextRound,
     max_rounds: info.maxRounds,
     outputs: ['이번 라운드에 낸 것'],
@@ -708,14 +721,20 @@ function buildClaudePrompt(issue, comments, warn) {
   L.push(`1) 첫 줄은 정확히: 🧠 클로드 · 라운드 ${info.nextRound}`);
   L.push('2) 본문은 500단어 이내. 「확인한 것 / 확인 전 / 추론」을 구분해서 쓰고, 앞 댓글에 이미 있는 사실은 반복하지 말고 인용해.');
   L.push('3) 이 라운드에서 바뀐 것 1가지를 먼저 쓰고, 넘기는 요청은 한 줄 1개만.');
-  if (info.lastRequest) L.push(`4) 앞 댓글에서 넘어온 요청: "${info.lastRequest}" — 이것부터 처리해.`);
+  if (hasRequest) L.push(`4) 앞 댓글에서 넘어온 요청: "${info.lastRequest}" — 이것부터 처리해.`);
   L.push('');
   L.push('맨 끝에 붙일 표준 JSON 블록 (이 블록 하나만, 코드펜스 안에):');
   L.push(sample);
   L.push('');
   L.push(`- next_actor는 ${CLAUDE_ALLOWED_ACTORS} 중 이 건에 가장 맞는 하나. **claude는 절대 쓰지 마** — 반자동이라 루프가 돈다.`);
-  if (finalRound) L.push(`- 이번이 상한 라운드야(round ${info.nextRound} / max ${info.maxRounds}). status는 "완료", next_actor는 "owner" 또는 "done"으로 닫아.`);
-  else L.push(`- round는 ${info.nextRound}, max_rounds는 ${info.maxRounds} 그대로. 상한(${info.maxRounds})을 넘기지 마.`);
+  if (info.closed) {
+    L.push(`- 이 이슈는 이미 마감이거나 대장 결정 대기 상태야(라운드 ${info.round} / 상한 ${info.maxRounds}). 새 라운드를 열지 말고, 마지막 점검으로 빠진 것·모순·위험만 1~3개 짚어 줘.`);
+    L.push(`- JSON은 status "완료", round ${info.nextRound}, max_rounds ${info.maxRounds}, next_actor "owner" 또는 "done"으로 닫아.`);
+  } else if (finalRound) {
+    L.push(`- 이번이 상한 라운드야(round ${info.nextRound} / max ${info.maxRounds}). status는 "완료", next_actor는 "owner" 또는 "done"으로 닫아.`);
+  } else {
+    L.push(`- round는 ${info.nextRound}, max_rounds는 ${info.maxRounds} 그대로. 상한(${info.maxRounds})을 넘기지 마.`);
+  }
   L.push('');
   L.push('■ 금지');
   L.push('- 개인정보(실명·전화·주소·계좌·여권번호·소속)는 쓰지 마.');
@@ -725,7 +744,7 @@ function buildClaudePrompt(issue, comments, warn) {
   L.push('■ 회신 방법');
   L.push(`이 답을 그대로 복사해 이슈 #${issue.number} 댓글로 붙이면 오피스 핑퐁이 이어집니다.`);
   L.push(`이슈: ${issue.url}`);
-  L.push(`(수집 시각: ${new Date().toLocaleString('ko-KR', { hour12: false, timeZone: 'Asia/Tokyo' })} JST · 댓글 ${comments.length}건)`);
+  L.push(`(수집 시각: ${stamp} JST · 댓글 ${comments.length}건)`);
   return L.join('\n');
 }
 
