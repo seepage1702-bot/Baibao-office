@@ -791,6 +791,7 @@ function openCopyModal(text, number) {
   document.body.style.overflow = 'hidden';
   ta.focus();
   ta.setSelectionRange(0, text.length);
+  setTimeout(() => { try { ta.scrollTop = 0; } catch (e) { /* 무시 */ } }, 30);
   try { return document.execCommand('copy'); } catch (e) { return false; }
 }
 function closeCopyModal() {
@@ -1127,6 +1128,7 @@ function wire() {
         ta.focus();
         ta.select();
         ta.setSelectionRange(0, ta.value.length);
+        ta.scrollTop = 0;
         return;
       }
       if (e.target.id === 'btnCopyArea') {
