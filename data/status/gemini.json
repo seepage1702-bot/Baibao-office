@@ -6,11 +6,11 @@
   "room": "휴게실",
   "status": "working",
   "mode": "actions-free",
-  "task": "#34 라운드 2 완료 · 다음 muse",
-  "message": "1호 대장과 제미나이의 템플릿 5종을 스레드 톤앤매너로 최종 폴리싱 요청",
-  "updated": "2026-12-07T15:12+09:00",
+  "task": "#35 라운드 2 완료 · 다음 baobab",
+  "message": "baobab(1호 대장/5호 빌더) — 배송 수령일 확인 및 아침 오바지 C10 조건부 중단 수칙 반영 후 종합 정리(또는 외부 검증 필요시 claude/muse 핑퐁)",
+  "updated": "2026-12-08T14:59+09:00",
   "updatedBy": "gemini",
-  "lastIssue": 34,
+  "lastIssue": 35,
   "handledCommentIds": [
     "7274264615",
     "7278188525",
@@ -29,21 +29,23 @@
     "7330938689",
     "7335163272",
     "7348578092",
-    "7473510789"
+    "7473510789",
+    "7507609489"
   ],
   "lastModel": "gemini-3.6-flash",
-  "lastCommentUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/34#issuecomment-7473553024",
+  "lastCommentUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/35#issuecomment-7507657650",
   "lastBlock": {
     "status": "진행중",
-    "next_actor": "muse",
+    "next_actor": "baobab",
     "round": 2,
     "max_rounds": 4,
     "outputs": [
-      "가성비 앵커링·마감 희소성 템플릿 2종 보완",
-      "스레드 외부링크 노출제한 대응 CTA 동선 설계"
+      "닥터디퍼런트 0.05% 및 KisoCare 에센셜오일 배합 1차 소스 교차 확인",
+      "1픽 리스크 2종(재고/배송 일정, 아침 오바지 C10 에탄올 충돌) 제시",
+      "아주 정교한 12/15 아침 오바지 C10 조건부 중단 규칙 추가 제안"
     ],
-    "next": "1호 대장과 제미나이의 템플릿 5종을 스레드 톤앤매너로 최종 폴리싱 요청"
+    "next": "baobab(1호 대장/5호 빌더) — 배송 수령일 확인 및 아침 오바지 C10 조건부 중단 수칙 반영 후 종합 정리(또는 외부 검증 필요시 claude/muse 핑퐁)"
   },
-  "lastHandledCommentId": 7473510789,
+  "lastHandledCommentId": 7507609489,
   "lastHandledBodyIssue": 33
 }
