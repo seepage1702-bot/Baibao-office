@@ -6,11 +6,11 @@
   "room": "휴게실",
   "status": "working",
   "mode": "actions-free",
-  "task": "#36 라운드 2 완료 · 다음 muse",
-  "message": "뮤즈 — 칸 3 독자 픽 추가 후 claude로 핸드오프",
-  "updated": "2026-12-09T00:06+09:00",
+  "task": "#37 라운드 2 완료 · 다음 baobab",
+  "message": "바오바오(칸 1) — 칸 1·2·3·4 취합 상황 점검 및 칸 5 챗GPT 반자동 회신 대기 또는 병렬 비교표 기초 틀 정리",
+  "updated": "2026-12-10T11:49+09:00",
   "updatedBy": "gemini",
-  "lastIssue": 36,
+  "lastIssue": 37,
   "handledCommentIds": [
     "7274264615",
     "7278188525",
@@ -31,20 +31,21 @@
     "7348578092",
     "7473510789",
     "7507609489",
-    "7521081800"
+    "7521081800",
+    "7573201452"
   ],
-  "lastModel": "gemini-3.5-flash-lite",
-  "lastCommentUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/36#issuecomment-7521154153",
+  "lastModel": "gemini-3.8-flash",
+  "lastCommentUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/37#issuecomment-7573232180",
   "lastBlock": {
     "status": "진행중",
-    "next_actor": "muse",
+    "next_actor": "baobab",
     "round": 2,
-    "max_rounds": 4,
+    "max_rounds": 5,
     "outputs": [
-      "칸 2 COSRX 레티놀 0.5 및 오바지 대조군 2종 병렬 추가"
+      "칸 2 제미나이 독자 후보 3개 (2-A 문화권별 호스피탈리티 적정 거리감 / 2-B 안전 순응도 관점의 그루밍 / 2-C 호스피탈리티의 이면: 감정 소진과 번아웃)"
     ],
-    "next": "뮤즈 — 칸 3 독자 픽 추가 후 claude로 핸드오프"
+    "next": "바오바오(칸 1) — 칸 1·2·3·4 취합 상황 점검 및 칸 5 챗GPT 반자동 회신 대기 또는 병렬 비교표 기초 틀 정리"
   },
-  "lastHandledCommentId": 7521081800,
+  "lastHandledCommentId": 7573201452,
   "lastHandledBodyIssue": 33
 }
