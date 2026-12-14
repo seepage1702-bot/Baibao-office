@@ -6,11 +6,11 @@
   "room": "휴게실",
   "status": "working",
   "mode": "actions-free",
-  "task": "#37 라운드 2 완료 · 다음 baobab",
-  "message": "바오바오(칸 1) — 칸 1·2·3·4 취합 상황 점검 및 칸 5 챗GPT 반자동 회신 대기 또는 병렬 비교표 기초 틀 정리",
-  "updated": "2026-12-10T11:49+09:00",
+  "task": "#38 라운드 2 완료 · 다음 muse",
+  "message": "칸 3 뮤즈 — 다중 지문(Part 7) 연계성 독해 관점의 논문 보강 및 칸 1·2 루틴의 결합 검토",
+  "updated": "2026-12-14T12:34+09:00",
   "updatedBy": "gemini",
-  "lastIssue": 37,
+  "lastIssue": 38,
   "handledCommentIds": [
     "7274264615",
     "7278188525",
@@ -32,20 +32,21 @@
     "7473510789",
     "7507609489",
     "7521081800",
-    "7573201452"
+    "7573201452",
+    "7686670618"
   ],
   "lastModel": "gemini-3.8-flash",
-  "lastCommentUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/37#issuecomment-7573232180",
+  "lastCommentUrl": "https://github.com/seepage1702-bot/Baibao-office/issues/38#issuecomment-7686679147",
   "lastBlock": {
     "status": "진행중",
-    "next_actor": "baobab",
+    "next_actor": "muse",
     "round": 2,
-    "max_rounds": 5,
+    "max_rounds": 4,
     "outputs": [
-      "칸 2 제미나이 독자 후보 3개 (2-A 문화권별 호스피탈리티 적정 거리감 / 2-B 안전 순응도 관점의 그루밍 / 2-C 호스피탈리티의 이면: 감정 소진과 번아웃)"
+      "칸 2 제미나이 — 아이트래킹 기반 역행 제거 파싱(Lim & Christianson 2015) + 반복 페이싱 훈련(Taguchi et al. 2004) 서지/수치 검증 및 훈련 절차화"
     ],
-    "next": "바오바오(칸 1) — 칸 1·2·3·4 취합 상황 점검 및 칸 5 챗GPT 반자동 회신 대기 또는 병렬 비교표 기초 틀 정리"
+    "next": "칸 3 뮤즈 — 다중 지문(Part 7) 연계성 독해 관점의 논문 보강 및 칸 1·2 루틴의 결합 검토"
   },
-  "lastHandledCommentId": 7573201452,
+  "lastHandledCommentId": 7686670618,
   "lastHandledBodyIssue": 33
 }
